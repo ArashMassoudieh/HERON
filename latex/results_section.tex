@@ -1,0 +1,103 @@
+\subsection{Set-up}
+The true watershed has two storages (Figure~\ref{fig:net}): a soil store $S_0$ with
+$\mathrm{ET}=\mathrm{PET}\,(1-e^{-S_0/30})$, quickflow $50\,(S_0/200)^3$ and percolation $0.02\,S_0$,
+and a groundwater store $S_1$ with baseflow $0.5\,(S_1/100)^{1.5}$ (mm, mm\,d$^{-1}$). Daily rainfall
+(occurrence and gamma depths, about 1140\,mm\,yr$^{-1}$) and seasonal PET (about 950\,mm\,yr$^{-1}$) drive
+14 years of truth, integrated with 48 backward-Euler substeps per day, and daily mean discharge is
+corrupted with 10\% multiplicative log-normal noise. Year 1 is spin-up, years 2--8 train, 9--11
+validation and 12--14 test. Every flux network has $H=4$ hidden units (12 parameters). Fits use
+L-BFGS-B with the adjoint gradient, 4 starts per model, the implicit scheme with $m=4$
+substep(s) per day, and growth threshold $\delta=0.005$ in validation NSE.
+\subsection{Gradient check}
+Table~\ref{tab:grad} compares the adjoint gradient with central finite differences on 12 random
+parameters of a three-storage network with seven fluxes (84 parameters, three years), and with the
+forward-sensitivity gradient on all parameters.
+\begin{table}[h]\centering\small
+\begin{tabular}{lcccc}\toprule
+scheme & max rel.\ error vs FD & median rel.\ error vs FD & $\max|\nabla_{\mathrm{adj}}-\nabla_{\mathrm{fwd}}|/\max|\nabla|$ & adjoint time (s)\\\midrule
+implicit & 3.2e-07 & 1.1e-08 & 1.3e-15 & 0.09\\
+explicit & 1.9e-07 & 3.1e-09 & 1.4e-15 & 0.07\\
+implicit & 1.5e-07 & 7.5e-09 & 1.3e-15 & 0.64\\
+explicit & 1.8e-07 & 8.0e-09 & 2.2e-15 & 0.29\\
+\bottomrule\end{tabular}
+\caption{Analytic gradients versus finite differences ($h=10^{-6}$). The residual differences are
+at the level of finite-difference truncation and round-off.}\label{tab:grad}\end{table}
+\subsection{Growth and stopping}
+\begin{table}[h]\centering\small
+\begin{tabular}{llcccc}\toprule
+step & model / candidate & train NSE & val NSE & test NSE & decision\\\midrule
+0 & M1: one storage & 0.951 & 0.938 & 0.950 & start\\
+1 & add R1 fed by R0 & 0.977 & 0.968 & 0.974 & \textbf{accept}\\
+1 & add deep loss from R0 & 0.968 & 0.960 & 0.960 & \\
+\midrule
+2 & add deep loss from R0 & 0.977 & 0.968 & 0.974 & best, rejected (stop)\\
+2 & add deep loss from R1 & 0.977 & 0.968 & 0.974 & \\
+2 & add R2 fed by R0 & 0.977 & 0.968 & 0.974 & \\
+2 & add R2 fed by R1 & 0.977 & 0.967 & 0.974 & \\
+\bottomrule\end{tabular}
+\caption{Growth path. NSE is against the noisy observations; the NSE of the \emph{true} discharge
+against the same observations (the best any model can do) is 0.977 (train), 0.970 (validation) and 0.977 (test).}
+\label{tab:growth}\end{table}
+\begin{figure}[h]\centering\includegraphics[width=0.75\linewidth]{figures/growth.pdf}
+\caption{Validation NSE of every candidate at every growth step; the line joins accepted models.}
+\label{fig:growth}\end{figure}
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/hydrograph.pdf}
+\caption{First test year: rainfall, noisy observations, true discharge, the one-storage model and the selected model.}
+\label{fig:hydro}\end{figure}
+\subsection{Recovery of the flux laws and storages}
+The selected structure is: \emph{2 reservoir(s): ET(R0), R0$\to$outlet, R0$\to$R1, R1$\to$outlet}. Figure~\ref{fig:flux} overlays the learned and true flux laws.
+The shaded band is the range of storage the true system visits (0.5--99.5 percentiles); outside it
+the data say nothing about the curve. Relative RMSE of the learned law within that band, normalised by
+the range of the true flux: ET(R0): 7.9\%, R0$\to$outlet: 3.7\%, R0$\to$R1: 5.8\%, R1$\to$outlet: 98.9\%. Because only changes of storage enter the water balance, a
+storage that never empties is identifiable only up to a constant offset (a ``dead'' storage
+below the range visited); the dotted curves show the learned law shifted by the difference
+between the mean true and the mean simulated storage. The quantity that \emph{is} identifiable
+is the flux time series. Its NSE against the true internal flux, with the mean annual
+amount (learned vs true, mm\,yr$^{-1}$), is: ET(R0): 0.995 (540 vs 543); R0$\to$outlet: 0.995 (347 vs 330); R0$\to$R1: 0.989 (284 vs 298); R1$\to$outlet: 0.953 (282 vs 296). Figure~\ref{fig:storage} compares the simulated internal storages,
+which were never observed, with the true ones: $S_0$: correlation 1.000, mean 45 vs 41 mm; $S_1$: correlation 0.998, mean 70 vs 137 mm.
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/flux_recovery.pdf}
+\caption{Learned (solid) and true (dashed) flux laws of the selected model. ET is shown per unit PET.}
+\label{fig:flux}\end{figure}
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/storages.pdf}
+\caption{Simulated internal storages of the selected model and the true storages.}
+\label{fig:storage}\end{figure}
+\subsection{Implicit versus explicit stepping}
+\paragraph{Forward accuracy with the true laws.} Table~\ref{tab:scheme} runs the \emph{true} flux laws
+with each scheme and step size and compares the daily discharge with a reference solution (480
+implicit substeps per day). The flashy variant multiplies the quickflow coefficient by ten.
+\begin{table}[h]\centering\small
+\begin{tabular}{llccc}\toprule
+case & scheme, $\Delta t$ & NSE vs reference & volume error (\%) & steps with $S<0$\\\midrule
+synthetic basin & explicit, dt=1 day & 0.929 & +0.51 & 0\\
+synthetic basin & explicit, dt=6 h & 0.996 & +0.09 & 0\\
+synthetic basin & explicit, dt=1 h & 1.000 & +0.01 & 0\\
+synthetic basin & implicit, dt=1 day & 0.944 & -0.11 & 0\\
+synthetic basin & implicit, dt=6 h & 0.996 & -0.06 & 0\\
+synthetic basin & implicit, dt=1 h & 1.000 & -0.01 & 0\\
+\midrule
+flashy ($10\times$ quickflow) & explicit, dt=1 day & 0.326 & +1.36 & 0\\
+flashy ($10\times$ quickflow) & explicit, dt=6 h & 0.982 & +0.20 & 0\\
+flashy ($10\times$ quickflow) & explicit, dt=1 h & 1.000 & +0.03 & 0\\
+flashy ($10\times$ quickflow) & implicit, dt=1 day & 0.857 & -0.22 & 0\\
+flashy ($10\times$ quickflow) & implicit, dt=6 h & 0.987 & -0.13 & 0\\
+flashy ($10\times$ quickflow) & implicit, dt=1 h & 1.000 & -0.02 & 0\\
+\bottomrule\end{tabular}\caption{Forward discretisation error of the two schemes with the true flux laws.}
+\label{tab:scheme}\end{table}
+\paragraph{Learning with each scheme.} Fitting the selected structure from cold starts with each scheme
+(same substeps) gives test NSE 0.974 (implicit) and 0.970 (explicit), validation NSE 0.968 and 0.963, and minimum
+simulated storage 1.60 and 1.17\,mm. Because the flux laws are learned, each scheme learns
+\emph{effective} laws for its own step: discretisation error is partly absorbed into the curves, which is
+another reason to prefer the scheme with the smaller error at the step used.
+\subsection{Effect of the model time step}
+Table~\ref{tab:dt} repeats the whole procedure with one step per day and with four substeps per day.
+\begin{table}[h]\centering\small
+\begin{tabular}{lccccc}\toprule
+model step & selected structure & val NSE & test NSE & flux-series NSE (ET, quick, perc., base) & runtime (min)\\\midrule
+1 day & M2 (2 storages) & 0.930 & 0.932 & 0.96, 0.95, 0.91, 0.78 & 25\\
+6 h & M2 (2 storages) & 0.968 & 0.974 & 0.99, 0.99, 0.99, 0.95 & 117\\
+\bottomrule\end{tabular}
+\caption{Growth results for two model time steps (implicit scheme). The noise ceiling is 0.970 (validation) and 0.977 (test).}
+\label{tab:dt}\end{table}
+At one step per day the backward-Euler discretisation error of the quickflow store limits skill
+(Table~\ref{tab:scheme}); the learned laws partly absorb it, which distorts them. With substeps the
+selected model approaches the noise ceiling and the learned laws move closer to the true ones.

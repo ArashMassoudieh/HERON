@@ -1,0 +1,78 @@
+{
+ "synthetic basin (quickflow 50 (S/200)^3)": {
+  "explicit, dt=1 day": {
+   "nse_vs_reference": 0.9292678679077974,
+   "volume_error_pct": 0.5063591211746714,
+   "negative_storage_steps": 0,
+   "min_storage": 1.1848446858969917
+  },
+  "explicit, dt=6 h": {
+   "nse_vs_reference": 0.9958232704645347,
+   "volume_error_pct": 0.08530415200920027,
+   "negative_storage_steps": 0,
+   "min_storage": 1.3210780702212925
+  },
+  "explicit, dt=1 h": {
+   "nse_vs_reference": 0.9998772245431543,
+   "volume_error_pct": 0.012942353028168391,
+   "negative_storage_steps": 0,
+   "min_storage": 1.358674800729265
+  },
+  "implicit, dt=1 day": {
+   "nse_vs_reference": 0.9439241971423666,
+   "volume_error_pct": -0.10718425861865687,
+   "negative_storage_steps": 0,
+   "min_storage": 1.5452678943640874
+  },
+  "implicit, dt=6 h": {
+   "nse_vs_reference": 0.9961962665866336,
+   "volume_error_pct": -0.05925930333367502,
+   "negative_storage_steps": 0,
+   "min_storage": 1.4111495209745177
+  },
+  "implicit, dt=1 h": {
+   "nse_vs_reference": 0.9999005048285388,
+   "volume_error_pct": -0.011054395562759606,
+   "negative_storage_steps": 0,
+   "min_storage": 1.3736863804806976
+  }
+ },
+ "flashy variant (quickflow 500 (S/200)^3)": {
+  "explicit, dt=1 day": {
+   "nse_vs_reference": 0.32552801507420726,
+   "volume_error_pct": 1.364357769468088,
+   "negative_storage_steps": 0,
+   "min_storage": 0.9797097909559577
+  },
+  "explicit, dt=6 h": {
+   "nse_vs_reference": 0.9816502888647016,
+   "volume_error_pct": 0.1961813373428729,
+   "negative_storage_steps": 0,
+   "min_storage": 1.1960534761349577
+  },
+  "explicit, dt=1 h": {
+   "nse_vs_reference": 0.999526884898726,
+   "volume_error_pct": 0.02897946483251976,
+   "negative_storage_steps": 0,
+   "min_storage": 1.2556183246662798
+  },
+  "implicit, dt=1 day": {
+   "nse_vs_reference": 0.857201549860851,
+   "volume_error_pct": -0.22165188038182368,
+   "negative_storage_steps": 0,
+   "min_storage": 1.4514748318338386
+  },
+  "implicit, dt=6 h": {
+   "nse_vs_reference": 0.9873524282944847,
+   "volume_error_pct": -0.12862258500926493,
+   "negative_storage_steps": 0,
+   "min_storage": 1.326235974187492
+  },
+  "implicit, dt=1 h": {
+   "nse_vs_reference": 0.9996337618279509,
+   "volume_error_pct": -0.024515990838028266,
+   "negative_storage_steps": 0,
+   "min_storage": 1.279386532194898
+  }
+ }
+}
