@@ -1,0 +1,8 @@
+[78s] start M1: 1 reservoir(s): ET(R0), R0->outlet  val NSE 0.6212
+   candidate add R1 fed by R0             train loss 0.34811  val NSE 0.6103  test NSE 0.6897
+   candidate add deep loss from R0        train loss 0.36726  val NSE 0.6215  test NSE 0.6994
+[357s] step 1: best 'add deep loss from R0' val gain +0.0004 -> STOP
+FINAL: M1: 1 reservoir(s): ET(R0), R0->outlet
+implicit cold-start fit: test NSE 0.3439148030812841
+explicit cold-start fit: test NSE 0.04647161868475458
+done in 573s

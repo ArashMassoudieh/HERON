@@ -147,14 +147,16 @@ substep(s) per day, and growth threshold $\delta=%.3f$ in validation NSE.
 """ % (js["args"]["starts"], SUB, js["args"]["delta"]))
 L.append(r"""\subsection{Gradient check}
 Table~\ref{tab:grad} compares the adjoint gradient with central finite differences on 12 random
-parameters of a three-storage network with seven fluxes (84 parameters, three years), and with the
-forward-sensitivity gradient on all parameters.
+parameters (always including the rain-share logit) of a network with four storages, eight fluxes and rain
+split between $S_0$ and a parallel fast store (97 parameters, three years of daily forcing), and with the
+forward-sensitivity gradient on all parameters. It also compares the compiled (C) loops with the pure-Python
+reference implementation.
 \begin{table}[h]\centering\small
 \begin{tabular}{lcccc}\toprule
-scheme & max rel.\ error vs FD & median rel.\ error vs FD & $\max|\nabla_{\mathrm{adj}}-\nabla_{\mathrm{fwd}}|/\max|\nabla|$ & adjoint time (s)\\\midrule
+scheme, substeps & max rel.\ err.\ vs FD & median rel.\ err.\ vs FD & adjoint vs forward & C vs Python\\\midrule
 """)
 for g in gc:
-    L.append(f"{g['scheme']} & {g['max_rel_err_adjoint_vs_fd']:.1e} & {g['median_rel_err_adjoint_vs_fd']:.1e} & {g['adjoint_vs_forward']:.1e} & {g['t_adjoint']:.2f}\\\\\n")
+    L.append(f"{g['scheme']}, {g.get('substeps', 1)} & {g['max_rel_err_adjoint_vs_fd']:.1e} & {g['median_rel_err_adjoint_vs_fd']:.1e} & {g['adjoint_vs_forward']:.1e} & {g.get('compiled_vs_python', float('nan')):.1e}\\\\\n")
 L.append(r"""\bottomrule\end{tabular}
 \caption{Analytic gradients versus finite differences ($h=10^{-6}$). The residual differences are
 at the level of finite-difference truncation and round-off.}\label{tab:grad}\end{table}

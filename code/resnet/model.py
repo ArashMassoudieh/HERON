@@ -38,6 +38,15 @@ import math
 from dataclasses import dataclass, field
 
 import numpy as np
+import ctypes, os
+
+_LIB = None
+try:
+    _LIB = ctypes.CDLL(os.path.join(os.path.dirname(__file__), "libcore.so"))
+except OSError:
+    _LIB = None
+_dp = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_double))
+_ip = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_int))
 
 OUT, INT, LOSS, ET = "out", "int", "loss", "et"
 
@@ -81,17 +90,21 @@ class Edge:
 class Structure:
     n_res: int
     edges: tuple
+    rain_to: tuple = (0,)  # reservoirs that receive rain; shares are learned (softmax)
 
     def __post_init__(self):
         for e in self.edges:
             if e.kind == INT and not (e.src < e.dst < self.n_res):
                 raise ValueError("internal edges must go from lower to higher index (DAG order)")
+        if self.rain_to[0] != 0:
+            raise ValueError("reservoir 0 must receive rain")
 
     def describe(self):
-        return f"{self.n_res} reservoir(s): " + ", ".join(e.label() for e in self.edges)
+        r = "" if len(self.rain_to) == 1 else "; rain split to " + "/".join(f"R{i}" for i in self.rain_to)
+        return f"{self.n_res} reservoir(s): " + ", ".join(e.label() for e in self.edges) + r
 
     def key(self):
-        return (self.n_res, tuple(sorted((e.src, e.kind, e.dst) for e in self.edges)))
+        return (self.n_res, tuple(sorted((e.src, e.kind, e.dst) for e in self.edges)), tuple(self.rain_to))
 
 
 @dataclass
@@ -105,6 +118,7 @@ class Config:
     vol_weight: float = 0.1   # weight of squared relative volume error in loss
     l2: float = 1e-6          # ridge penalty on raw parameters
     newton_tol: float = 1e-12
+    use_c: bool = True        # use the compiled loops in core.c when available
 
 
 # ----------------------------------------------------------------------------
@@ -189,7 +203,10 @@ class ReservoirNet:
         self.st, self.cfg = structure, cfg
         self.E, self.N = len(structure.edges), structure.n_res
         self.p_e = 3 * cfg.H
-        self.n_params = self.E * self.p_e
+        self.rain_to = tuple(getattr(structure, "rain_to", (0,)))
+        self.n_rain = len(self.rain_to) - 1
+        self.n_edge_params = self.E * self.p_e
+        self.n_params = self.n_edge_params + self.n_rain
         self.A = np.zeros((self.N, self.E))
         self.c = np.zeros(self.E)
         for j, e in enumerate(structure.edges):
@@ -204,7 +221,19 @@ class ReservoirNet:
 
     # -- parameters ---------------------------------------------------------
     def split(self, theta):
-        return theta.reshape(self.E, self.p_e)
+        return theta[:self.n_edge_params].reshape(self.E, self.p_e)
+
+    def rain_b(self, theta):
+        """Rain-routing vector b (N,) and db/d(logits) (N, n_rain). Shares are a
+        softmax over [0, logits] for the reservoirs in rain_to."""
+        z = np.concatenate([[0.0], theta[self.n_edge_params:]])
+        w = np.exp(z - z.max()); w /= w.sum()
+        b = np.zeros(self.N); db = np.zeros((self.N, self.n_rain))
+        for k, i in enumerate(self.rain_to):
+            b[i] = w[k]
+            for q in range(self.n_rain):
+                db[i, q] = w[k] * ((k == q + 1) - w[q + 1])
+        return b, db
 
     def init_params(self, rng, scale=1.0):
         H = self.cfg.H
@@ -213,7 +242,7 @@ class ReservoirNet:
             th[j, :H] = rng.normal(-1.5, 0.5 * scale, H)
             th[j, H:2 * H] = rng.normal(0.0, 0.7 * scale, H)
             th[j, 2 * H:] = rng.normal(0.0, 1.0 * scale, H)
-        return th.ravel()
+        return np.concatenate([th.ravel(), rng.normal(-1.5, 0.3, self.n_rain)])
 
     # -- forward ------------------------------------------------------------
     def expand(self, P, PET):
@@ -228,8 +257,40 @@ class ReservoirNet:
         return self._simulate(theta, Ps, PETs, h, S0)
 
     def _simulate(self, theta, P, PET, dt, S0=None):
+        if self.cfg.use_c and _LIB is not None:
+            return self._simulate_c(theta, P, PET, dt, S0)
+        return self._simulate_py(theta, P, PET, dt, S0)
+
+    def _arrays(self):
+        src = np.array([e.src for e in self.st.edges], dtype=np.int32)
+        dst = np.array([e.dst if e.kind == INT else -1 for e in self.st.edges], dtype=np.int32)
+        iset = np.array([e.kind == ET for e in self.st.edges], dtype=np.int32)
+        return src, dst, iset
+
+    def _simulate_c(self, theta, P, PET, dt, S0=None):
+        cfg, N, T, H = self.cfg, self.N, len(P), self.cfg.H
+        th = self.split(theta)
+        a, w, b = th[:, :H], th[:, H:2 * H], th[:, 2 * H:]
+        issp = _unit_types(H)
+        al = np.ascontiguousarray(softplus(a)); be = np.ascontiguousarray(softplus(w))
+        bb = np.ascontiguousarray(b)
+        p0 = np.ascontiguousarray(np.where(issp[None, :], softplus(b), np.tanh(b)))
+        src, dst, iset = self._arrays()
+        S = np.zeros((T + 1, N))
+        if S0 is not None:
+            S[0] = S0
+        P = np.ascontiguousarray(P, dtype=float); PET = np.ascontiguousarray(PET, dtype=float)
+        sch = 1 if cfg.scheme == "implicit" else 0
+        bvec = np.ascontiguousarray(self.rain_b(theta)[0])
+        _LIB.simulate(T, N, self.E, H, _dp(bvec), _dp(P), _dp(PET), ctypes.c_double(dt), ctypes.c_double(cfg.s_ref),
+                      ctypes.c_double(cfg.q_ref), _ip(src), _ip(dst), _ip(iset), _dp(al), _dp(be), _dp(bb),
+                      _dp(p0), _ip(issp.astype(np.int32)), sch, ctypes.c_double(cfg.newton_tol), _dp(S))
+        return S, (S[1:] if sch == 1 else S[:-1])
+
+    def _simulate_py(self, theta, P, PET, dt, S0=None):
         cfg, N, T = self.cfg, self.N, len(P)
         th = self.split(theta)
+        bvec = self.rain_b(theta)[0]
         fl = [_ScalarFlux(th[j], e.kind, cfg) for j, e in enumerate(self.st.edges)]
         S = np.zeros((T + 1, N))
         if S0 is not None:
@@ -239,7 +300,7 @@ class ReservoirNet:
             for n in range(T):
                 p, pet = P[n], PET[n]
                 for i in range(N):
-                    inflow = p if i == 0 else 0.0
+                    inflow = bvec[i] * p
                     for j in self.in_edges[i]:
                         inflow += Fcur[j]
                     r = S[n, i] + dt * inflow
@@ -254,7 +315,7 @@ class ReservoirNet:
                 p, pet = P[n], PET[n]
                 F = [fl[j](S[n, e.src], pet)[0] for j, e in enumerate(self.st.edges)]
                 S[n + 1] = S[n] + dt * (self.A @ np.array(F))
-                S[n + 1, 0] += dt * p
+                S[n + 1] += dt * p * bvec
             sigma = S[:-1]
         return S, sigma
 
@@ -345,7 +406,12 @@ class ReservoirNet:
             lS[:, src[j]] += lF[:, j] * dFdS[:, j]
         lam = np.zeros((T, N))  # lam[n] multiplies residual of interval n (state S^{n+1})
         nxt = np.zeros(N)
-        if cfg.scheme == "implicit":
+        if cfg.use_c and _LIB is not None:
+            dC = np.ascontiguousarray(dFdS); lSC = np.ascontiguousarray(lS)
+            s32, d32, _ = self._arrays()
+            _LIB.adjoint(T, N, E, _ip(s32), _ip(d32), ctypes.c_double(dt), 1 if cfg.scheme == "implicit" else 0,
+                         _dp(dC), _dp(lSC), _dp(lam))
+        elif cfg.scheme == "implicit":
             # J^T lam_n = lS_n + lam_{n+1},  J = I - dt A D(S^{n+1})  (upper-triangular J^T)
             for n in range(T - 1, -1, -1):
                 rhs = lS[n] + nxt
@@ -377,6 +443,10 @@ class ReservoirNet:
         lam_dst = np.where(dst[None, :] >= 0, lam[:, np.maximum(dst, 0)], 0.0)
         wgt = lF + dt * (lam_dst - lam[:, src])               # (T, E)
         grad = np.einsum("te,tep->ep", wgt, dFdth).ravel()
+        if self.n_rain:
+            # R = S^{n+1} - S^n - dt (b P + A F)  ->  dL/dz = sum_n dt P_n lam_n^T db/dz
+            _, db = self.rain_b(theta)
+            grad = np.concatenate([grad, dt * (P @ lam) @ db])
         return L + cfg.l2 * theta @ theta, grad + 2 * cfg.l2 * theta
 
     # -- gradient: forward sensitivities (verification) ---------------------
@@ -393,6 +463,8 @@ class ReservoirNet:
         src = [e.src for e in self.st.edges]
         Z = np.zeros((N, npar))  # dS^n / dtheta
         grad = np.zeros(npar)
+        Brain = np.zeros((N, npar))
+        Brain[:, self.n_edge_params:] = self.rain_b(theta)[1]
         for n in range(T):
             D = np.zeros((E, N))
             D[np.arange(E), src] = dFdS[n]
@@ -401,11 +473,11 @@ class ReservoirNet:
                 Fth[j, j * self.p_e:(j + 1) * self.p_e] = dFdth[n, j]
             if cfg.scheme == "implicit":
                 J = np.eye(N) - dt * self.A @ D
-                Z = np.linalg.solve(J, Z + dt * self.A @ Fth)   # Z^{n+1}
+                Z = np.linalg.solve(J, Z + dt * self.A @ Fth + dt * P[n] * Brain)   # Z^{n+1}
                 dF = D @ Z + Fth
             else:
                 dF = D @ Z + Fth                                 # at S^n
-                Z = Z + dt * self.A @ dF
+                Z = Z + dt * self.A @ dF + dt * P[n] * Brain
             grad += dQ[n] * (self.c @ dF)
         return L + cfg.l2 * theta @ theta, grad + 2 * cfg.l2 * theta
 

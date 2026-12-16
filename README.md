@@ -15,6 +15,10 @@ A mass-conserving reservoir-network rainfall–runoff model whose storage→flux
 | `code/scheme_demo.py` | Forward error of explicit vs implicit stepping with the true laws |
 | `code/run_synthetic.py` | The growth experiment and the implicit/explicit fit comparison |
 | `code/make_figures.py` | Figures and `latex/results_section.tex` from the results |
+| `code/resnet/core.c` | Compiled forward and adjoint loops (same results as the pure-Python path, about 12× faster) |
+| `code/sligo_data.py`, `code/sligo_dataset.py` | Hourly basin-mean AORC rain, gridMET ETo and USGS 01650800 discharge; HydroPINN 2015–16 / 2017 / 2018 split |
+| `code/sligo_figures.py` | Sligo Creek figures and `latex/sligo_section.tex` |
+| `data/sligo_hourly.npz` | Hourly Sligo Creek arrays used in the application |
 | `results/` | JSON results, logs and pickled fitted models |
 
 ## Requirements
@@ -25,11 +29,15 @@ Python 3 with numpy, scipy and matplotlib. No autodiff library is used. pdflatex
 
 ```bash
 cd code
+gcc -O3 -shared -fPIC -o resnet/libcore.so resnet/core.c -lm   # optional; without it the pure-Python loops are used
 python3 test_gradients.py ../results/gradcheck.json
 python3 scheme_demo.py ../results/scheme_demo.json
 OMP_NUM_THREADS=1 python3 run_synthetic.py ../results/synthetic_sub4 --substeps 4
 OMP_NUM_THREADS=1 python3 run_synthetic.py ../results/synthetic          # 1-day step
 python3 make_figures.py ../results ../latex synthetic_sub4
+python3 sligo_data.py "<Sligo Creek OHQ model folder>" ../data/sligo_hourly.npz
+OMP_NUM_THREADS=1 python3 run_synthetic.py ../results/sligo --data ../data/sligo_hourly.npz --s-ref 50 --q-ref 0.5 --starts 6
+python3 sligo_figures.py ../results/sligo ../data/sligo_hourly.npz ../latex
 cd ../latex && pdflatex methodology.tex && pdflatex methodology.tex
 ```
 

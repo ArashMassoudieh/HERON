@@ -63,8 +63,18 @@ Results (details in Section 9 of the PDF):
 - **Internal fluxes.** These were never observed, yet the learned time series of ET, quickflow, percolation and baseflow match the true ones with NSE 0.99, 0.99, 0.99 and 0.95. The ET, quickflow and percolation laws match the true curves to within 4–8% over the range of storage visited. The baseflow law has the right shape but is shifted along the storage axis. That is expected: a storage that never empties is identifiable only up to a constant offset, because only changes in storage enter the balance.
 - **Implicit vs explicit.** With the true laws in a flashy basin at a daily step, the implicit scheme gives NSE 0.86 against 0.33 for the explicit one. In the fitted synthetic case, implicit is also slightly better (test NSE 0.974 vs 0.970 at 6 h, and 0.932 vs 0.919 at 1 day).
 
-## 4. Suggested next steps on the real data
+## 4. First application to Sligo Creek (hourly, 2018 test year)
 
-1. Run the same procedure on the Sligo hourly record. Use the same train/validation/test periods as the current five methods, and replace the NASA POWER flux with a proper PET (Hargreaves or Penman from the T, RH, wind and radiation already in the package).
+I ran the same procedure on USGS 01650800 with hourly AORC rain and gridMET reference ET for the basin, using the split of your one-hour benchmark (train 2015–2016, validation 2017, test 2018). The model runs as a pure simulation: it never sees observed discharge. Section 10 of the PDF has the details.
+
+- **Selected structure.** The growth procedure selected a fast store taking 64% of the rain and a slower store taking 36%, each with a deep-loss path. It stopped there.
+- **Skill.** Test NSE is 0.761 and KGE 0.762. For comparison, your recorded one-hour forecasts in `ALL_METHOD_FORECAST_RESULTS_2018.md` have test NSE between 0.05 and 0.57, and those models use the observed discharge up to the forecast origin.
+- **Caveats on the comparison.** It is not like for like. The input rain differs from the GIStoOHQ package, and your models are one-hour forecasts while this is a simulation.
+- **Caveat on the water balance.** ET and the deep loss are not separated by the outlet data. The fit sends most of the non-runoff water to the loss, so the internal partition needs an ET constraint before it can be interpreted.
+- **Explicit scheme.** On the same structure, the explicit scheme drops to test NSE 0.43 and drives storages negative.
+
+## 5. Suggested next steps on the real data
+
+1. Rerun with the GIStoOHQ forcing package, so the rain matches the current five methods exactly, and add an ET constraint. Replace the NASA POWER flux with a proper PET (Hargreaves or Penman from the T, RH, wind and radiation already in the package).
 2. Report the selected structure, the learned flux curves, and the test skill next to the current FFN, LSTM and hybrids.
 3. If the paper keeps the current hybrids, rename them as residual-correction hybrids and remove the λ·L_phys description for the runs where λ = 0.

@@ -10,15 +10,17 @@ L-BFGS-B with the adjoint gradient, 4 starts per model, the implicit scheme with
 substep(s) per day, and growth threshold $\delta=0.005$ in validation NSE.
 \subsection{Gradient check}
 Table~\ref{tab:grad} compares the adjoint gradient with central finite differences on 12 random
-parameters of a three-storage network with seven fluxes (84 parameters, three years), and with the
-forward-sensitivity gradient on all parameters.
+parameters (always including the rain-share logit) of a network with four storages, eight fluxes and rain
+split between $S_0$ and a parallel fast store (97 parameters, three years of daily forcing), and with the
+forward-sensitivity gradient on all parameters. It also compares the compiled (C) loops with the pure-Python
+reference implementation.
 \begin{table}[h]\centering\small
 \begin{tabular}{lcccc}\toprule
-scheme & max rel.\ error vs FD & median rel.\ error vs FD & $\max|\nabla_{\mathrm{adj}}-\nabla_{\mathrm{fwd}}|/\max|\nabla|$ & adjoint time (s)\\\midrule
-implicit & 3.2e-07 & 1.1e-08 & 1.3e-15 & 0.09\\
-explicit & 1.9e-07 & 3.1e-09 & 1.4e-15 & 0.07\\
-implicit & 1.5e-07 & 7.5e-09 & 1.3e-15 & 0.64\\
-explicit & 1.8e-07 & 8.0e-09 & 2.2e-15 & 0.29\\
+scheme, substeps & max rel.\ err.\ vs FD & median rel.\ err.\ vs FD & adjoint vs forward & C vs Python\\\midrule
+implicit, 1 & 6.0e-07 & 1.8e-08 & 1.8e-15 & 9.9e-16\\
+explicit, 1 & 8.4e-07 & 3.0e-08 & 2.8e-15 & 8.9e-15\\
+implicit, 4 & 5.7e-07 & 3.7e-08 & 2.4e-15 & 4.0e-16\\
+explicit, 4 & 3.0e-06 & 4.8e-08 & 3.9e-15 & 2.6e-15\\
 \bottomrule\end{tabular}
 \caption{Analytic gradients versus finite differences ($h=10^{-6}$). The residual differences are
 at the level of finite-difference truncation and round-off.}\label{tab:grad}\end{table}

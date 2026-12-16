@@ -117,8 +117,9 @@ deep loss. Define the incidence matrix $\vA\in\R^{N\times E}$,
 \begin{equation}
 A_{ie} = \begin{cases} -1 & i=\mathrm{src}(e)\\ +1 & i=\mathrm{dst}(e)\\ 0 & \text{otherwise},\end{cases}
 \end{equation}
-the rain-routing vector $\mathbf{b}\in\R^N$ (here $\mathbf{b}$ is the unit vector of $S_0$; rain falls on the
-top storage) and the outlet selector $\mathbf{c}\in\{0,1\}^E$ with $c_e=1$ when edge $e$
+the rain-routing vector $\mathbf{b}\in\R^N$ (rain falls on $S_0$, $\mathbf b=\mathbf e_0$, unless the
+structure splits it between $S_0$ and parallel fast stores; the shares are then
+$b_{i}=\operatorname{softmax}(0,\zeta_1,\dots)_i$ with learned logits $\zeta$) and the outlet selector $\mathbf{c}\in\{0,1\}^E$ with $c_e=1$ when edge $e$
 reaches the outlet. The water balance is
 \begin{equation}\label{eq:ode}
 \frac{\dd \vS}{\dd t} = \mathbf{b}\,P(t) + \vA\,\vF\bigl(\vS,\,u(t);\vth\bigr),\qquad
@@ -307,6 +308,11 @@ $\bm\mu^T=\mathbf 0$,
 and \eqref{eq:grad} holds with $\vlam^n$ replaced by $\bm\mu^{n}$ (the adjoint of the state
 that interval $n$ produces).
 
+\paragraph{Rain shares.} When rain is split, $\mathbf R$ depends on the logits $\zeta$ through $\mathbf b$,
+and $\dd\mathcal L/\dd\zeta_q = \sum_n \Delta t\,P^{n}\,(\vlam^{n})^\top\partial\mathbf b/\partial\zeta_q$ (implicit; $\bm\mu$ in place
+of $\vlam$ for explicit), with $\partial b_i/\partial\zeta_q = b_i(\delta_{iq}-b_q)$. In the forward-sensitivity
+recursion the term $\Delta t\,P^{n}\,\partial\mathbf b/\partial\zeta$ is added to the right-hand side.
+
 \paragraph{Cost.} One forward simulation, one backward sweep with $N\times N$ triangular solves,
 and one weighted sum of $\partial F/\partial\vth$ over time: about twice a simulation, independent
 of the number of parameters. This is what backpropagation through time computes, written out by hand;
@@ -334,7 +340,9 @@ $\mathcal M \leftarrow$ one storage with ET and an outlet flux; fit on train\;
 \Repeat{no candidate is accepted}{
   $\mathcal C\leftarrow$ all one-step expansions of $\mathcal M$:
   (a) a new storage fed from an existing storage $i$ and draining to the outlet, for each $i$;
-  (b) a deep-loss flux from a storage that has none\;
+  (b) a new fast storage in parallel with $S_0$ that receives a learned share of the rain and drains to the outlet
+  (for example impervious runoff)\;
+  (c) a deep-loss flux from a storage that has none\;
   \ForEach{$\mathcal M'\in\mathcal C$}{
     warm start: copy the parameters of $\mathcal M$, initialise new fluxes small; plus random perturbations\;
     fit on train; keep the start with lowest training loss\;
@@ -344,7 +352,8 @@ $\mathcal M \leftarrow$ one storage with ET and an outlet flux; fit on train\;
 }
 report $\mathcal M$ and its skill on the test period (used once, never for choices)\;
 \end{algorithm}
-The warm start makes each child start at (almost) the parent's solution, so its training loss
+Move (b) was added for the Sligo Creek application (Section~\ref{sec:sligo}); the synthetic runs used
+moves (a) and (c). The warm start makes each child start at (almost) the parent's solution, so its training loss
 can only go down; the question the validation period answers is whether the extra freedom
 generalises. The threshold $\delta$ guards against accepting gains that are within the noise of
 the validation score; it can be replaced by an information criterion or by a paired test on the
@@ -360,5 +369,7 @@ levels, ET products) enter as additional loss terms on the corresponding storage
 
 \section{Synthetic verification}\label{sec:synthetic}
 \input{results_section.tex}
+
+\IfFileExists{sligo_section.tex}{\input{sligo_section.tex}}{}
 
 \end{document}

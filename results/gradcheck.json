@@ -2,41 +2,45 @@
  {
   "scheme": "implicit",
   "substeps": 1,
-  "n_params": 84,
-  "max_rel_err_adjoint_vs_fd": 3.240649981361893e-07,
-  "median_rel_err_adjoint_vs_fd": 1.0919666120008749e-08,
-  "adjoint_vs_forward": 1.2734739851296793e-15,
-  "t_adjoint": 0.0867919921875,
-  "t_forward": 4.089565277099609
+  "compiled_vs_python": 9.88460972603503e-16,
+  "n_params": 97,
+  "max_rel_err_adjoint_vs_fd": 6.042945405626486e-07,
+  "median_rel_err_adjoint_vs_fd": 1.8045632982605537e-08,
+  "adjoint_vs_forward": 1.803941275001393e-15,
+  "t_adjoint": 0.007021665573120117,
+  "t_forward": 0.12558889389038086
  },
  {
   "scheme": "explicit",
   "substeps": 1,
-  "n_params": 84,
-  "max_rel_err_adjoint_vs_fd": 1.8994014223055922e-07,
-  "median_rel_err_adjoint_vs_fd": 3.0990618578577104e-09,
-  "adjoint_vs_forward": 1.3974730163366823e-15,
-  "t_adjoint": 0.06961870193481445,
-  "t_forward": 0.05518174171447754
+  "compiled_vs_python": 8.941197872291188e-15,
+  "n_params": 97,
+  "max_rel_err_adjoint_vs_fd": 8.360906299580958e-07,
+  "median_rel_err_adjoint_vs_fd": 3.0004599488819555e-08,
+  "adjoint_vs_forward": 2.7748545120903687e-15,
+  "t_adjoint": 0.0031931400299072266,
+  "t_forward": 0.018073320388793945
  },
  {
   "scheme": "implicit",
   "substeps": 4,
-  "n_params": 84,
-  "max_rel_err_adjoint_vs_fd": 1.493630222887994e-07,
-  "median_rel_err_adjoint_vs_fd": 7.507943735571526e-09,
-  "adjoint_vs_forward": 1.2837234897956535e-15,
-  "t_adjoint": 0.6393923759460449,
-  "t_forward": 16.64962935447693
+  "compiled_vs_python": 4.004867341767689e-16,
+  "n_params": 97,
+  "max_rel_err_adjoint_vs_fd": 5.685224903303622e-07,
+  "median_rel_err_adjoint_vs_fd": 3.6508517807516625e-08,
+  "adjoint_vs_forward": 2.4029204050606132e-15,
+  "t_adjoint": 0.02758026123046875,
+  "t_forward": 0.8883011341094971
  },
  {
   "scheme": "explicit",
   "substeps": 4,
-  "n_params": 84,
-  "max_rel_err_adjoint_vs_fd": 1.7856379880823862e-07,
-  "median_rel_err_adjoint_vs_fd": 7.999821535177164e-09,
-  "adjoint_vs_forward": 2.213841325000236e-15,
-  "t_adjoint": 0.2939281463623047,
-  "t_forward": 0.42015838623046875
+  "compiled_vs_python": 2.6032909491416278e-15,
+  "n_params": 97,
+  "max_rel_err_adjoint_vs_fd": 2.9961753499104343e-06,
+  "median_rel_err_adjoint_vs_fd": 4.782750248642479e-08,
+  "adjoint_vs_forward": 3.942848427826155e-15,
+  "t_adjoint": 0.021764516830444336,
+  "t_forward": 0.17609763145446777
  }
 ]

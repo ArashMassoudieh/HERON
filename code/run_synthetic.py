@@ -24,11 +24,18 @@ ap.add_argument("--starts", type=int, default=4)
 ap.add_argument("--delta", type=float, default=0.005, help="min validation NSE gain to accept a growth step")
 ap.add_argument("--max-res", type=int, default=4)
 ap.add_argument("--substeps", type=int, default=1, help="model steps per day")
+ap.add_argument("--data", default=None, help="real-data .npz (from sligo_data.py) instead of the synthetic case")
+ap.add_argument("--s-ref", type=float, default=100.0)
+ap.add_argument("--q-ref", type=float, default=1.0)
 args = ap.parse_args()
 os.makedirs(args.outdir, exist_ok=True)
 
-data = make_dataset()
-cfg = Config(scheme="implicit", substeps=args.substeps)
+if args.data:
+    from sligo_dataset import load_sligo
+    data = load_sligo(args.data)
+else:
+    data = make_dataset()
+cfg = Config(scheme="implicit", substeps=args.substeps, s_ref=args.s_ref, q_ref=args.q_ref)
 pool = Pool(min(32, os.cpu_count()))
 log = []
 
@@ -94,7 +101,7 @@ print("FINAL:", final["name"], flush=True)
 # ---- implicit vs explicit on the selected structure (same starts, dt = 1 day)
 cmp = {}
 for scheme in ["implicit", "explicit"]:
-    c2 = Config(scheme=scheme, substeps=args.substeps)
+    c2 = Config(scheme=scheme, substeps=args.substeps, s_ref=args.s_ref, q_ref=args.q_ref)
     mm = ReservoirNet(final["structure"], c2)
     r2 = np.random.default_rng(7)
     res = pool.map(_job, [(final["structure"], c2, data, mm.init_params(r2), args.maxiter)
@@ -120,7 +127,7 @@ def clean(o):
 
 json.dump(clean(dict(history=history, final=final["name"], final_metrics=final["metrics"],
                      scheme_comparison={k: dict(train_loss=v["train_loss"], metrics=v["metrics"]) for k, v in cmp.items()},
-                     noise_ceiling={p: nse(data["Q"][m], data["Qobs"][m]) for p, m in data["masks"].items() if p != "spinup"},
+                     noise_ceiling=({p: nse(data["Q"][m], data["Qobs"][m]) for p, m in data["masks"].items() if p != "spinup"} if not args.data else None),
                      runtime_s=time.time() - t0, args=vars(args))),
           open(os.path.join(args.outdir, "results.json"), "w"), indent=1)
 print(f"done in {time.time()-t0:.0f}s")

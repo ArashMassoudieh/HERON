@@ -1,0 +1,24 @@
+[101s] start M1: 1 reservoir(s): ET(R0), R0->outlet  val NSE 0.6212
+   candidate add R1 fed by R0             train loss 0.34811  val NSE 0.6103  test NSE 0.6897
+   candidate add fast store R1 taking a share of rain train loss 0.59218  val NSE 0.6771  test NSE 0.6062
+   candidate add deep loss from R0        train loss 0.36726  val NSE 0.6215  test NSE 0.6994
+[798s] step 1: best 'add fast store R1 taking a share of rain' val gain +0.0559 -> ACCEPT
+   candidate add R2 fed by R0             train loss 0.29782  val NSE 0.6666  test NSE 0.6074
+   candidate add R2 fed by R1             train loss 0.59078  val NSE 0.6793  test NSE 0.6088
+   candidate add fast store R2 taking a share of rain train loss 0.59222  val NSE 0.6771  test NSE 0.6061
+   candidate add deep loss from R0        train loss 0.31248  val NSE 0.7125  test NSE 0.7500
+   candidate add deep loss from R1        train loss 0.26957  val NSE 0.6131  test NSE 0.7510
+[1835s] step 2: best 'add deep loss from R0' val gain +0.0355 -> ACCEPT
+   candidate add R2 fed by R0             train loss 0.31250  val NSE 0.7125  test NSE 0.7500
+   candidate add R2 fed by R1             train loss 0.31255  val NSE 0.7125  test NSE 0.7500
+   candidate add fast store R2 taking a share of rain train loss 0.31256  val NSE 0.7125  test NSE 0.7500
+   candidate add deep loss from R1        train loss 0.30655  val NSE 0.7508  test NSE 0.7613
+[2532s] step 3: best 'add deep loss from R1' val gain +0.0383 -> ACCEPT
+   candidate add R2 fed by R0             train loss 0.30657  val NSE 0.7508  test NSE 0.7612
+   candidate add R2 fed by R1             train loss 0.30665  val NSE 0.7508  test NSE 0.7612
+   candidate add fast store R2 taking a share of rain train loss 0.30662  val NSE 0.7508  test NSE 0.7613
+[3324s] step 4: best 'add fast store R2 taking a share of rain' val gain -0.0000 -> STOP
+FINAL: M4: 2 reservoir(s): ET(R0), R0->outlet, R1->outlet, R0->deep loss, R1->deep loss; rain split to R0/R1
+implicit cold-start fit: test NSE 0.7681987928085445
+explicit cold-start fit: test NSE 0.4305094164766199
+done in 4138s

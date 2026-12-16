@@ -9,7 +9,9 @@ d = make_dataset()
 T = 3 * 365
 P, PET, Qo = d["P"][:T], d["PET"][:T], d["Qobs"][:T]
 mask = np.arange(T) >= 200
-st = Structure(3, (Edge(0, ET), Edge(0, OUT), Edge(0, INT, 1), Edge(1, OUT), Edge(1, INT, 2), Edge(2, OUT), Edge(2, LOSS)))
+# three storages, seven fluxes, and rain split between R0 and a parallel fast store R3
+st = Structure(4, (Edge(0, ET), Edge(0, OUT), Edge(0, INT, 1), Edge(1, OUT), Edge(1, INT, 2), Edge(2, OUT), Edge(2, LOSS),
+                   Edge(3, OUT)), (0, 3))
 rows = []
 for scheme, sub in [("implicit", 1), ("explicit", 1), ("implicit", 4), ("explicit", 4)]:
     m = ReservoirNet(st, Config(scheme=scheme, substeps=sub))
@@ -17,7 +19,7 @@ for scheme, sub in [("implicit", 1), ("explicit", 1), ("implicit", 4), ("explici
     th = m.init_params(rng)
     t0 = time.time(); L, ga = m.loss_grad(th, P, PET, Qo, mask); ta = time.time() - t0
     t0 = time.time(); L2, gf = m.loss_grad_forward(th, P, PET, Qo, mask); tf = time.time() - t0
-    idx = rng.choice(m.n_params, 12, replace=False)
+    idx = np.append(rng.choice(m.n_params - 1, 11, replace=False), m.n_params - 1)  # always include the rain share
     fd = []
     for k in idx:
         h = 1e-6 * max(1, abs(th[k]))
@@ -30,7 +32,11 @@ for scheme, sub in [("implicit", 1), ("explicit", 1), ("implicit", 4), ("explici
     for k, a, f_, r in zip(idx, ga[idx], fd, rel_adj):
         print(f"   theta[{k:3d}] adjoint={a: .6e} FD={f_: .6e} rel.err={r:.1e}")
     print(f"   max rel err adjoint vs FD = {rel_adj.max():.2e};  max |adj - fwd| / max|grad| = {rel_fwd:.2e}")
-    rows.append(dict(scheme=scheme, substeps=sub, n_params=m.n_params, max_rel_err_adjoint_vs_fd=float(rel_adj.max()),
+    mp = ReservoirNet(st, Config(scheme=scheme, substeps=sub, use_c=False))
+    Lp, gp = mp.loss_grad(th, P, PET, Qo, mask)
+    c_vs_py = float(np.abs(gp - ga).max() / np.abs(ga).max())
+    print(f"   compiled vs pure-Python loops: {c_vs_py:.1e}")
+    rows.append(dict(scheme=scheme, substeps=sub, compiled_vs_python=c_vs_py, n_params=m.n_params, max_rel_err_adjoint_vs_fd=float(rel_adj.max()),
                      median_rel_err_adjoint_vs_fd=float(np.median(rel_adj)),
                      adjoint_vs_forward=float(rel_fwd), t_adjoint=ta, t_forward=tf))
 json.dump(rows, open(sys.argv[1] if len(sys.argv) > 1 else "gradcheck.json", "w"), indent=1)

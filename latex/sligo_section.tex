@@ -1,0 +1,80 @@
+\section{Application to Sligo Creek}\label{sec:sligo}
+\subsection{Data}
+Hourly data for USGS 01650800 (Sligo Creek near Takoma Park, MD; 16.74\,km$^2$, 14 sub-catchments of the
+Sligo Creek OpenHydroQual model): AORC precipitation (area-weighted basin mean), gridMET reference ET
+(daily, spread evenly over 24 hours) and USGS discharge (hourly mean of instantaneous values, converted to
+runoff depth). The split is the one of the HydroPINN one-hour benchmark: spin-up October 2012 to December
+2014 (not scored), training 2015--2016, validation 2017, test 2018. Hours without discharge are left out of
+the loss and the scores. The model runs in pure simulation: it never sees observed discharge, only rain and
+PET. Implicit scheme, $\Delta t = 1$\,h, 1 substep(s), $s_{\mathrm{ref}}=50$\,mm, $q_{\mathrm{ref}}=0.5$\,mm\,h$^{-1}$,
+6 starts per model, threshold $\delta=0.005$.
+\subsection{Growth}
+\begin{table}[h]\centering\small
+\begin{tabular}{llcccc}\toprule
+step & model / candidate & train NSE & val NSE & test NSE & decision\\\midrule
+0 & M1: one storage & 0.298 & 0.621 & 0.412 & start\\
+1 & add fast store R1 taking a share of rain & 0.417 & 0.677 & 0.606 & \textbf{accept}\\
+1 & add deep loss from R0 & 0.638 & 0.622 & 0.699 & \\
+1 & add R1 fed by R0 & 0.653 & 0.610 & 0.690 & \\
+\midrule
+2 & add deep loss from R0 & 0.690 & 0.713 & 0.750 & \textbf{accept}\\
+2 & add R2 fed by R1 & 0.419 & 0.679 & 0.609 & \\
+2 & add fast store R2 taking a share of rain & 0.417 & 0.677 & 0.606 & \\
+2 & add R2 fed by R0 & 0.703 & 0.667 & 0.607 & \\
+2 & add deep loss from R1 & 0.732 & 0.613 & 0.751 & \\
+\midrule
+3 & add deep loss from R1 & 0.695 & 0.751 & 0.761 & \textbf{accept}\\
+3 & add R2 fed by R0 & 0.690 & 0.712 & 0.750 & \\
+3 & add fast store R2 taking a share of rain & 0.690 & 0.712 & 0.750 & \\
+3 & add R2 fed by R1 & 0.690 & 0.712 & 0.750 & \\
+\midrule
+4 & add fast store R2 taking a share of rain & 0.695 & 0.751 & 0.761 & best, rejected (stop)\\
+4 & add R2 fed by R1 & 0.695 & 0.751 & 0.761 & \\
+4 & add R2 fed by R0 & 0.695 & 0.751 & 0.761 & \\
+\bottomrule\end{tabular}\caption{Growth path on Sligo Creek (hourly NSE).}\label{tab:sligo-growth}\end{table}
+The selected structure is \emph{2 reservoir(s): ET(R0), R0$\to$outlet, R1$\to$outlet, R0$\to$deep loss, R1$\to$deep loss; rain split to R0/R1}. Its test-period (2018) scores are NSE 0.761, KGE 0.762, RMSE 0.1777\,mm\,h$^{-1}$
+and PBIAS -8.8\%. Mean annual fluxes over 2015--2018 (mm\,yr$^{-1}$): ET(R0) 60, R0$\to$outlet 174, R1$\to$outlet 311, R0$\to$deep loss 545, R1$\to$deep loss 130. Rain shares: $S_0$ 64\%, $S_1$ 36\%.
+Fitting the same structure from cold starts gives test NSE 0.768 with the implicit scheme and 0.431 with the
+explicit scheme (both $\Delta t=1$\,h).
+\paragraph{Reading the selected structure.} Rain is split between a small, fast store $S_0$ (a few mm;
+it carries ET, quickflow and a large ``deep loss'') and a slower store $S_1$ (tens of mm) that produces the
+recession and baseflow. Three caveats matter. (i) ET and the deep loss are both sinks that never reach the
+gage, and outlet discharge alone hardly separates them: the fit puts most of the non-runoff water into the
+loss and very little into ET, which is not physically credible. An ET constraint (an ET product, or a
+penalty tying long-term ET to the Budyko or Zhang curve) is needed before the internal partition can be
+interpreted; the hydrograph fit does not depend on it. (ii) The objective is non-convex. In an earlier
+run without the parallel-store move, the one-storage model reached test NSE 0.70; in this run its best start
+reached 0.41. More starts, or warm starts from a calibrated conceptual model, would make the early steps more
+reliable. (iii) The explicit scheme fails here: with the same structure and starts it reaches test NSE 0.431
+and goes negative in 27236 storage-steps, against 0.768 and none for the implicit scheme.
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/sligo_hydrograph.pdf}
+\caption{Sligo Creek, test year 2018. Top: daily means of the hourly simulation. Bottom: the largest event, hourly.}
+\label{fig:sligo-hydro}\end{figure}
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/sligo_fluxes.pdf}
+\caption{Learned storage--flux laws for Sligo Creek; shading marks the storage range visited.}
+\label{fig:sligo-flux}\end{figure}
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/sligo_storages.pdf}
+\caption{Simulated storages, 2015--2018.}\label{fig:sligo-storage}\end{figure}
+\subsection{Comparison with the HydroPINN models}
+Table~\ref{tab:sligo-cmp} lists the recorded 2018 test scores of the HydroPINN matched one-hour causal
+forecast study (\texttt{experiments/gistohq\_sligo/ALL\_METHOD\_FORECAST\_RESULTS\_2018.md}; same train,
+validation and test years). The comparison is \emph{not} like for like, in two ways that both favour the
+HydroPINN models: they forecast one hour ahead and their inputs include the observed discharge up to the
+forecast origin, while the reservoir network is a pure simulation; and their rain input (the GIStoOHQ
+package) differs from the AORC basin mean used here.
+\begin{table}[h]\centering\small
+\begin{tabular}{lccccl}\toprule
+model & val NSE & test NSE & test KGE & test PBIAS (\%) & uses observed Q?\\\midrule
+FFN direct-log-Q & 0.332 & 0.416 & 0.275 & -26.3 & yes\\
+FFN persistence log-residual & 0.615 & 0.572 & 0.518 & -16.0 & yes\\
+LSTM direct-log-Q & 0.343 & 0.469 & 0.336 & -24.8 & yes\\
+LSTM persistence log-residual & 0.534 & 0.513 & 0.411 & -20.2 & yes\\
+FFN physical log-residual (``FFN-PINN'') & -0.008 & 0.053 & 0.468 & -15.8 & yes\\
+LSTM physical log-residual (``LSTM-PINN'') & 0.131 & 0.289 & 0.370 & -20.3 & yes\\
+Fixed two-reservoir model (``PINN'') & -4.321 & -4.058 & -1.253 & +176.2 & no\\
+One-hour persistence & 0.550 & 0.535 & 0.768 & -0.0 & yes\\
+\midrule Reservoir network, one storage (M1) & 0.621 & 0.412 & 0.579 & +30.2 & no\\
+Reservoir network, selected & 0.751 & 0.761 & 0.762 & -8.8 & no\\
+\bottomrule\end{tabular}
+\caption{Sligo Creek, hourly, test year 2018. HydroPINN rows are three-seed means as recorded; RMSE is not
+recorded there.}\label{tab:sligo-cmp}\end{table}
