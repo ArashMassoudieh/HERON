@@ -2,6 +2,7 @@
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,bm}
 \usepackage{graphicx,booktabs,longtable,hyperref,xcolor}
+\usepackage[section]{placeins}
 \usepackage[ruled,vlined,linesnumbered]{algorithm2e}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
@@ -243,14 +244,16 @@ sensitivity of each substep outflow is $\ell_n/m$.
 \section{Loss}
 Let $\mathcal{T}$ be the training intervals (a spin-up period before them is simulated but not
 scored). We minimise
-\begin{equation}
+\begin{equation}\label{eq:loss}
 \mathcal{L}(\vth) = \frac{\sum_{n\in\mathcal T}(\hat Q^n-Q^n)^2}{\sum_{n\in\mathcal T}(Q^n-\bar Q)^2}
 \;+\; w_V\left(\frac{\sum_{n\in\mathcal T}\hat Q^n - \sum_{n\in\mathcal T}Q^n}{\sum_{n\in\mathcal T}Q^n}\right)^2
 \;+\; \gamma\|\vth\|^2 ,
 \end{equation}
 i.e.\ $1-\mathrm{NSE}$ plus a volume-error term. Write
 $\ell_n = \partial\mathcal L/\partial\hat Q^n$ (closed form; the volume term contributes the same
-constant to every $n\in\mathcal T$). Any other differentiable objective (KGE, log-flow error,
+constant to every $n\in\mathcal T$). For the log-flow version used on Sligo Creek, $\hat Q^n$ and $Q^n$ in
+the first term are replaced by $\log(\hat Q^n+\epsilon)$ and $\log(Q^n+\epsilon)$, and $\ell_n$ gains the
+factor $1/(\hat Q^n+\epsilon)$. Any other differentiable objective (KGE, log-flow error,
 extra terms on observed storages such as soil moisture) only changes $\ell_n$.
 
 \section{Analytic gradients}

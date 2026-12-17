@@ -1,0 +1,5 @@
+cb9e3b00dbcbcfa1aa8edfad3e61b976  ../../code/resnet/growth.py
+d41d8cd98f00b204e9800998ecf8427e  ../../code/resnet/__init__.py
+3612d8d02c1ab4c59b40ef48f7bac719  ../../code/resnet/model.py
+c5fbfe78a24a337bde3403b2f5dac9ed  ../../code/resnet/synthetic.py
+34ddf969f7119f08656024bb49527b4a  ../../code/resnet/libcore.so

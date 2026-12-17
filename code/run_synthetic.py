@@ -27,6 +27,7 @@ ap.add_argument("--substeps", type=int, default=1, help="model steps per day")
 ap.add_argument("--data", default=None, help="real-data .npz (from sligo_data.py) instead of the synthetic case")
 ap.add_argument("--s-ref", type=float, default=100.0)
 ap.add_argument("--q-ref", type=float, default=1.0)
+ap.add_argument("--objective", default="nse", choices=["nse", "lognse"], help="fit and select on NSE of Q or of log Q")
 args = ap.parse_args()
 os.makedirs(args.outdir, exist_ok=True)
 
@@ -35,7 +36,8 @@ if args.data:
     data = load_sligo(args.data)
 else:
     data = make_dataset()
-cfg = Config(scheme="implicit", substeps=args.substeps, s_ref=args.s_ref, q_ref=args.q_ref)
+cfg = Config(scheme="implicit", substeps=args.substeps, s_ref=args.s_ref, q_ref=args.q_ref, objective=args.objective)
+KEY = args.objective
 pool = Pool(min(32, os.cpu_count()))
 log = []
 
@@ -59,7 +61,7 @@ st, th, L, nit = best["M1"]
 ev = evaluate(st, cfg, data, th)[0]
 current = dict(name="M1: " + st.describe(), structure=st, theta=th, train_loss=L, metrics=ev)
 history = [dict(step=0, chosen=current["name"], train_loss=L, metrics=ev, candidates=[])]
-print(f"[{time.time()-t0:.0f}s] start {current['name']}  val NSE {ev['val']['nse']:.4f}", flush=True)
+print(f"[{time.time()-t0:.0f}s] start {current['name']}  val NSE {ev['val']['nse']:.4f}  val logNSE {ev['val']['lognse']:.4f}", flush=True)
 models = {"M1": current}
 
 step = 0
@@ -78,9 +80,9 @@ while True:
         cev = evaluate(cst, cfg, data, cth)[0]
         cand_rows.append(dict(tag=tag, structure=cst.describe(), train_loss=cL, metrics=cev,
                               _st=cst, _th=cth))
-        print(f"   candidate {tag:28s} train loss {cL:.5f}  val NSE {cev['val']['nse']:.4f}  test NSE {cev['test']['nse']:.4f}", flush=True)
-    win = max(cand_rows, key=lambda r: r["metrics"]["val"]["nse"])
-    gain = win["metrics"]["val"]["nse"] - current["metrics"]["val"]["nse"]
+        print(f"   candidate {tag:28s} train loss {cL:.5f}  val NSE {cev['val']['nse']:.4f}  val logNSE {cev['val']['lognse']:.4f}  test NSE {cev['test']['nse']:.4f}  test logNSE {cev['test']['lognse']:.4f}", flush=True)
+    win = max(cand_rows, key=lambda r: r["metrics"]["val"][KEY])
+    gain = win["metrics"]["val"][KEY] - current["metrics"]["val"][KEY]
     accepted = bool(gain >= args.delta)
     history.append(dict(step=step, parent=current["name"], best_candidate=win["tag"], val_gain=gain,
                         accepted=accepted,
@@ -101,7 +103,7 @@ print("FINAL:", final["name"], flush=True)
 # ---- implicit vs explicit on the selected structure (same starts, dt = 1 day)
 cmp = {}
 for scheme in ["implicit", "explicit"]:
-    c2 = Config(scheme=scheme, substeps=args.substeps, s_ref=args.s_ref, q_ref=args.q_ref)
+    c2 = Config(scheme=scheme, substeps=args.substeps, s_ref=args.s_ref, q_ref=args.q_ref, objective=args.objective)
     mm = ReservoirNet(final["structure"], c2)
     r2 = np.random.default_rng(7)
     res = pool.map(_job, [(final["structure"], c2, data, mm.init_params(r2), args.maxiter)

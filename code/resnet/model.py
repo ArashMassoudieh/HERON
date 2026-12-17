@@ -119,6 +119,8 @@ class Config:
     l2: float = 1e-6          # ridge penalty on raw parameters
     newton_tol: float = 1e-12
     use_c: bool = True        # use the compiled loops in core.c when available
+    objective: str = "nse"    # "nse": squared errors of Q; "lognse": squared errors of log(Q + eps)
+    log_eps: float = 0.01     # eps = log_eps * mean observed Q over the fitted period
 
 
 # ----------------------------------------------------------------------------
@@ -369,17 +371,23 @@ class ReservoirNet:
 
     # -- loss ---------------------------------------------------------------
     def _loss_terms(self, Q, Qobs, mask):
-        """L = sum_m (Q-Qo)^2 / SS + vw * (sum_m Q - sum_m Qo)^2 / (sum_m Qo)^2.
-        Returns L and dL/dQ (T,)."""
+        """L = sum_m (z-zo)^2 / SS_z + vw * (sum_m Q - sum_m Qo)^2 / (sum_m Qo)^2,
+        with z = Q ("nse") or z = log(Q + eps) ("lognse"). Returns L and dL/dQ (T,)."""
         m = mask
         qo = Qobs[m]
-        ss = ((qo - qo.mean()) ** 2).sum()
-        r = Q[m] - qo
+        q = Q[m]
+        if self.cfg.objective == "lognse":
+            eps = self.cfg.log_eps * qo.mean()
+            zo = np.log(qo + eps); z = np.log(np.maximum(q, 0.0) + eps); dz = 1.0 / (np.maximum(q, 0.0) + eps)
+        else:
+            zo, z, dz = qo, q, 1.0
+        ss = ((zo - zo.mean()) ** 2).sum()
+        r = z - zo
         vol = qo.sum()
-        dv = Q[m].sum() - vol
+        dv = q.sum() - vol
         L = (r ** 2).sum() / ss + self.cfg.vol_weight * dv ** 2 / vol ** 2
         dQ = np.zeros_like(Q)
-        dQ[m] = 2 * r / ss + 2 * self.cfg.vol_weight * dv / vol ** 2
+        dQ[m] = 2 * r * dz / ss + 2 * self.cfg.vol_weight * dv / vol ** 2
         return L, dQ
 
     def loss(self, theta, P, PET, Qobs, mask, S0=None):
@@ -487,6 +495,11 @@ class ReservoirNet:
 # ----------------------------------------------------------------------------
 def nse(q, qo):
     return 1.0 - ((q - qo) ** 2).sum() / ((qo - qo.mean()) ** 2).sum()
+
+
+def lognse(q, qo, frac=0.01):
+    eps = frac * qo.mean()
+    return nse(np.log(np.maximum(q, 0) + eps), np.log(qo + eps))
 
 
 def kge(q, qo):
