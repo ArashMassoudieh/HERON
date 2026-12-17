@@ -16,6 +16,73 @@ The derivation has three layers, which are treated in order:
       implicit function theorem and the adjoint enter (Sections~\ref{app:chain}--\ref{app:example}).
 \end{enumerate}
 
+\subsection{Symbols used in this appendix}\label{app:symbols}
+Every symbol used below is listed here. Bold lower-case letters are vectors, bold capitals are matrices;
+a superscript $n$ or subscript $n$ is the time step.
+{\small
+\begin{longtable}{p{0.2\linewidth}p{0.56\linewidth}p{0.14\linewidth}}
+\toprule
+symbol & meaning & size / unit\\\midrule
+\endhead
+\multicolumn{3}{l}{\emph{Network and time}}\\
+$N$, $E$ & number of storages, number of edges (fluxes) & --\\
+$i,j$ & storage index, $0,\dots,N-1$ & --\\
+$e$ & edge index, $1,\dots,E$ & --\\
+$\mathrm{src}(e)$, $\mathrm{dst}(e)$ & storage edge $e$ leaves, storage it enters (none for outlet, ET, loss) & --\\
+$n$ & model step, $0,\dots,T-1$; step $n$ maps $\vS^n$ to $\vS^{n+1}$ & --\\
+$T$, $h$ & number of model steps, step length ($h=\Delta t/m$) & --, h\\
+$\Delta t$, $m$ & observation interval, substeps per interval & h, --\\
+$\vS^n$, $S^n_i$ & storages at the start of step $n$ & $N$, mm\\
+$\bm\xi^n$ & \emph{evaluation state} of step $n$: the storages at which its fluxes are computed;
+$\bm\xi^n=\vS^{n+1}$ (implicit) or $\vS^n$ (explicit) & $N$, mm\\
+$P_n$, $\mathrm{PET}_n$ & rain and potential ET during step $n$ & mm\,h$^{-1}$\\
+$\vF^n$, $F^n_e$ & \emph{fluxes} of step $n$: the vector of all edge flows, $F^n_e=f_e(\xi^n_{\mathrm{src}(e)})$ & $E$, mm\,h$^{-1}$\\
+$f_e(s)$, $f'_e$ & flux law of edge $e$ as a function of its source storage $s$, and $\dd f_e/\dd s$ & mm\,h$^{-1}$, h$^{-1}$\\
+$\hat Q_n$, $Q_n$ & simulated and observed outlet discharge in step $n$ & mm\,h$^{-1}$\\
+$\mathbf c$ & outlet selector, $c_e=1$ if edge $e$ goes to the outlet, else $0$ & $E$\\
+$\vA$ & incidence matrix, $A_{ie}=-1$ (leaves $i$), $+1$ (enters $i$), $0$ & $N\times E$\\
+$\mathbf b$ & rain-routing vector, share of rain on each storage, $\sum_ib_i=1$ & $N$\\
+$\mathbf R^n$ & residual of the step equation \eqref{app:step}; zero on the solution & $N$, mm\\
+\multicolumn{3}{l}{\emph{Parameters and flux networks}}\\
+$\vth$, $p$ & all trainable parameters, their number & $p$\\
+$\vth_e$ & parameters of edge $e$: $(a_k,w_k,b_k)_{k=1}^H$ & $3H$\\
+$\bm\zeta$, $R_b$ & rain-share logits, number of storages that receive rain & $R_b-1$\\
+$H$, $k$ & hidden units per flux network, unit index & --\\
+$a_k,w_k,b_k$ & raw weights of unit $k$ (output weight, input weight, bias). The bias $b_k$ is unrelated to the rain vector $\mathbf b$ & --\\
+$\alpha_k,\beta_k$ & positive weights, $\operatorname{sp}(a_k)$, $\operatorname{sp}(w_k)$ & --\\
+$x$, $s$ & scaled storage $x=s/s_{\mathrm{ref}}$, storage $s$ & --, mm\\
+$s_{\mathrm{ref}}$, $q_{\mathrm{ref}}$ & fixed storage and flux scales & mm, mm\,h$^{-1}$\\
+$g$, $g_x$ & network output and $\partial g/\partial x$ & --\\
+$z_k$ & pre-activation of unit $k$, $\beta_kx+b_k$ & --\\
+$\varphi_k$, $\varphi'_k$ & activation of unit $k$ (softplus or tanh) and its derivative & --\\
+$\operatorname{sp}$, $\sigma$ & softplus $\log(1+e^u)$ and logistic $1/(1+e^{-u})$, $\operatorname{sp}'=\sigma$ & --\\
+$\kappa$ & $\mathrm{PET}(1-\tanh^2g)$, factor in the ET derivatives & mm\,h$^{-1}$\\
+\multicolumn{3}{l}{\emph{Derivatives}}\\
+$\mathbf D^n$ & $\partial\vF^n/\partial\bm\xi^n$; row $e$ has the single entry $f'_e$ in column $\mathrm{src}(e)$ & $E\times N$\\
+$\mathbf F^n_\theta$ & $\partial\vF^n/\partial\vth$ at fixed state (block diagonal over edges) & $E\times p$\\
+$\mathbf b_\theta$ & $\partial\mathbf b/\partial\vth$ (non-zero only for $\bm\zeta$) & $N\times p$\\
+$\mathbf J^n$ & Jacobian of the implicit step, $\partial\mathbf R^n/\partial\vS^{n+1}=\mathbf I-h\vA\mathbf D^n$ & $N\times N$\\
+$\mathbf Z^n$ & forward sensitivity $\dd\vS^n/\dd\vth$; $\mathbf Z_\xi^n$ the same for $\bm\xi^n$ & $N\times p$\\
+$\vlam^n$ & adjoint vector (Lagrange multiplier) of step $n$: the sensitivity of $\mathcal L$ to water added to each storage in step $n$ & $N$, mm$^{-1}$\\
+$\bm\mu^n$ & explicit-scheme adjoint, $\dd\mathcal L/\dd\vS^n$ & $N$, mm$^{-1}$\\
+$\bm\eta^n$ & direct sensitivity of the loss to the evaluation state, $\ell_n(\mathbf D^n)^\top\mathbf c$ & $N$, mm$^{-1}$\\
+$\omega^n_e$ & weight of $\partial F^n_e/\partial\vth_e$ in the gradient \eqref{app:gradedge} & h\,mm$^{-1}$\\
+$\mathcal J$ & Lagrangian, $\mathcal L-\sum_n(\vlam^n)^\top\mathbf R^n$ & --\\
+\multicolumn{3}{l}{\emph{Loss}}\\
+$\mathcal L$ & training loss \eqref{app:L} & --\\
+$\mathcal T$ & scored steps (training period with observations) & --\\
+$\ell_n$ & $\partial\mathcal L/\partial\hat Q_n$ & h\,mm$^{-1}$\\
+$y(q)$, $\epsilon$ & transform of discharge, $q$ or $\log(q+\epsilon)$; $\epsilon=0.01\overline Q$ (a small constant flow, unrelated to $\varepsilon$ below) & --, mm\,h$^{-1}$\\
+$\Sigma_y$ & $\sum_{n\in\mathcal T}(y(Q_n)-\overline{y(Q)})^2$, constant & --\\
+$V$, $w_V$ & relative volume error and its weight & --\\
+$\gamma$ & ridge (L2) weight & --\\
+$\varepsilon$ & finite-difference step in the gradient check & --\\
+\multicolumn{3}{l}{\emph{General}}\\
+$\mathbf I$, $\mathbf e_i$, $\delta_{ij}$ & identity matrix, $i$-th unit vector, Kronecker delta (1 if $i=j$, else 0) & --\\
+$\top$ & transpose & --\\
+\bottomrule
+\end{longtable}}
+
 \subsection{Set-up and indexing}\label{app:setup}
 To keep the indices simple, this appendix numbers intervals from $0$.
 \begin{itemize}
@@ -52,8 +119,8 @@ $p_e=3H$ unconstrained parameters, stored in the order
 \begin{equation}
 \vth_e=(a_1,\dots,a_H,\;w_1,\dots,w_H,\;b_1,\dots,b_H).
 \end{equation}
-$\bm\zeta\in\R^{R-1}$ are the logits of the rain shares when rain is split over $R$ storages
-(Section~\ref{app:rain}). The total is $p=3HE+R-1$. Edges share no parameters, which is the
+$\bm\zeta\in\R^{R_b-1}$ are the logits of the rain shares when rain is split over $R_b$ storages
+(Section~\ref{app:rain}). The total is $p=3HE+R_b-1$. Edges share no parameters, which is the
 single most useful structural fact below: $\partial F_e/\partial\vth_{e'}=0$ for $e'\ne e$.
 
 \paragraph{Dependence of a flux on the state.} Edge $e$ depends only on the storage it drains,
@@ -316,11 +383,11 @@ $\mathbf I+h\vA\mathbf D$ in place of $(\mathbf J)^{-1}$. The code checks the ag
 $10^{-15}$ (Table~\ref{tab:app-check}).
 
 \subsection{Rain-share logits}\label{app:rain}
-When rain is split over storages $i_0,i_1,\dots,i_{R-1}$, the shares are a softmax over
-$(0,\zeta_1,\dots,\zeta_{R-1})$ (the first logit is fixed at $0$ so the shares are identifiable):
+When rain is split over storages $i_0,i_1,\dots,i_{R_b-1}$, the shares are a softmax over
+$(0,\zeta_1,\dots,\zeta_{R_b-1})$ (the first logit is fixed at $0$ so the shares are identifiable):
 \begin{equation}
-b_{i_r}=\frac{e^{\zeta_r}}{\sum_{s=0}^{R-1}e^{\zeta_s}},\quad \zeta_0\equiv0,\qquad
-\frac{\partial b_{i_r}}{\partial\zeta_q}=b_{i_r}\bigl(\delta_{rq}-b_{i_q}\bigr),\quad q=1,\dots,R-1,
+b_{i_r}=\frac{e^{\zeta_r}}{\sum_{s=0}^{R_b-1}e^{\zeta_s}},\quad \zeta_0\equiv0,\qquad
+\frac{\partial b_{i_r}}{\partial\zeta_q}=b_{i_r}\bigl(\delta_{rq}-b_{i_q}\bigr),\quad q=1,\dots,R_b-1,
 \end{equation}
 and $b_i=0$ for storages that receive no rain. The shares sum to one for every $\bm\zeta$, so
 $\sum_i\partial b_i/\partial\zeta_q=0$: the split moves rain between storages but never creates or
