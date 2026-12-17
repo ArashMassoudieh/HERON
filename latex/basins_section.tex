@@ -36,13 +36,13 @@ Cattail Creek & 1402 & 1161 & 477 & 0.34 & \parbox[t]{0.42\linewidth}{ET(R0) 712
 Little River & 1385 & 1134 & 1036 & 0.75 & \parbox[t]{0.42\linewidth}{ET(R0) 344, R0$\to$outlet 448, R1$\to$outlet 184, R1$\to$R2 191, R2$\to$outlet 103, R2$\to$deep loss 75, R0$\to$R3 219, R3$\to$outlet 224}\\
 \bottomrule\end{tabular}\caption{Mean annual water balance, 2015--2018 (mm\,yr$^{-1}$).}\label{tab:basins-wb}\end{table}
 \begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/basins/hydrographs_all_periods.png}
-\caption{Modelled and measured discharge, calibration (2015--2016), validation (2017) and test (2018); vertical lines separate the periods.}\end{figure}
+\caption{Modelled and measured discharge, calibration (2015--2016), validation (2017) and test (2018); vertical lines separate the periods.}\label{fig:basins-periods}\end{figure}
 \begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/basins/hydrographs_test2018.png}
-\caption{Test year 2018 and the largest test event in each basin.}\end{figure}
+\caption{Test year 2018 and the largest test event in each basin.}\label{fig:basins-test}\end{figure}
 \begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/basins/storage_discharge.png}
-\caption{Learned storage--outflow relations of the selected models.}\end{figure}
+\caption{Learned storage--outflow relations of the selected models.}\label{fig:basins-sq}\end{figure}
 \begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/basins/storages.png}
-\caption{Simulated storages.}\end{figure}
+\caption{Simulated storages.}\label{fig:basins-storages}\end{figure}
 \subsection{What differs between the basins}
 \paragraph{Structure.} The growth procedure chose different structures. The two Maryland Piedmont basins
 stopped at two stores: a soil store that carries ET and slow outflow, and a rain-fed fast store with a deep
@@ -52,12 +52,17 @@ level) with a deep loss. The extra slow paths are what a wet, forested basin wit
 and a strong winter baseflow needs. In Little River the stop came from the four-store cap and a last
 gain of only $+0.0001$, so this run gives no evidence for or against a fifth store.
 
+\paragraph{Shape of the learned laws.} In all three basins the large stores have threshold-like
+outflow (a local power-law exponent above 10 near the top of their usual range), while the fast stores are
+close to quadratic (exponent about 2--3) (Figure~\ref{fig:basins-sq}).
+
 \paragraph{Skill.} Skill follows how well the basin's response is tied to its storage. Little River
-reaches log-NSE 0.97 and NSE 0.88 in the test year: its discharge is a smooth function of wetness, which is
+reaches log-NSE 0.97 and NSE 0.88 in the test year (a single store already reaches 0.94 and 0.84): its discharge is a smooth function of wetness, which is
 what a storage network represents well. Sligo Creek (log-NSE 0.87, NSE 0.62) is limited by its flashy
 urban peaks. Cattail Creek is the weakest (test log-NSE 0.63, NSE 0.39). Its validation year 2017 was drier than
 calibration (996\,mm of rain against 1,069--1,339\,mm) and its test year 2018 exceptionally wet (2,068\,mm); the fit leaves late-summer recessions too high in 2017 and peaks too low in the
-wet 2018. Lag and storage-independent losses that the current moves cannot express (farm ponds and
+wet 2018. It misses intense summer storms in particular, which points to a missing intensity- or
+storage-threshold overflow path. Lags and storage-independent losses that the current moves cannot express (farm ponds and
 withdrawals, groundwater exchange beyond the gage) are the likely causes, and this is the basin where a
 new kind of move would be tested first.
 

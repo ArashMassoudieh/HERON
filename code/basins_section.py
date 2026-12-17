@@ -72,8 +72,8 @@ for fn, cap in [("hydrographs_all_periods.png", "Modelled and measured discharge
                 ("storages.png", "Simulated storages.")]:
     if os.path.exists(os.path.join(FIG, fn)):
         L.append(r"""\begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/basins/%s}
-\caption{%s}\end{figure}
-""" % (fn, cap))
+\caption{%s}\label{fig:basins-%s}\end{figure}
+""" % (fn, cap, {"hydrographs_all_periods.png": "periods", "hydrographs_test2018.png": "test", "storage_discharge.png": "sq", "storages.png": "storages"}[fn]))
 txt = os.path.join(ROOT, "results", "basins_text.tex")
 if os.path.exists(txt):
     L.append(open(txt).read())
