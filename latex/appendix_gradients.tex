@@ -1,0 +1,429 @@
+% Appendix: full derivation of the analytic gradient of the loss with respect to the
+% parameters of the flux networks. Included from methodology.tex after \appendix.
+\section{Derivation of the analytic gradient}\label{app:grad}
+
+This appendix derives, step by step, the gradient $\dd\mathcal L/\dd\vth$ of the training loss with
+respect to every trainable parameter: the weights of each flux network and the rain-share logits.
+Nothing is left to an automatic-differentiation library; every quantity below is computed in
+closed form by the code (\texttt{code/resnet/model.py}, functions \texttt{flux\_g},
+\texttt{edge\_flux}, \texttt{\_loss\_terms}, \texttt{loss\_grad}, \texttt{loss\_grad\_forward}).
+The derivation has three layers, which are treated in order:
+\begin{enumerate}
+\item the derivative of each flux with respect to its own storage and its own parameters
+      (Sections~\ref{app:flux}--\ref{app:fluxlaw});
+\item the derivative of the loss with respect to each simulated discharge (Section~\ref{app:loss});
+\item the propagation of parameter changes through the time stepping, which is where the
+      implicit function theorem and the adjoint enter (Sections~\ref{app:chain}--\ref{app:example}).
+\end{enumerate}
+
+\subsection{Set-up and indexing}\label{app:setup}
+To keep the indices simple, this appendix numbers intervals from $0$.
+\begin{itemize}
+\item There are $N$ storages, $E$ edges and $T$ model steps of length $h$ (with $m$ substeps per
+observation interval, $h=\Delta t/m$; Section~\ref{app:substeps}; until then take $m=1$, $h=\Delta t$).
+\item $\vS^0$ is given (fixed initial state). Step $n=0,\dots,T-1$ maps $\vS^n$ to $\vS^{n+1}$ using the
+forcing $P_n$, $\mathrm{PET}_n$ of that step.
+\item The fluxes of step $n$ are evaluated at the \emph{evaluation state} $\bm\xi^n$:
+$\bm\xi^n=\vS^{n+1}$ for the implicit scheme, $\bm\xi^n=\vS^n$ for the explicit scheme.
+\item $\vF^n=\vF(\bm\xi^n,\mathrm{PET}_n;\vth)\in\R^E$ and $\hat Q_n=\mathbf c^\top\vF^n$.
+\end{itemize}
+The step equation is therefore
+\begin{equation}\label{app:step}
+\mathbf R^n \equiv \vS^{n+1}-\vS^n-h\bigl[\mathbf b(\bm\zeta)P_n+\vA\vF(\bm\xi^n;\vth)\bigr]=\mathbf 0,
+\qquad n=0,\dots,T-1 .
+\end{equation}
+For the explicit scheme \eqref{app:step} is an explicit update; for the implicit scheme it is an
+equation for $\vS^{n+1}$, solved by the safeguarded Newton iteration of the main text.
+
+\paragraph{Parameters.} The parameter vector is
+$\vth=(\vth_1,\dots,\vth_E,\bm\zeta)$. Each edge has its own network with $H$ hidden units and
+$p_e=3H$ unconstrained parameters, stored in the order
+\begin{equation}
+\vth_e=(a_1,\dots,a_H,\;w_1,\dots,w_H,\;b_1,\dots,b_H).
+\end{equation}
+$\bm\zeta\in\R^{R-1}$ are the logits of the rain shares when rain is split over $R$ storages
+(Section~\ref{app:rain}). The total is $p=3HE+R-1$. Edges share no parameters, which is the
+single most useful structural fact below: $\partial F_e/\partial\vth_{e'}=0$ for $e'\ne e$.
+
+\paragraph{Dependence of a flux on the state.} Edge $e$ depends only on the storage it drains,
+$s=\xi_{\mathrm{src}(e)}$, and, for ET, on PET. Hence
+\begin{equation}\label{app:D}
+D^n_{ej}\equiv\frac{\partial F_e^n}{\partial\xi^n_j}=f_e'\bigl(\xi^n_{\mathrm{src}(e)}\bigr)\,\delta_{j,\mathrm{src}(e)},
+\end{equation}
+so $\mathbf D^n\in\R^{E\times N}$ has one non-zero per row, and
+$\mathbf F^n_\theta\equiv\partial\vF^n/\partial\vth\in\R^{E\times p}$ is block diagonal: row $e$
+is non-zero only in the $3H$ columns of $\vth_e$.
+
+\subsection{Derivatives of one flux network}\label{app:flux}
+Drop the edge index. With the scaled storage $x=s/s_{\mathrm{ref}}\ge0$, the network is
+\begin{equation}\label{app:g}
+g(x;\vth_e)=\sum_{k=1}^H\alpha_k\bigl[\varphi_k(z_k)-\varphi_k(b_k)\bigr],\qquad
+z_k=\beta_k x+b_k,\qquad \alpha_k=\operatorname{sp}(a_k),\quad\beta_k=\operatorname{sp}(w_k),
+\end{equation}
+with $\operatorname{sp}(u)=\log(1+e^u)$. Units $k=1,\dots,\lceil H/2\rceil$ use
+$\varphi_k=\operatorname{sp}$ and the others use $\varphi_k=\tanh$. The scalar facts used are
+\begin{align}
+\operatorname{sp}'(u)&=\sigma(u)=\frac{1}{1+e^{-u}}, &
+\tanh'(u)&=1-\tanh^2(u),\label{app:act}
+\end{align}
+so $\varphi_k'(u)=\sigma(u)$ for a softplus unit and $\varphi_k'(u)=1-\tanh^2u$ for a tanh unit.
+Both are positive, which is why $g$ is increasing in $x$.
+
+\paragraph{Derivative with respect to the input.} Only $z_k$ depends on $x$, with $\partial z_k/\partial x=\beta_k$:
+\begin{equation}\label{app:gx}
+g_x\equiv\frac{\partial g}{\partial x}=\sum_{k=1}^H\alpha_k\beta_k\,\varphi_k'(z_k)\;>0 .
+\end{equation}
+
+\paragraph{Derivative with respect to $a_k$.} $a_k$ enters only through $\alpha_k$, and
+$\dd\alpha_k/\dd a_k=\sigma(a_k)$:
+\begin{equation}\label{app:ga}
+\frac{\partial g}{\partial a_k}=\sigma(a_k)\bigl[\varphi_k(z_k)-\varphi_k(b_k)\bigr].
+\end{equation}
+
+\paragraph{Derivative with respect to $w_k$.} $w_k$ enters only through $\beta_k$, which enters only
+through $z_k$: $\partial z_k/\partial w_k=x\,\sigma(w_k)$. The anchor term $\varphi_k(b_k)$ does not
+depend on $w_k$:
+\begin{equation}\label{app:gw}
+\frac{\partial g}{\partial w_k}=\alpha_k\,\varphi_k'(z_k)\,x\,\sigma(w_k).
+\end{equation}
+
+\paragraph{Derivative with respect to $b_k$.} $b_k$ appears in $z_k$ (with $\partial z_k/\partial b_k=1$)
+and in the anchor $\varphi_k(b_k)$:
+\begin{equation}\label{app:gb}
+\frac{\partial g}{\partial b_k}=\alpha_k\bigl[\varphi_k'(z_k)-\varphi_k'(b_k)\bigr].
+\end{equation}
+Note that at $x=0$, $z_k=b_k$, so $g=0$ and all three parameter derivatives vanish: no parameter
+can move $f(0)$ away from zero, which is the constraint $f(0)=0$ holding exactly.
+
+\subsection{From the network to the flux}\label{app:fluxlaw}
+\paragraph{Ordinary flux} (drainage to the outlet or to another storage, deep loss):
+$F=q_{\mathrm{ref}}\,g(s/s_{\mathrm{ref}})$. By the chain rule, with $\dd x/\dd s=1/s_{\mathrm{ref}}$,
+\begin{equation}\label{app:Fq}
+\frac{\partial F}{\partial s}=\frac{q_{\mathrm{ref}}}{s_{\mathrm{ref}}}\,g_x,\qquad
+\frac{\partial F}{\partial\vth_e}=q_{\mathrm{ref}}\,\frac{\partial g}{\partial\vth_e}.
+\end{equation}
+\paragraph{ET flux:} $F=\mathrm{PET}\,\tanh g(s/s_{\mathrm{ref}})$. With
+$\kappa\equiv\mathrm{PET}\,(1-\tanh^2 g)$,
+\begin{equation}\label{app:Fet}
+\frac{\partial F}{\partial s}=\kappa\,\frac{g_x}{s_{\mathrm{ref}}},\qquad
+\frac{\partial F}{\partial\vth_e}=\kappa\,\frac{\partial g}{\partial\vth_e}.
+\end{equation}
+Equations \eqref{app:gx}--\eqref{app:Fet}, evaluated at $s=\xi^n_{\mathrm{src}(e)}$ for every step $n$
+and edge $e$, give all entries of $\mathbf D^n$ and $\mathbf F^n_\theta$. They are computed in one
+vectorised pass over the whole record after the forward simulation.
+
+\subsection{Derivative of the loss with respect to the simulated discharge}\label{app:loss}
+Let $\mathcal T$ be the scored steps (training period, observed discharge available) and $Q_n$
+the observations. The loss is
+\begin{equation}\label{app:L}
+\mathcal L=\underbrace{\frac{\sum_{n\in\mathcal T}\bigl(y(\hat Q_n)-y(Q_n)\bigr)^2}{\sum_{n\in\mathcal T}\bigl(y(Q_n)-\overline{y(Q)}\bigr)^2}}_{1-\mathrm{NSE}\ \text{of}\ y}
++w_V\Bigl(\underbrace{\frac{\sum_{n\in\mathcal T}\hat Q_n-\sum_{n\in\mathcal T}Q_n}{\sum_{n\in\mathcal T}Q_n}}_{V}\Bigr)^2
++\gamma\|\vth\|^2,
+\end{equation}
+with $y(q)=q$ for the NSE objective and $y(q)=\log(q+\epsilon)$ for the log objective,
+$\epsilon=0.01\,\overline{Q}$ (mean of the observations, so $\epsilon$ does not depend on $\vth$).
+The denominator $\Sigma_y\equiv\sum_{n\in\mathcal T}(y(Q_n)-\overline{y(Q)})^2$ uses observations only and is a constant.
+Define $\ell_n\equiv\partial\mathcal L/\partial\hat Q_n$ (partial derivative, other $\hat Q$ held fixed).
+For $n\notin\mathcal T$ (spin-up, gaps, validation, test) $\ell_n=0$. For $n\in\mathcal T$,
+\begin{equation}\label{app:ell}
+\ell_n=\frac{2\,\bigl(y(\hat Q_n)-y(Q_n)\bigr)}{\Sigma_y}\,y'(\hat Q_n)
+\;+\;\frac{2w_V\,V}{\sum_{m\in\mathcal T}Q_m},
+\qquad y'(q)=\begin{cases}1&\text{NSE}\\[2pt] \dfrac{1}{q+\epsilon}&\text{log-NSE.}\end{cases}
+\end{equation}
+The volume term contributes the same constant to every scored step. The ridge term has
+$\partial(\gamma\|\vth\|^2)/\partial\vth=2\gamma\vth$ and is added at the end. Any other
+objective built from $\hat Q$ (KGE, a peak-weighted error, a term on an observed storage)
+changes only \eqref{app:ell}; everything that follows is unchanged.
+
+\subsection{The chain rule and why it needs care}\label{app:chain}
+$\mathcal L$ depends on $\vth$ through $\hat Q_n=\mathbf c^\top\vF(\bm\xi^n;\vth)$, and
+$\bm\xi^n$ itself depends on $\vth$ through all earlier steps. The total derivative is
+\begin{equation}\label{app:total}
+\frac{\dd\mathcal L}{\dd\vth}=\sum_{n=0}^{T-1}\ell_n\,\mathbf c^\top\Bigl(\mathbf F^n_\theta+\mathbf D^n\,\frac{\dd\bm\xi^n}{\dd\vth}\Bigr)+2\gamma\vth .
+\end{equation}
+The first term inside the bracket is the \emph{direct} effect (same storage, different flux law);
+the second is the \emph{indirect} effect (the parameters changed the storage, and the flux responds
+to storage). The difficulty is entirely in $\dd\bm\xi^n/\dd\vth$, an $N\times p$ matrix for every
+step. There are two exact ways to handle it: carry it forward in time (forward sensitivities,
+Section~\ref{app:fwd}), or avoid it altogether by a backward sweep (adjoint,
+Section~\ref{app:adj}).
+
+\subsection{Forward sensitivities}\label{app:fwd}
+Let $\mathbf Z^n\equiv\dd\vS^n/\dd\vth\in\R^{N\times p}$, with $\mathbf Z^0=\mathbf 0$ since $\vS^0$
+is fixed.
+
+\paragraph{Implicit scheme.} Here $\bm\xi^n=\vS^{n+1}$, and $\vS^{n+1}$ is defined implicitly by
+$\mathbf R^n(\vS^{n+1},\vS^n,\vth)=\mathbf 0$ in \eqref{app:step}. Because $\mathbf R^n$ vanishes
+identically along the solution, its total derivative with respect to $\vth$ vanishes too
+(this is the implicit function theorem):
+\begin{equation}
+\frac{\partial\mathbf R^n}{\partial\vS^{n+1}}\mathbf Z^{n+1}+\frac{\partial\mathbf R^n}{\partial\vS^{n}}\mathbf Z^{n}+\frac{\partial\mathbf R^n}{\partial\vth}=\mathbf 0 .
+\end{equation}
+The three partial derivatives follow directly from \eqref{app:step}:
+\begin{equation}\label{app:Rparts}
+\frac{\partial\mathbf R^n}{\partial\vS^{n+1}}=\mathbf I-h\vA\mathbf D^n\equiv\mathbf J^n,\qquad
+\frac{\partial\mathbf R^n}{\partial\vS^{n}}=-\mathbf I,\qquad
+\frac{\partial\mathbf R^n}{\partial\vth}=-h\bigl(\vA\mathbf F^n_\theta+P_n\,\mathbf b_\theta\bigr),
+\end{equation}
+where $\mathbf b_\theta=\partial\mathbf b/\partial\vth$ is non-zero only in the $\bm\zeta$ columns.
+Therefore
+\begin{equation}\label{app:Zimp}
+\mathbf J^n\,\mathbf Z^{n+1}=\mathbf Z^n+h\bigl(\vA\mathbf F^n_\theta+P_n\mathbf b_\theta\bigr).
+\end{equation}
+$\mathbf J^n$ is invertible: the implicit step is solvable for every $h$ (main text,
+Proposition~1), and more concretely $\mathbf J^n$ is lower triangular with diagonal
+$\ge1$, as shown next.
+
+\paragraph{Structure of $\mathbf J$.} From \eqref{app:D},
+$(\vA\mathbf D)_{ij}=\sum_e A_{ie}D_{ej}=\sum_{e:\,\mathrm{src}(e)=j}A_{ie}f_e'$.
+For $i=j$ every edge leaving $j$ has $A_{je}=-1$; for $i\ne j$ only an internal edge from $j$ to
+$i$ contributes, with $A_{ie}=+1$. Hence
+\begin{equation}\label{app:J}
+J_{jj}=1+h\!\!\sum_{e:\,\mathrm{src}(e)=j}\!\!f_e',\qquad
+J_{ij}=-h\!\!\sum_{e:\,\mathrm{src}(e)=j,\ \mathrm{dst}(e)=i}\!\!f_e'\quad(i\ne j).
+\end{equation}
+Since storages are numbered so that internal edges go from a lower to a higher index,
+$J_{ij}\ne0$ only for $i\ge j$: $\mathbf J$ is lower triangular, its diagonal is at least $1$
+(all $f_e'\ge0$), and \eqref{app:Zimp} is solved row by row in increasing storage order:
+\begin{equation}
+\mathbf Z^{n+1}_{i,:}=\frac{1}{J_{ii}}\Bigl[\mathbf Z^n_{i,:}+h\bigl(\vA\mathbf F^n_\theta\bigr)_{i,:}+hP_n\bigl(\mathbf b_\theta\bigr)_{i,:}-\sum_{j<i}J_{ij}\mathbf Z^{n+1}_{j,:}\Bigr].
+\end{equation}
+
+\paragraph{Explicit scheme.} Here $\bm\xi^n=\vS^n$ and \eqref{app:step} reads
+$\vS^{n+1}=\vS^n+h[\mathbf bP_n+\vA\vF(\vS^n;\vth)]$. Differentiating directly,
+\begin{equation}\label{app:Zexp}
+\mathbf Z^{n+1}=\bigl(\mathbf I+h\vA\mathbf D^n\bigr)\mathbf Z^n+h\bigl(\vA\mathbf F^n_\theta+P_n\mathbf b_\theta\bigr).
+\end{equation}
+
+\paragraph{Gradient.} With $\dd\bm\xi^n/\dd\vth=\mathbf Z^{n+1}$ (implicit) or $\mathbf Z^n$
+(explicit), \eqref{app:total} becomes
+\begin{equation}\label{app:gradfwd}
+\frac{\dd\mathcal L}{\dd\vth}=\sum_{n=0}^{T-1}\ell_n\,\mathbf c^\top\bigl(\mathbf F^n_\theta+\mathbf D^n\mathbf Z_\xi^n\bigr)+2\gamma\vth .
+\end{equation}
+This is exact and simple, but it carries $p$ columns through every step: cost $O(TNp)$.
+It is used in the code (\texttt{loss\_grad\_forward}) only to verify the adjoint.
+
+\subsection{The discrete adjoint}\label{app:adj}
+The adjoint obtains the same gradient at a cost independent of $p$, by computing one vector
+$\vlam^n\in\R^N$ per step instead of the matrix $\mathbf Z^n$.
+
+\paragraph{Lagrangian.} Treat the states $\vS^1,\dots,\vS^T$ as independent variables tied to
+$\vth$ by the constraints \eqref{app:step}, and form
+\begin{equation}\label{app:lag}
+\mathcal J(\vS^{1:T},\vth,\vlam^{0:T-1})=\mathcal L\bigl(\hat Q_0,\dots,\hat Q_{T-1},\vth\bigr)-\sum_{n=0}^{T-1}(\vlam^n)^\top\mathbf R^n(\vS^{n+1},\vS^n,\vth).
+\end{equation}
+Whenever the states satisfy the constraints, $\mathbf R^n=\mathbf 0$ and $\mathcal J=\mathcal L$ for
+\emph{any} choice of $\vlam$. Differentiating along the constrained path (where also
+$\dd\mathbf R^n/\dd\vth=\mathbf 0$),
+\begin{equation}\label{app:dJ}
+\frac{\dd\mathcal L}{\dd\vth}=\frac{\dd\mathcal J}{\dd\vth}
+=\frac{\partial\mathcal J}{\partial\vth}+\sum_{k=1}^{T}\frac{\partial\mathcal J}{\partial\vS^k}\,\mathbf Z^k .
+\end{equation}
+The idea is to choose $\vlam$ so that every $\partial\mathcal J/\partial\vS^k$ is zero; then the
+unknown sensitivities $\mathbf Z^k$ drop out and only the explicit partial derivative
+$\partial\mathcal J/\partial\vth$ remains.
+
+\paragraph{Implicit scheme: the adjoint equations.} Find every place where $\vS^k$
+($1\le k\le T$) appears in \eqref{app:lag}.
+\begin{itemize}
+\item In the loss, through $\hat Q_{k-1}=\mathbf c^\top\vF(\vS^k)$ (because $\bm\xi^{k-1}=\vS^k$):
+\[\frac{\partial\mathcal L}{\partial\vS^k}=\ell_{k-1}\,\mathbf c^\top\mathbf D^{k-1}\equiv(\bm\eta^{k-1})^\top,\qquad
+\eta^{k-1}_j=\ell_{k-1}\!\!\sum_{e:\,\mathrm{src}(e)=j}\!\!c_e f_e'.\]
+\item In $\mathbf R^{k-1}$, as its unknown, with $\partial\mathbf R^{k-1}/\partial\vS^k=\mathbf J^{k-1}$.
+\item In $\mathbf R^{k}$ (if $k\le T-1$), as its starting state, with $\partial\mathbf R^{k}/\partial\vS^k=-\mathbf I$.
+\end{itemize}
+Hence
+\begin{equation}
+\frac{\partial\mathcal J}{\partial\vS^k}=(\bm\eta^{k-1})^\top-(\vlam^{k-1})^\top\mathbf J^{k-1}+(\vlam^{k})^\top,
+\end{equation}
+with $\vlam^T\equiv\mathbf 0$ because there is no constraint $\mathbf R^T$. Setting this to zero and
+writing $n=k-1$ gives the backward recursion
+\begin{equation}\label{app:adjimp}
+\boxed{(\mathbf J^n)^\top\vlam^n=\bm\eta^n+\vlam^{n+1},\qquad n=T-1,T-2,\dots,0,\qquad\vlam^T=\mathbf 0.}
+\end{equation}
+It runs backward in time because $\vlam^n$ needs $\vlam^{n+1}$. Since $\mathbf J^n$ is lower
+triangular, $(\mathbf J^n)^\top$ is upper triangular, and from \eqref{app:J} its row $i$ is
+$(\mathbf J^\top\vlam)_i=J_{ii}\lambda_i-h\sum_{e:\,\mathrm{src}(e)=i,\ \mathrm{internal}}f_e'\,\lambda_{\mathrm{dst}(e)}$.
+Each storage is therefore solved in \emph{decreasing} index order:
+\begin{equation}\label{app:backsub}
+\lambda^n_i=\frac{\eta^n_i+\lambda^{n+1}_i+h\sum_{e:\,\mathrm{src}(e)=i,\ \mathrm{internal}}f_e'\bigl(\xi^n_i\bigr)\,\lambda^n_{\mathrm{dst}(e)}}
+{1+h\sum_{e:\,\mathrm{src}(e)=i}f_e'\bigl(\xi^n_i\bigr)},\qquad i=N-1,\dots,0,
+\end{equation}
+where every $\lambda^n_{\mathrm{dst}(e)}$ on the right has a higher index and is already known.
+This is exactly the loop in \texttt{loss\_grad} (and in \texttt{adjoint} in \texttt{core.c}).
+
+\paragraph{Implicit scheme: the gradient.} With \eqref{app:adjimp} satisfied, \eqref{app:dJ}
+reduces to $\partial\mathcal J/\partial\vth$. From \eqref{app:lag}, \eqref{app:Rparts} and
+$\partial\hat Q_n/\partial\vth=\mathbf c^\top\mathbf F^n_\theta$,
+\begin{equation}
+\frac{\dd\mathcal L}{\dd\vth}=\sum_{n=0}^{T-1}\Bigl[\ell_n\,\mathbf c^\top\mathbf F^n_\theta+h\,(\vlam^n)^\top\bigl(\vA\mathbf F^n_\theta+P_n\mathbf b_\theta\bigr)\Bigr]+2\gamma\vth .
+\end{equation}
+Now use the structure. For the parameters $\vth_e$ of edge $e$, only row $e$ of
+$\mathbf F^n_\theta$ is non-zero, and column $e$ of $\vA$ has $-1$ at $\mathrm{src}(e)$ and $+1$ at
+$\mathrm{dst}(e)$ (nothing if the edge leaves the network). Hence
+$(\vlam^n)^\top\vA_{:,e}=\lambda^n_{\mathrm{dst}(e)}-\lambda^n_{\mathrm{src}(e)}$, and
+\begin{equation}\label{app:gradedge}
+\boxed{\frac{\dd\mathcal L}{\dd\vth_e}=\sum_{n=0}^{T-1}\underbrace{\Bigl[\ell_n c_e+h\bigl(\lambda^n_{\mathrm{dst}(e)}-\lambda^n_{\mathrm{src}(e)}\bigr)\Bigr]}_{\omega^n_e}\,\frac{\partial F^n_e}{\partial\vth_e}+2\gamma\vth_e,}
+\end{equation}
+with $\lambda_{\mathrm{dst}(e)}\equiv0$ for edges to the outlet, ET or deep loss, and
+$\partial F^n_e/\partial\vth_e$ from \eqref{app:ga}--\eqref{app:Fet}. The weight $\omega^n_e$ is
+the value of sending one more unit of water along edge $e$ during step $n$: the immediate effect
+on the outlet ($c_e$) plus the change in future loss from removing water from the source storage
+and adding it to the destination ($\vlam^n$ is the sensitivity of the loss to a unit of water
+added to each storage in step $n$). In code this is one weighted sum,
+\texttt{einsum("te,tep->ep", w, dFdth)}.
+
+\paragraph{Explicit scheme.} Now $\bm\xi^n=\vS^n$, so $\vS^k$ ($1\le k\le T-1$) appears in
+$\hat Q_k$, in $\mathbf R^{k-1}$ (as $\vS^{k}$, derivative $\mathbf I$) and in $\mathbf R^{k}$
+(as $\vS^k$ and inside $\vF(\vS^k)$, derivative $-\mathbf I-h\vA\mathbf D^k$). Setting
+$\partial\mathcal J/\partial\vS^k=\mathbf 0$ gives
+$\vlam^{k-1}=\bm\eta^k+(\mathbf I+h\vA\mathbf D^k)^\top\vlam^k$, with $\vlam^{T-1}=\mathbf 0$ (the
+last state $\vS^T$ enters no loss term and no later constraint). Writing
+$\bm\mu^{k}\equiv\vlam^{k-1}$, which is the total derivative $\dd\mathcal L/\dd\vS^k$,
+\begin{equation}\label{app:adjexp}
+\bm\mu^k=\bm\eta^k+\bm\mu^{k+1}+h\,(\mathbf D^k)^\top\vA^\top\bm\mu^{k+1},\qquad \bm\mu^T=\mathbf 0,
+\end{equation}
+which in components is
+$\mu^k_i=\eta^k_i+\mu^{k+1}_i+h\sum_{e:\,\mathrm{src}(e)=i}f'_e\,(\mu^{k+1}_{\mathrm{dst}(e)}-\mu^{k+1}_i)$.
+No linear solve is needed. The gradient is \eqref{app:gradedge} with $\lambda^n$ replaced by
+$\bm\mu^{n+1}$, the adjoint of the state that step $n$ produces.
+
+\subsection{Why the forward and adjoint gradients are identical}\label{app:equiv}
+For the implicit scheme, insert \eqref{app:Zimp} into \eqref{app:gradfwd} and use \eqref{app:adjimp}.
+Write $\mathbf G^n\equiv h(\vA\mathbf F^n_\theta+P_n\mathbf b_\theta)$, so
+$\mathbf Z^{n+1}=(\mathbf J^n)^{-1}(\mathbf Z^n+\mathbf G^n)$. The indirect part of
+\eqref{app:gradfwd} is $\sum_n(\bm\eta^n)^\top\mathbf Z^{n+1}$. Using
+$(\bm\eta^n)^\top=(\vlam^n)^\top\mathbf J^n-(\vlam^{n+1})^\top$,
+\[
+\sum_{n=0}^{T-1}(\bm\eta^n)^\top\mathbf Z^{n+1}
+=\sum_{n=0}^{T-1}\Bigl[(\vlam^n)^\top(\mathbf Z^n+\mathbf G^n)-(\vlam^{n+1})^\top\mathbf Z^{n+1}\Bigr]
+=\sum_{n=0}^{T-1}(\vlam^n)^\top\mathbf G^n+(\vlam^0)^\top\mathbf Z^0-(\vlam^T)^\top\mathbf Z^T .
+\]
+The sum telescopes; $\mathbf Z^0=\mathbf 0$ and $\vlam^T=\mathbf 0$ remove the end terms, and what
+remains is exactly the adjoint term of \eqref{app:gradedge}. The explicit case is identical with
+$\mathbf I+h\vA\mathbf D$ in place of $(\mathbf J)^{-1}$. The code checks the agreement to about
+$10^{-15}$ (Table~\ref{tab:app-check}).
+
+\subsection{Rain-share logits}\label{app:rain}
+When rain is split over storages $i_0,i_1,\dots,i_{R-1}$, the shares are a softmax over
+$(0,\zeta_1,\dots,\zeta_{R-1})$ (the first logit is fixed at $0$ so the shares are identifiable):
+\begin{equation}
+b_{i_r}=\frac{e^{\zeta_r}}{\sum_{s=0}^{R-1}e^{\zeta_s}},\quad \zeta_0\equiv0,\qquad
+\frac{\partial b_{i_r}}{\partial\zeta_q}=b_{i_r}\bigl(\delta_{rq}-b_{i_q}\bigr),\quad q=1,\dots,R-1,
+\end{equation}
+and $b_i=0$ for storages that receive no rain. The shares sum to one for every $\bm\zeta$, so
+$\sum_i\partial b_i/\partial\zeta_q=0$: the split moves rain between storages but never creates or
+destroys it. $\bm\zeta$ enters only $\mathbf R^n$ through $-hP_n\mathbf b$, so from the same
+Lagrangian argument
+\begin{equation}\label{app:gradzeta}
+\frac{\dd\mathcal L}{\dd\zeta_q}=\sum_{n=0}^{T-1}h\,P_n\,(\vlam^n)^\top\frac{\partial\mathbf b}{\partial\zeta_q}
+=\sum_{n=0}^{T-1}h\,P_n\sum_r b_{i_r}\bigl(\delta_{rq}-b_{i_q}\bigr)\lambda^n_{i_r}
+\end{equation}
+($\bm\mu^{n+1}$ in place of $\vlam^n$ for the explicit scheme). In code:
+\texttt{dt * (P @ lam) @ db}.
+
+\subsection{Substeps}\label{app:substeps}
+With $m$ substeps per observation interval, the model runs on the fine grid $n=0,\dots,mT_{\mathrm{obs}}-1$
+with $h=\Delta t/m$, forcing repeated $m$ times, and the simulated interval discharge is the mean of the
+$m$ substep outflows, $\hat Q^{\mathrm{obs}}_k=\frac1m\sum_{n=km}^{km+m-1}\hat Q_n$. By the chain rule
+the loss sensitivity of each substep outflow is
+\begin{equation}
+\ell_n=\frac{1}{m}\,\ell^{\mathrm{obs}}_{\lfloor n/m\rfloor},
+\end{equation}
+and everything in Sections~\ref{app:fwd}--\ref{app:rain} is applied on the fine grid unchanged.
+
+\subsection{The Newton solve and the exactness of the gradient}\label{app:newton}
+The implicit-function step \eqref{app:Zimp} and the adjoint \eqref{app:adjimp} are exact
+derivatives of the \emph{exact} root of $\mathbf R^n=\mathbf 0$. The forward pass converges each scalar Newton solve to a tolerance of $10^{-12}$. The gradient therefore
+differs from the derivative of the computed simulation by an amount of the order of that tolerance, far below the finite-difference
+error of any check. Note also what the gradient does \emph{not} need: it never
+differentiates through the Newton iterations themselves (their number, the bisection safeguard,
+the starting guess). Only the converged state and the Jacobian $\mathbf J^n$ at that state
+enter. This is the main practical advantage of differentiating the discrete equations rather
+than the solver.
+
+\subsection{A worked example: one storage, two steps}\label{app:example}
+Take one storage with a single outlet flux $f(S;\theta)$ (one parameter, for clarity), the implicit
+scheme, $h=1$, no ridge term, $S^0$ given and rain $P_0,P_1$. Write $f_k\equiv f(S^k)$,
+$f'_k\equiv\partial f/\partial S$ and $f_{\theta,k}\equiv\partial f/\partial\theta$ at $S^k$. The steps are
+$S^{1}+f(S^1)=S^0+P_0$ and $S^{2}+f(S^2)=S^1+P_1$, and $\hat Q_0=f_1$, $\hat Q_1=f_2$.
+
+\paragraph{Direct differentiation.} Differentiating the step equations,
+\[
+Z^1=\frac{-f_{\theta,1}}{1+f'_1},\qquad Z^2=\frac{Z^1-f_{\theta,2}}{1+f'_2},
+\]
+(here $A=-1$, so $\vA\mathbf F_\theta=-f_\theta$, consistent with \eqref{app:Zimp}), and
+\[
+\frac{\dd\mathcal L}{\dd\theta}=\ell_0\bigl(f_{\theta,1}+f'_1Z^1\bigr)+\ell_1\bigl(f_{\theta,2}+f'_2Z^2\bigr).
+\]
+\paragraph{Adjoint.} $J^n=1+f'_{n+1}$, $\eta^n=\ell_nf'_{n+1}$. Backward:
+\[
+\lambda^1=\frac{\ell_1f'_2}{1+f'_2},\qquad \lambda^0=\frac{\ell_0f'_1+\lambda^1}{1+f'_1}.
+\]
+Gradient from \eqref{app:gradedge} with $c=1$ and no destination storage:
+\[
+\frac{\dd\mathcal L}{\dd\theta}=(\ell_0-\lambda^0)f_{\theta,1}+(\ell_1-\lambda^1)f_{\theta,2}.
+\]
+\paragraph{Check.} Expanding the direct form,
+$\ell_1(f_{\theta,2}+f'_2Z^2)=\ell_1f_{\theta,2}\bigl(1-\tfrac{f'_2}{1+f'_2}\bigr)+\tfrac{\ell_1f'_2}{1+f'_2}Z^1
+=(\ell_1-\lambda^1)f_{\theta,2}+\lambda^1Z^1$, and
+$\ell_0(f_{\theta,1}+f'_1Z^1)+\lambda^1Z^1=\ell_0f_{\theta,1}+(\ell_0f'_1+\lambda^1)Z^1
+=\ell_0f_{\theta,1}-\lambda^0f_{\theta,1}$. The two results agree term by term. The adjoint weight
+$\ell_n-\lambda^n$ has a clear reading: raising the outflow law by $\delta f$ at step $n$ raises
+$\hat Q_n$ by $\delta f$ (weight $\ell_n$), but drains the storage by the same amount, which lowers all
+later discharge (weight $-\lambda^n$).
+
+\subsection{Algorithm, cost and verification}\label{app:algo}
+\begin{algorithm}[h]
+\caption{Loss and gradient by the discrete adjoint (implicit scheme)}
+\KwIn{$\vth$, forcing $P_n,\mathrm{PET}_n$, observations, mask $\mathcal T$}
+\tcp{forward}
+\For{$n=0,\dots,T-1$}{
+  \For{$i=0,\dots,N-1$}{
+    $r_i\leftarrow S^n_i+h\,[\,b_iP_n+\sum_{e:\mathrm{dst}(e)=i}F_e^n\,]$;
+    solve $s+h\sum_{e:\mathrm{src}(e)=i}f_e(s)=r_i$ on $[0,r_i]$ (safeguarded Newton); $S^{n+1}_i\leftarrow s$\;
+  }
+}
+evaluate, vectorised over $n$: $F^n_e$, $f'_e$ \eqref{app:Fq}--\eqref{app:Fet}, $\partial F^n_e/\partial\vth_e$ \eqref{app:ga}--\eqref{app:gb}; $\hat Q_n=\mathbf c^\top\vF^n$\;
+compute $\mathcal L$ \eqref{app:L} and $\ell_n$ \eqref{app:ell} (with $\ell_n/m$ on substeps)\;
+$\eta^n_i\leftarrow\ell_n\sum_{e:\mathrm{src}(e)=i}c_ef'_e$\;
+\tcp{backward}
+$\vlam^T\leftarrow\mathbf 0$\;
+\For{$n=T-1,\dots,0$}{
+  \For{$i=N-1,\dots,0$}{ $\lambda^n_i\leftarrow$ \eqref{app:backsub}\; }
+}
+$\omega^n_e\leftarrow\ell_nc_e+h(\lambda^n_{\mathrm{dst}(e)}-\lambda^n_{\mathrm{src}(e)})$\;
+$\dd\mathcal L/\dd\vth_e\leftarrow\sum_n\omega^n_e\,\partial F^n_e/\partial\vth_e+2\gamma\vth_e$;\quad
+$\dd\mathcal L/\dd\zeta_q\leftarrow$ \eqref{app:gradzeta}\;
+\end{algorithm}
+
+\paragraph{Cost.} The forward pass costs a few Newton iterations per storage per step. The
+backward pass is $O(T(N+E))$, because each triangular solve touches each edge once. The final
+weighted sum is $O(TEp_e)$. Together this is about one extra simulation, whatever the number of
+parameters, against $O(TNp)$ for forward sensitivities. Memory is $O(T(N+E+Ep_e))$ to keep the
+states and flux derivatives of the forward pass for the backward pass. On Sligo Creek
+($T\approx 5.5\times10^4$ hourly steps, $N=2$, $E=4$, $p=49$) one loss plus gradient evaluation
+takes about $0.25$\,s on one core.
+
+\paragraph{Verification.} \texttt{code/test\_gradients.py} builds a four-storage, eight-flux network
+with a rain split ($p=97$) on three years of daily synthetic forcing. It compares the adjoint
+gradient with central finite differences
+$[\mathcal L(\vth+\varepsilon\mathbf e_k)-\mathcal L(\vth-\varepsilon\mathbf e_k)]/2\varepsilon$,
+$\varepsilon=10^{-6}\max(1,|\theta_k|)$, on twelve parameters that always include the rain logit. It
+also compares the adjoint with the forward-sensitivity gradient on all 97 parameters, and the
+compiled loops with the pure-Python loops (Table~\ref{tab:app-check}).
+\begin{table}[h]\centering\small
+\begin{tabular}{llccc}\toprule
+scheme, substeps & objective & adjoint vs FD (max rel.) & adjoint vs forward & compiled vs Python\\\midrule
+implicit, 1 & NSE & $6.0\times10^{-7}$ & $1.8\times10^{-15}$ & $1.0\times10^{-15}$\\
+explicit, 1 & NSE & $8.4\times10^{-7}$ & $2.8\times10^{-15}$ & $8.9\times10^{-15}$\\
+implicit, 4 & NSE & $5.7\times10^{-7}$ & $2.4\times10^{-15}$ & $4.0\times10^{-16}$\\
+explicit, 4 & NSE & $3.0\times10^{-6}$ & $3.9\times10^{-15}$ & $2.6\times10^{-15}$\\
+implicit, 1 & log-NSE & $3.9\times10^{-8}$ & $1.2\times10^{-15}$ & $2.2\times10^{-16}$\\
+implicit, 4 & log-NSE & $1.1\times10^{-7}$ & $6.6\times10^{-15}$ & $1.5\times10^{-16}$\\
+explicit, 4 & log-NSE & $7.4\times10^{-8}$ & $3.2\times10^{-15}$ & $1.3\times10^{-15}$\\
+\bottomrule\end{tabular}
+\caption{Gradient checks (\texttt{results/gradcheck.json}). The finite-difference column is limited by the
+round-off of the difference quotient; the other two agree to machine precision.}
+\label{tab:app-check}
+\end{table}

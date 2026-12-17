@@ -257,6 +257,8 @@ factor $1/(\hat Q^n+\epsilon)$. Any other differentiable objective (KGE, log-flo
 extra terms on observed storages such as soil moisture) only changes $\ell_n$.
 
 \section{Analytic gradients}
+This section summarises the result; Appendix~\ref{app:grad} gives the full derivation, step by step.
+
 The loss depends on $\vth$ directly, through $\vF(\bm\xi^n;\vth)$, and indirectly, through
 the states. Let $\mathbf{F}_\theta^n=\partial\vF/\partial\vth$ at $\bm\xi^n$ (block
 diagonal: $F_e$ depends only on $\vth_e$) and
@@ -375,5 +377,8 @@ levels, ET products) enter as additional loss terms on the corresponding storage
 
 \IfFileExists{sligo_section.tex}{\input{sligo_section.tex}}{}
 \IfFileExists{basins_section.tex}{\input{basins_section.tex}}{}
+
+\appendix
+\input{appendix_gradients.tex}
 
 \end{document}
