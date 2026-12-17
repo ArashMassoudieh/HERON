@@ -27,7 +27,9 @@ ap.add_argument("--substeps", type=int, default=1, help="model steps per day")
 ap.add_argument("--data", default=None, help="real-data .npz (from sligo_data.py) instead of the synthetic case")
 ap.add_argument("--s-ref", type=float, default=100.0)
 ap.add_argument("--q-ref", type=float, default=1.0)
-ap.add_argument("--objective", default="nse", choices=["nse", "lognse"], help="fit and select on NSE of Q or of log Q")
+ap.add_argument("--objective", default="nse", choices=["nse", "lognse", "hybrid"], help="fit and select on NSE of Q, of log Q, or a weighted blend")
+ap.add_argument("--log-weight", type=float, default=0.5, help="hybrid: weight on the log-Q term (0 = Q only, 1 = log Q only)")
+ap.add_argument("--procs", type=int, default=32)
 args = ap.parse_args()
 os.makedirs(args.outdir, exist_ok=True)
 
@@ -36,9 +38,9 @@ if args.data:
     data = load_sligo(args.data)
 else:
     data = make_dataset()
-cfg = Config(scheme="implicit", substeps=args.substeps, s_ref=args.s_ref, q_ref=args.q_ref, objective=args.objective)
+cfg = Config(scheme="implicit", substeps=args.substeps, s_ref=args.s_ref, q_ref=args.q_ref, objective=args.objective, log_weight=args.log_weight)
 KEY = args.objective
-pool = Pool(min(32, os.cpu_count()))
+pool = Pool(min(args.procs, os.cpu_count()))
 log = []
 
 
@@ -103,7 +105,7 @@ print("FINAL:", final["name"], flush=True)
 # ---- implicit vs explicit on the selected structure (same starts, dt = 1 day)
 cmp = {}
 for scheme in ["implicit", "explicit"]:
-    c2 = Config(scheme=scheme, substeps=args.substeps, s_ref=args.s_ref, q_ref=args.q_ref, objective=args.objective)
+    c2 = Config(scheme=scheme, substeps=args.substeps, s_ref=args.s_ref, q_ref=args.q_ref, objective=args.objective, log_weight=args.log_weight)
     mm = ReservoirNet(final["structure"], c2)
     r2 = np.random.default_rng(7)
     res = pool.map(_job, [(final["structure"], c2, data, mm.init_params(r2), args.maxiter)

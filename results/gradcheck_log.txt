@@ -28,7 +28,7 @@ explicit, substeps=1, objective=nse: params=97 adjoint 0.00s forward-sens 0.01s
    theta[ 96] adjoint= 5.479901e-03 FD= 5.479901e-03 rel.err=1.0e-08
    max rel err adjoint vs FD = 8.36e-07;  max |adj - fwd| / max|grad| = 2.77e-15
    compiled vs pure-Python loops: 8.9e-15
-implicit, substeps=4, objective=nse: params=97 adjoint 0.02s forward-sens 0.10s
+implicit, substeps=4, objective=nse: params=97 adjoint 0.02s forward-sens 0.08s
    theta[ 85] adjoint=-8.317009e-04 FD=-8.317009e-04 rel.err=2.0e-08
    theta[ 36] adjoint= 8.924139e-04 FD= 8.924139e-04 rel.err=1.9e-08
    theta[ 45] adjoint= 1.514920e-03 FD= 1.514920e-03 rel.err=3.5e-08
@@ -43,7 +43,7 @@ implicit, substeps=4, objective=nse: params=97 adjoint 0.02s forward-sens 0.10s
    theta[ 96] adjoint= 5.069712e-03 FD= 5.069712e-03 rel.err=1.4e-08
    max rel err adjoint vs FD = 5.69e-07;  max |adj - fwd| / max|grad| = 2.40e-15
    compiled vs pure-Python loops: 4.0e-16
-explicit, substeps=4, objective=nse: params=97 adjoint 0.01s forward-sens 0.06s
+explicit, substeps=4, objective=nse: params=97 adjoint 0.01s forward-sens 0.05s
    theta[ 85] adjoint=-8.131838e-04 FD=-8.131838e-04 rel.err=3.1e-08
    theta[ 36] adjoint= 9.155020e-04 FD= 9.155019e-04 rel.err=6.5e-08
    theta[ 45] adjoint= 1.550825e-03 FD= 1.550825e-03 rel.err=1.2e-07
@@ -58,7 +58,7 @@ explicit, substeps=4, objective=nse: params=97 adjoint 0.01s forward-sens 0.06s
    theta[ 96] adjoint= 5.226556e-03 FD= 5.226556e-03 rel.err=1.3e-08
    max rel err adjoint vs FD = 3.00e-06;  max |adj - fwd| / max|grad| = 3.94e-15
    compiled vs pure-Python loops: 2.6e-15
-implicit, substeps=1, objective=lognse: params=97 adjoint 0.00s forward-sens 0.03s
+implicit, substeps=1, objective=lognse: params=97 adjoint 0.00s forward-sens 0.02s
    theta[ 85] adjoint= 7.027326e-03 FD= 7.027326e-03 rel.err=4.4e-09
    theta[ 36] adjoint= 1.465769e-02 FD= 1.465769e-02 rel.err=2.2e-09
    theta[ 45] adjoint= 3.682972e-02 FD= 3.682972e-02 rel.err=2.7e-09
@@ -71,9 +71,9 @@ implicit, substeps=1, objective=lognse: params=97 adjoint 0.00s forward-sens 0.0
    theta[ 41] adjoint= 8.734396e-02 FD= 8.734396e-02 rel.err=1.9e-09
    theta[ 70] adjoint=-1.851278e-02 FD=-1.851278e-02 rel.err=6.5e-09
    theta[ 96] adjoint= 1.903180e-01 FD= 1.903180e-01 rel.err=5.0e-10
-   max rel err adjoint vs FD = 3.94e-08;  max |adj - fwd| / max|grad| = 1.17e-15
-   compiled vs pure-Python loops: 2.2e-16
-implicit, substeps=4, objective=lognse: params=97 adjoint 0.02s forward-sens 0.10s
+   max rel err adjoint vs FD = 3.94e-08;  max |adj - fwd| / max|grad| = 8.75e-16
+   compiled vs pure-Python loops: 2.9e-16
+implicit, substeps=4, objective=lognse: params=97 adjoint 0.01s forward-sens 0.08s
    theta[ 85] adjoint= 7.037327e-03 FD= 7.037327e-03 rel.err=2.0e-08
    theta[ 36] adjoint= 1.468991e-02 FD= 1.468991e-02 rel.err=2.2e-09
    theta[ 45] adjoint= 3.685920e-02 FD= 3.685920e-02 rel.err=1.4e-09
@@ -86,9 +86,9 @@ implicit, substeps=4, objective=lognse: params=97 adjoint 0.02s forward-sens 0.1
    theta[ 41] adjoint= 8.756668e-02 FD= 8.756668e-02 rel.err=2.9e-09
    theta[ 70] adjoint=-1.849677e-02 FD=-1.849677e-02 rel.err=5.8e-09
    theta[ 96] adjoint= 1.902117e-01 FD= 1.902117e-01 rel.err=2.2e-09
-   max rel err adjoint vs FD = 1.05e-07;  max |adj - fwd| / max|grad| = 6.57e-15
-   compiled vs pure-Python loops: 1.5e-16
-explicit, substeps=4, objective=lognse: params=97 adjoint 0.01s forward-sens 0.06s
+   max rel err adjoint vs FD = 1.05e-07;  max |adj - fwd| / max|grad| = 6.86e-15
+   compiled vs pure-Python loops: 5.8e-16
+explicit, substeps=4, objective=lognse: params=97 adjoint 0.01s forward-sens 0.05s
    theta[ 85] adjoint= 7.043932e-03 FD= 7.043931e-03 rel.err=1.3e-08
    theta[ 36] adjoint= 1.470564e-02 FD= 1.470564e-02 rel.err=5.1e-09
    theta[ 45] adjoint= 3.686239e-02 FD= 3.686239e-02 rel.err=2.1e-09
@@ -101,5 +101,35 @@ explicit, substeps=4, objective=lognse: params=97 adjoint 0.01s forward-sens 0.0
    theta[ 41] adjoint= 8.768223e-02 FD= 8.768223e-02 rel.err=1.9e-09
    theta[ 70] adjoint=-1.847982e-02 FD=-1.847982e-02 rel.err=1.3e-09
    theta[ 96] adjoint= 1.901001e-01 FD= 1.901001e-01 rel.err=4.0e-09
-   max rel err adjoint vs FD = 7.39e-08;  max |adj - fwd| / max|grad| = 3.21e-15
+   max rel err adjoint vs FD = 7.39e-08;  max |adj - fwd| / max|grad| = 2.99e-15
    compiled vs pure-Python loops: 1.3e-15
+implicit, substeps=1, objective=hybrid: params=97 adjoint 0.00s forward-sens 0.02s
+   theta[ 85] adjoint= 1.508496e-03 FD= 1.508496e-03 rel.err=3.3e-09
+   theta[ 36] adjoint= 4.997903e-03 FD= 4.997903e-03 rel.err=4.0e-10
+   theta[ 45] adjoint= 1.207203e-02 FD= 1.207203e-02 rel.err=7.3e-09
+   theta[ 47] adjoint=-3.927599e-03 FD=-3.927599e-03 rel.err=3.6e-10
+   theta[ 62] adjoint= 6.622236e-03 FD= 6.622236e-03 rel.err=2.6e-09
+   theta[ 65] adjoint= 2.168785e-03 FD= 2.168786e-03 rel.err=4.5e-08
+   theta[ 59] adjoint= 3.935883e-03 FD= 3.935883e-03 rel.err=8.1e-09
+   theta[ 79] adjoint=-3.611932e-04 FD=-3.611932e-04 rel.err=6.5e-08
+   theta[  1] adjoint=-1.964683e-02 FD=-1.964683e-02 rel.err=1.7e-09
+   theta[ 41] adjoint= 3.008318e-02 FD= 3.008318e-02 rel.err=6.4e-09
+   theta[ 70] adjoint=-6.504187e-03 FD=-6.504187e-03 rel.err=3.9e-09
+   theta[ 96] adjoint= 6.049255e-02 FD= 6.049255e-02 rel.err=1.2e-09
+   max rel err adjoint vs FD = 6.52e-08;  max |adj - fwd| / max|grad| = 3.10e-15
+   compiled vs pure-Python loops: 1.0e-15
+explicit, substeps=4, objective=hybrid: params=97 adjoint 0.01s forward-sens 0.05s
+   theta[ 85] adjoint= 1.543951e-03 FD= 1.543951e-03 rel.err=5.8e-09
+   theta[ 36] adjoint= 5.052543e-03 FD= 5.052543e-03 rel.err=1.3e-08
+   theta[ 45] adjoint= 1.214430e-02 FD= 1.214430e-02 rel.err=1.2e-08
+   theta[ 47] adjoint=-3.949252e-03 FD=-3.949252e-03 rel.err=1.7e-08
+   theta[ 62] adjoint= 6.612168e-03 FD= 6.612168e-03 rel.err=1.6e-09
+   theta[ 65] adjoint= 2.167124e-03 FD= 2.167124e-03 rel.err=1.6e-08
+   theta[ 59] adjoint= 3.925521e-03 FD= 3.925520e-03 rel.err=6.9e-08
+   theta[ 79] adjoint=-3.596586e-04 FD=-3.596585e-04 rel.err=3.4e-07
+   theta[  1] adjoint=-1.962975e-02 FD=-1.962975e-02 rel.err=4.3e-09
+   theta[ 41] adjoint= 3.044630e-02 FD= 3.044630e-02 rel.err=5.3e-09
+   theta[ 70] adjoint=-6.499326e-03 FD=-6.499326e-03 rel.err=1.5e-08
+   theta[ 96] adjoint= 6.068863e-02 FD= 6.068863e-02 rel.err=2.7e-09
+   max rel err adjoint vs FD = 3.42e-07;  max |adj - fwd| / max|grad| = 4.34e-15
+   compiled vs pure-Python loops: 1.8e-15

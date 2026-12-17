@@ -1,0 +1,20 @@
+\paragraph{What the blend does.} The two pure objectives behave as expected: $w=0$ has the best peak ratio
+of the pure fits and the worst low flows (test FLV $-35\%$, log-NSE 0.61), and $w=1$ has the best low flows
+and log-NSE (0.87) but loses peaks (median peak ratio 0.39, FHV $-37\%$). The blend at $w=0.3$ gives the best
+test NSE (0.78) and KGE (0.78) of the four, test log-NSE 0.81, low-flow bias of only $-5\%$ and volume bias
+under 1\%: on Sligo Creek a small weight on the log term costs nothing at the peaks and repairs most of the
+low-flow error. The $w=0.7$ fit sits between the extremes on most scores but is not better than $w=0.3$ on
+either criterion, and it has the largest volume error. The curve is therefore not monotone in $w$. Each
+weight selects its own structure (two to four stores), and with six starts per candidate the fits are local
+optima, so differences of a few hundredths between neighbouring weights are within the run-to-run spread.
+
+\paragraph{Peaks.} No weight reproduces the largest hourly peaks: the median simulated/observed peak ratio
+over the ten largest 2018 events is 0.39--0.56. The limitation is structural, not the error model. All
+fluxes respond to storage only, and an intense convective burst on an urban basin produces a peak faster
+than any storage can fill and drain at an hourly step. A rain-intensity-dependent overflow path (the same
+move suggested for Cattail Creek in Section~\ref{sec:basins}) is the natural next growth move to test.
+
+\paragraph{Choosing $w$.} $w$ is a modelling choice set by the application, not a parameter to fit. For flood
+peaks, small $w$; for baseflow, low-flow statistics or water quality, large $w$; and $w\approx0.3$ is a good
+default here when both matter. A weight can also be chosen on validation data, provided the validation
+score is fixed in advance and is not itself the blend being tuned.

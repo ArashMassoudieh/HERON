@@ -121,6 +121,7 @@ class Config:
     use_c: bool = True        # use the compiled loops in core.c when available
     objective: str = "nse"    # "nse": squared errors of Q; "lognse": squared errors of log(Q + eps)
     log_eps: float = 0.01     # eps = log_eps * mean observed Q over the fitted period
+    log_weight: float = 0.5   # "hybrid": weight w on the log-Q term, (1 - w) on the Q term
 
 
 # ----------------------------------------------------------------------------
@@ -371,23 +372,32 @@ class ReservoirNet:
 
     # -- loss ---------------------------------------------------------------
     def _loss_terms(self, Q, Qobs, mask):
-        """L = sum_m (z-zo)^2 / SS_z + vw * (sum_m Q - sum_m Qo)^2 / (sum_m Qo)^2,
-        with z = Q ("nse") or z = log(Q + eps) ("lognse"). Returns L and dL/dQ (T,)."""
+        """L = (1-w) SSE(Q)/SS(Q) + w SSE(log(Q+eps))/SS(log(Q+eps))
+               + vw * (sum_m Q - sum_m Qo)^2 / (sum_m Qo)^2,
+        with w = 0 ("nse"), 1 ("lognse") or cfg.log_weight ("hybrid"). Returns L and dL/dQ (T,)."""
         m = mask
         qo = Qobs[m]
         q = Q[m]
-        if self.cfg.objective == "lognse":
+        w = {"nse": 0.0, "lognse": 1.0, "hybrid": self.cfg.log_weight}[self.cfg.objective]
+        L = 0.0
+        dq = np.zeros_like(q)
+        if w < 1.0:
+            ss = ((qo - qo.mean()) ** 2).sum()
+            r = q - qo
+            L += (1.0 - w) * (r ** 2).sum() / ss
+            dq += (1.0 - w) * 2 * r / ss
+        if w > 0.0:
             eps = self.cfg.log_eps * qo.mean()
-            zo = np.log(qo + eps); z = np.log(np.maximum(q, 0.0) + eps); dz = 1.0 / (np.maximum(q, 0.0) + eps)
-        else:
-            zo, z, dz = qo, q, 1.0
-        ss = ((zo - zo.mean()) ** 2).sum()
-        r = z - zo
+            qp = np.maximum(q, 0.0) + eps
+            zo = np.log(qo + eps); r = np.log(qp) - zo
+            ss = ((zo - zo.mean()) ** 2).sum()
+            L += w * (r ** 2).sum() / ss
+            dq += w * 2 * r / (ss * qp)
         vol = qo.sum()
         dv = q.sum() - vol
-        L = (r ** 2).sum() / ss + self.cfg.vol_weight * dv ** 2 / vol ** 2
+        L += self.cfg.vol_weight * dv ** 2 / vol ** 2
         dQ = np.zeros_like(Q)
-        dQ[m] = 2 * r * dz / ss + 2 * self.cfg.vol_weight * dv / vol ** 2
+        dQ[m] = dq + 2 * self.cfg.vol_weight * dv / vol ** 2
         return L, dQ
 
     def loss(self, theta, P, PET, Qobs, mask, S0=None):

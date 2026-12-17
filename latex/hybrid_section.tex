@@ -1,0 +1,46 @@
+\subsection{Blending the normal and log-normal error models}\label{sec:sligo-hybrid}
+The two objectives above embody two error models. Squared errors in $Q$ (normal errors) are dominated
+by the largest flows and reproduce peaks best, which matters for flood and design applications. Squared
+errors in $\log Q$ (log-normal, i.e.\ multiplicative, errors) weight every flow level by its relative
+error and reproduce baseflow and recessions best, which matters for low-flow, water-supply and
+water-quality applications. The hybrid objective lets the user choose between them,
+$\mathcal L=(1-w)(1-\mathrm{NSE}_Q)+w\,(1-\mathrm{NSE}_{\log Q})+$ the volume term (Appendix~\ref{app:loss},
+where $w$ is written $\rho$), and the growth step is accepted on the same blend of validation scores. The
+gradient changes only through $\ell_n$, so the adjoint machinery is untouched. Table~\ref{tab:hybrid} and
+Figure~\ref{fig:hybrid} compare $w=0$ (pure $Q$), $0.3$, $0.7$ and $1$ (pure $\log Q$) on Sligo Creek; each is
+a complete growth run with the same settings.
+\begin{table}[h]\centering\small
+\resizebox{\linewidth}{!}{\begin{tabular}{cclcccccccc}\toprule
+ & & & \multicolumn{2}{c}{validation 2017} & \multicolumn{6}{c}{test 2018}\\\cmidrule(lr){4-5}\cmidrule(lr){6-11}
+$w$ & params & selected structure & NSE & log-NSE & NSE & log-NSE & KGE & PBIAS & peak ratio & FLV (\%)\\\midrule
+0 & 61 & 2 stores, 5 fluxes & 0.75 & 0.28 & 0.76 & 0.61 & 0.76 & -9 & 0.55 & -35\\
+0.3 & 97 & 4 stores, 8 fluxes & 0.75 & 0.57 & 0.78 & 0.81 & 0.78 & +1 & 0.56 & -5\\
+0.7 & 73 & 3 stores, 6 fluxes & 0.68 & 0.70 & 0.73 & 0.78 & 0.58 & -24 & 0.53 & -17\\
+1 & 49 & 2 stores, 4 fluxes & 0.55 & 0.74 & 0.62 & 0.87 & 0.53 & -13 & 0.39 & -5\\
+\bottomrule\end{tabular}}
+\caption{Sligo Creek fitted with weight $w$ on the log-$Q$ term. Peak ratio: median of simulated/observed
+peak over the ten largest separated 2018 events. FLV: bias of the lowest 30\% of hourly flows on the
+flow-duration curve (negative = too low).}\label{tab:hybrid}\end{table}
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/sligo_hybrid.pdf}
+\caption{Sligo Creek, test year 2018, for the four weights (colour: $w$ from 0, dark, to 1, light). Top: daily
+means. Bottom left: the largest event, hourly. Bottom right: hourly flow-duration curves.}\label{fig:hybrid}\end{figure}
+\paragraph{What the blend does.} The two pure objectives behave as expected: $w=0$ has the best peak ratio
+of the pure fits and the worst low flows (test FLV $-35\%$, log-NSE 0.61), and $w=1$ has the best low flows
+and log-NSE (0.87) but loses peaks (median peak ratio 0.39, FHV $-37\%$). The blend at $w=0.3$ gives the best
+test NSE (0.78) and KGE (0.78) of the four, test log-NSE 0.81, low-flow bias of only $-5\%$ and volume bias
+under 1\%: on Sligo Creek a small weight on the log term costs nothing at the peaks and repairs most of the
+low-flow error. The $w=0.7$ fit sits between the extremes on most scores but is not better than $w=0.3$ on
+either criterion, and it has the largest volume error. The curve is therefore not monotone in $w$. Each
+weight selects its own structure (two to four stores), and with six starts per candidate the fits are local
+optima, so differences of a few hundredths between neighbouring weights are within the run-to-run spread.
+
+\paragraph{Peaks.} No weight reproduces the largest hourly peaks: the median simulated/observed peak ratio
+over the ten largest 2018 events is 0.39--0.56. The limitation is structural, not the error model. All
+fluxes respond to storage only, and an intense convective burst on an urban basin produces a peak faster
+than any storage can fill and drain at an hourly step. A rain-intensity-dependent overflow path (the same
+move suggested for Cattail Creek in Section~\ref{sec:basins}) is the natural next growth move to test.
+
+\paragraph{Choosing $w$.} $w$ is a modelling choice set by the application, not a parameter to fit. For flood
+peaks, small $w$; for baseflow, low-flow statistics or water quality, large $w$; and $w\approx0.3$ is a good
+default here when both matter. A weight can also be chosen on validation data, provided the validation
+score is fixed in advance and is not itself the blend being tuned.

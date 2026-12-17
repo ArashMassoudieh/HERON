@@ -73,6 +73,8 @@ $\mathcal L$ & training loss \eqref{app:L} & --\\
 $\mathcal T$ & scored steps (training period with observations) & --\\
 $\ell_n$ & $\partial\mathcal L/\partial\hat Q_n$ & h\,mm$^{-1}$\\
 $y(q)$, $\epsilon$ & transform of discharge, $q$ or $\log(q+\epsilon)$; $\epsilon=0.01\overline Q$ (a small constant flow, unrelated to $\varepsilon$ below) & --, mm\,h$^{-1}$\\
+$E_y$ & normalised squared error of $y$, $=1-\mathrm{NSE}$ of $y$ & --\\
+$\rho$ & user weight on the log-$Q$ term (0: NSE of $Q$; 1: NSE of $\log Q$) & --\\
 $\Sigma_y$ & $\sum_{n\in\mathcal T}(y(Q_n)-\overline{y(Q)})^2$, constant & --\\
 $V$, $w_V$ & relative volume error and its weight & --\\
 $\gamma$ & ridge (L2) weight & --\\
@@ -192,26 +194,36 @@ vectorised pass over the whole record after the forward simulation.
 
 \subsection{Derivative of the loss with respect to the simulated discharge}\label{app:loss}
 Let $\mathcal T$ be the scored steps (training period, observed discharge available) and $Q_n$
-the observations. The loss is
+the observations. For a transform $y$ of discharge define the normalised squared error
+\begin{equation}
+E_y=\frac{\sum_{n\in\mathcal T}\bigl(y(\hat Q_n)-y(Q_n)\bigr)^2}{\Sigma_y},\qquad
+\Sigma_y\equiv\sum_{n\in\mathcal T}\bigl(y(Q_n)-\overline{y(Q)}\bigr)^2,
+\end{equation}
+so that $E_y=1-\mathrm{NSE}$ of $y$. Two transforms are used: $y(q)=q$ (errors in $Q$, the
+``normal'' error model) and $y(q)=\log(q+\epsilon)$ (errors in $\log Q$, the ``log-normal'' error
+model), with $\epsilon=0.01\,\overline{Q}$ (mean of the observations). $\Sigma_y$ and $\epsilon$ use
+observations only, so they are constants. The loss blends the two with a user-set weight
+$\rho\in[0,1]$:
 \begin{equation}\label{app:L}
-\mathcal L=\underbrace{\frac{\sum_{n\in\mathcal T}\bigl(y(\hat Q_n)-y(Q_n)\bigr)^2}{\sum_{n\in\mathcal T}\bigl(y(Q_n)-\overline{y(Q)}\bigr)^2}}_{1-\mathrm{NSE}\ \text{of}\ y}
+\mathcal L=(1-\rho)\,E_{Q}+\rho\,E_{\log Q}
 +w_V\Bigl(\underbrace{\frac{\sum_{n\in\mathcal T}\hat Q_n-\sum_{n\in\mathcal T}Q_n}{\sum_{n\in\mathcal T}Q_n}}_{V}\Bigr)^2
-+\gamma\|\vth\|^2,
++\gamma\|\vth\|^2 .
 \end{equation}
-with $y(q)=q$ for the NSE objective and $y(q)=\log(q+\epsilon)$ for the log objective,
-$\epsilon=0.01\,\overline{Q}$ (mean of the observations, so $\epsilon$ does not depend on $\vth$).
-The denominator $\Sigma_y\equiv\sum_{n\in\mathcal T}(y(Q_n)-\overline{y(Q)})^2$ uses observations only and is a constant.
-Define $\ell_n\equiv\partial\mathcal L/\partial\hat Q_n$ (partial derivative, other $\hat Q$ held fixed).
-For $n\notin\mathcal T$ (spin-up, gaps, validation, test) $\ell_n=0$. For $n\in\mathcal T$,
+$\rho=0$ is the NSE objective, $\rho=1$ the log-NSE objective, and intermediate values the hybrid
+(\texttt{--objective hybrid --log-weight}~$\rho$). Define $\ell_n\equiv\partial\mathcal L/\partial\hat Q_n$
+(partial derivative, other $\hat Q$ held fixed). For $n\notin\mathcal T$ (spin-up, gaps, validation,
+test) $\ell_n=0$. For $n\in\mathcal T$, differentiating each term,
 \begin{equation}\label{app:ell}
-\ell_n=\frac{2\,\bigl(y(\hat Q_n)-y(Q_n)\bigr)}{\Sigma_y}\,y'(\hat Q_n)
-\;+\;\frac{2w_V\,V}{\sum_{m\in\mathcal T}Q_m},
-\qquad y'(q)=\begin{cases}1&\text{NSE}\\[2pt] \dfrac{1}{q+\epsilon}&\text{log-NSE.}\end{cases}
+\ell_n=(1-\rho)\,\frac{2\bigl(\hat Q_n-Q_n\bigr)}{\Sigma_Q}
+\;+\;\rho\,\frac{2\bigl(\log(\hat Q_n+\epsilon)-\log(Q_n+\epsilon)\bigr)}{\Sigma_{\log Q}}\,\frac{1}{\hat Q_n+\epsilon}
+\;+\;\frac{2w_V\,V}{\sum_{n'\in\mathcal T}Q_{n'}} .
 \end{equation}
-The volume term contributes the same constant to every scored step. The ridge term has
+The factor $1/(\hat Q_n+\epsilon)$ is $\dd\log(\hat Q_n+\epsilon)/\dd\hat Q_n$: in the log term a given
+absolute error counts more at low flow than at high flow, which is why the log fit weights recessions
+and baseflow. The volume term contributes the same constant to every scored step. The ridge term has
 $\partial(\gamma\|\vth\|^2)/\partial\vth=2\gamma\vth$ and is added at the end. Any other
-objective built from $\hat Q$ (KGE, a peak-weighted error, a term on an observed storage)
-changes only \eqref{app:ell}; everything that follows is unchanged.
+objective built from $\hat Q$ (KGE, a Box--Cox transform, a peak-weighted error, a term on an observed
+storage) changes only \eqref{app:ell}; everything that follows is unchanged.
 
 \subsection{The chain rule and why it needs care}\label{app:chain}
 Recall the time indexing (Section~\ref{app:setup}): $n=0,1,\dots,T-1$ counts model steps, and

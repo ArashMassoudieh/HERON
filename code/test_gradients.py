@@ -14,8 +14,9 @@ st = Structure(4, (Edge(0, ET), Edge(0, OUT), Edge(0, INT, 1), Edge(1, OUT), Edg
                    Edge(3, OUT)), (0, 3))
 rows = []
 for scheme, sub, obj in [("implicit", 1, "nse"), ("explicit", 1, "nse"), ("implicit", 4, "nse"), ("explicit", 4, "nse"),
-                         ("implicit", 1, "lognse"), ("implicit", 4, "lognse"), ("explicit", 4, "lognse")]:
-    m = ReservoirNet(st, Config(scheme=scheme, substeps=sub, objective=obj))
+                         ("implicit", 1, "lognse"), ("implicit", 4, "lognse"), ("explicit", 4, "lognse"),
+                         ("implicit", 1, "hybrid"), ("explicit", 4, "hybrid")]:
+    m = ReservoirNet(st, Config(scheme=scheme, substeps=sub, objective=obj, log_weight=0.3))
     rng = np.random.default_rng(3)
     th = m.init_params(rng)
     t0 = time.time(); L, ga = m.loss_grad(th, P, PET, Qo, mask); ta = time.time() - t0
@@ -33,7 +34,7 @@ for scheme, sub, obj in [("implicit", 1, "nse"), ("explicit", 1, "nse"), ("impli
     for k, a, f_, r in zip(idx, ga[idx], fd, rel_adj):
         print(f"   theta[{k:3d}] adjoint={a: .6e} FD={f_: .6e} rel.err={r:.1e}")
     print(f"   max rel err adjoint vs FD = {rel_adj.max():.2e};  max |adj - fwd| / max|grad| = {rel_fwd:.2e}")
-    mp = ReservoirNet(st, Config(scheme=scheme, substeps=sub, objective=obj, use_c=False))
+    mp = ReservoirNet(st, Config(scheme=scheme, substeps=sub, objective=obj, log_weight=0.3, use_c=False))
     Lp, gp = mp.loss_grad(th, P, PET, Qo, mask)
     c_vs_py = float(np.abs(gp - ga).max() / np.abs(ga).max())
     print(f"   compiled vs pure-Python loops: {c_vs_py:.1e}")

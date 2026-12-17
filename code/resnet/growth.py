@@ -78,7 +78,8 @@ def evaluate(st, cfg, data, theta):
     out = {}
     for name in ["train", "val", "test"]:
         mk = masks[name]
-        out[name] = dict(nse=nse(Q[mk], Qo[mk]), lognse=lognse(Q[mk], Qo[mk], cfg.log_eps), kge=kge(Q[mk], Qo[mk]), pbias=pbias(Q[mk], Qo[mk]),
+        _n, _l = nse(Q[mk], Qo[mk]), lognse(Q[mk], Qo[mk], cfg.log_eps)
+        out[name] = dict(nse=_n, lognse=_l, hybrid=(1 - cfg.log_weight) * _n + cfg.log_weight * _l, kge=kge(Q[mk], Qo[mk]), pbias=pbias(Q[mk], Qo[mk]),
                          rmse=float(np.sqrt(np.mean((Q[mk] - Qo[mk]) ** 2))),
                          nse_vs_true=nse(Q[mk], np.concatenate([np.zeros(k), data["Q"]])[mk]))
     out["min_storage"] = float(S[k + 1:].min())          # after spin-up
