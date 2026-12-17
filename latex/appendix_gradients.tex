@@ -218,6 +218,9 @@ Recall the time indexing (Section~\ref{app:setup}): $n=0,1,\dots,T-1$ counts mod
 $t_n=n\,h$ is the start of step $n$ ($h=\Delta t$ without substeps). $\vS^n$ is the vector of all
 storages at time $t_n$, i.e.\ at the \emph{start} of step $n$; step $n$ covers $[t_n,t_{n+1}]$,
 uses the forcing $P_n$, $\mathrm{PET}_n$ and produces $\vS^{n+1}$ and the discharge $\hat Q_n$.
+Sizes: $N$ is the number of storages (so $\vS^n\in\R^N$; $N=2$ for the selected Sligo Creek model)
+and $p$ is the total number of trainable parameters, $p=3HE+R_b-1$ ($3H$ weights per flux network
+times $E$ networks, plus the rain-share logits; $p=49$ for Sligo Creek).
 $\mathcal L$ depends on $\vth$ through $\hat Q_n=\mathbf c^\top\vF(\bm\xi^n;\vth)$, and
 $\bm\xi^n$ itself depends on $\vth$ through all earlier steps. The total derivative is
 \begin{equation}\label{app:total}
