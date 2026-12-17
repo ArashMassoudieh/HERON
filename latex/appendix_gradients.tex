@@ -27,6 +27,17 @@ forcing $P_n$, $\mathrm{PET}_n$ of that step.
 $\bm\xi^n=\vS^{n+1}$ for the implicit scheme, $\bm\xi^n=\vS^n$ for the explicit scheme.
 \item $\vF^n=\vF(\bm\xi^n,\mathrm{PET}_n;\vth)\in\R^E$ and $\hat Q_n=\mathbf c^\top\vF^n$.
 \end{itemize}
+Three fixed vectors and matrices describe the network (they are not trained):
+\begin{itemize}
+\item $\mathbf c\in\{0,1\}^E$, the \emph{outlet selector}: $c_e=1$ if edge $e$ discharges to the
+outlet and $c_e=0$ otherwise (internal transfers, ET, deep loss). So $\hat Q_n=\mathbf c^\top\vF^n=\sum_{e:\,c_e=1}F^n_e$
+is the simulated outlet discharge.
+\item $\vA\in\R^{N\times E}$, the \emph{incidence matrix}: $A_{ie}=-1$ if edge $e$ leaves storage $i$,
+$+1$ if it enters storage $i$, and $0$ otherwise. $\vA\vF$ is the net flux into each storage.
+\item $\mathbf b\in\R^N$, the \emph{rain-routing vector}: the share of rain falling on each storage
+($\sum_i b_i=1$). It is fixed ($\mathbf b=\mathbf e_0$) unless rain is split, in which case it depends on the
+learned logits $\bm\zeta$ (Section~\ref{app:rain}).
+\end{itemize}
 The step equation is therefore
 \begin{equation}\label{app:step}
 \mathbf R^n \equiv \vS^{n+1}-\vS^n-h\bigl[\mathbf b(\bm\zeta)P_n+\vA\vF(\bm\xi^n;\vth)\bigr]=\mathbf 0,
