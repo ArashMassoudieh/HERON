@@ -1,0 +1,82 @@
+{
+ "reference": {
+  "tag": "selected (reference)",
+  "n_params": 49,
+  "train_nse": 0.49465039537665634,
+  "val_nse": 0.546276809015811,
+  "test_nse": 0.622895240558438,
+  "train_lognse": 0.8238560604116973,
+  "val_lognse": 0.7408679573682064,
+  "test_lognse": 0.8693892501800562
+ },
+ "rows": [
+  {
+   "tag": "cold: add R2 fed by R0",
+   "n_params": 73,
+   "train_loss": 0.1746230147990099,
+   "train_nse": 0.3393642262304529,
+   "val_nse": 0.3624163845285181,
+   "test_nse": 0.4118811348385676,
+   "train_lognse": 0.8308255144890361,
+   "val_lognse": 0.7126489122878109,
+   "test_lognse": 0.8723795424545242
+  },
+  {
+   "tag": "cold: add R2 fed by R1",
+   "n_params": 73,
+   "train_loss": 0.17485049767584004,
+   "train_nse": 0.5025189507688743,
+   "val_nse": 0.6444711342957137,
+   "test_nse": 0.661780647939955,
+   "train_lognse": 0.8282413850981747,
+   "val_lognse": 0.7274315503295391,
+   "test_lognse": 0.8879137745727799
+  },
+  {
+   "tag": "cold: add fast store R2 taking a share of rain",
+   "n_params": 62,
+   "train_loss": 0.18590609028341062,
+   "train_nse": 0.5337567925061494,
+   "val_nse": 0.6571366850554397,
+   "test_nse": 0.688817575094528,
+   "train_lognse": 0.8163020579976064,
+   "val_lognse": 0.7207960388911784,
+   "test_lognse": 0.8208872502189445
+  },
+  {
+   "tag": "cold: add deep loss from R0",
+   "n_params": 61,
+   "train_loss": 0.18293867855792453,
+   "train_nse": 0.4846044529964276,
+   "val_nse": 0.6167268066400475,
+   "test_nse": 0.641665403427336,
+   "train_lognse": 0.8199056158839638,
+   "val_lognse": 0.7405191785974868,
+   "test_lognse": 0.887933276586204
+  },
+  {
+   "tag": "selected structure, H=8",
+   "n_params": 97,
+   "train_loss": 0.17421941558857262,
+   "train_nse": 0.46386497904267376,
+   "val_nse": 0.5893929182861662,
+   "test_nse": 0.6168492707801574,
+   "train_lognse": 0.8294158074308593,
+   "val_lognse": 0.7431411867382542,
+   "test_lognse": 0.8839430593421885
+  },
+  {
+   "tag": "selected structure, H=16",
+   "n_params": 193,
+   "train_loss": 0.17624953799803902,
+   "train_nse": 0.4807209694659609,
+   "val_nse": 0.5481237460525255,
+   "test_nse": 0.592945532457801,
+   "train_lognse": 0.8279875696223395,
+   "val_lognse": 0.739653664879013,
+   "test_lognse": 0.8917018874598429
+  }
+ ],
+ "starts": 8,
+ "runtime_s": 5645.921051979065
+}

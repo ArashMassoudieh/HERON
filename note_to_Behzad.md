@@ -67,11 +67,14 @@ Results (details in Section 9 of the PDF):
 
 I ran the same procedure on USGS 01650800 with hourly AORC rain and gridMET reference ET for the basin, using the split of your one-hour benchmark (train 2015–2016, validation 2017, test 2018). The model runs as a pure simulation: it never sees observed discharge. Section 10 of the PDF has the details.
 
-- **Selected structure.** The growth procedure selected a fast store taking 64% of the rain and a slower store taking 36%, each with a deep-loss path. It stopped there.
-- **Skill.** Test NSE is 0.761 and KGE 0.762. For comparison, your recorded one-hour forecasts in `ALL_METHOD_FORECAST_RESULTS_2018.md` have test NSE between 0.05 and 0.57, and those models use the observed discharge up to the forecast origin.
-- **Caveats on the comparison.** It is not like for like. The input rain differs from the GIStoOHQ package, and your models are one-hour forecasts while this is a simulation.
-- **Caveat on the water balance.** ET and the deep loss are not separated by the outlet data. The fit sends most of the non-runoff water to the loss, so the internal partition needs an ET constraint before it can be interpreted.
-- **Explicit scheme.** On the same structure, the explicit scheme drops to test NSE 0.43 and drives storages negative.
+The fit uses log Q: the loss is 1 − NSE of log(Q + ε), with ε equal to 1% of mean flow, plus a volume term. The growth steps are accepted on validation log-NSE.
+
+- **Selected structure.** Rain is split about evenly between a soil store, which carries ET and slow outflow, and a fast store with a deep-loss path. The model has 49 parameters, against 705 in your FFN and 6,945 in your LSTM.
+- **Skill.** log-NSE is 0.82 for calibration, 0.74 for validation and 0.87 for test. Test NSE on Q is 0.62. Section 10.3 of the PDF has the modelled and measured hydrographs and flow-duration curves for each period.
+- **Fitting on Q instead.** A fit on Q gives test NSE 0.76 but test log-NSE only 0.61, and it sends almost no water to ET. The log Q fit gives ET of about 385 mm/yr. Both fits underestimate the largest peak, at about 3 mm/h against a measured 10.
+- **More complexity does not help.** I fitted three-store structures and an extra deep loss from 8 cold starts each, and the selected structure with 2× and 4× wider flux networks (up to 193 parameters). None improves validation log-NSE by the 0.005 threshold. Calibration skill rises slightly, but validation does not.
+- **Comparison with your models.** Your recorded one-hour forecasts in `ALL_METHOD_FORECAST_RESULTS_2018.md` have test NSE between 0.05 and 0.57. This is not like for like: those models use observed discharge up to the forecast origin and a different rain input, while this one is a pure simulation.
+- **Explicit scheme.** With the same structure, the explicit scheme gives test NSE 0.43 and drives storages negative.
 
 ## 5. Suggested next steps on the real data
 

@@ -3,3 +3,17 @@
    candidate add fast store R1 taking a share of rain train loss 0.03226  val NSE 0.8198  val logNSE 0.9306  test NSE 0.8433  test logNSE 0.9556
    candidate add deep loss from R0        train loss 0.04420  val NSE 0.8040  val logNSE 0.9274  test NSE 0.8093  test logNSE 0.9446
 [2128s] step 1: best 'add fast store R1 taking a share of rain' val gain +0.0145 -> ACCEPT
+   candidate add R2 fed by R0             train loss 0.02640  val NSE 0.8268  val logNSE 0.9322  test NSE 0.8576  test logNSE 0.9438
+   candidate add R2 fed by R1             train loss 0.02377  val NSE 0.8307  val logNSE 0.9501  test NSE 0.8477  test logNSE 0.9190
+   candidate add fast store R2 taking a share of rain train loss 0.02740  val NSE 0.8209  val logNSE 0.9455  test NSE 0.8458  test logNSE 0.9651
+   candidate add deep loss from R0        train loss 0.03115  val NSE 0.8114  val logNSE 0.9415  test NSE 0.8257  test logNSE 0.9594
+   candidate add deep loss from R1        train loss 0.02590  val NSE 0.8296  val logNSE 0.9424  test NSE 0.8448  test logNSE 0.9546
+[5245s] step 2: best 'add R2 fed by R1' val gain +0.0194 -> ACCEPT
+   candidate add R3 fed by R0             train loss 0.02021  val NSE 0.8307  val logNSE 0.9430  test NSE 0.8664  test logNSE 0.9263
+   candidate add R3 fed by R1             train loss 0.02077  val NSE 0.8295  val logNSE 0.9415  test NSE 0.8612  test logNSE 0.9357
+   candidate add R3 fed by R2             train loss 0.02496  val NSE 0.8161  val logNSE 0.9486  test NSE 0.8486  test logNSE 0.9618
+   candidate add fast store R3 taking a share of rain train loss 0.02329  val NSE 0.8294  val logNSE 0.9494  test NSE 0.8494  test logNSE 0.8952
+   candidate add deep loss from R0        train loss 0.02386  val NSE 0.8299  val logNSE 0.9503  test NSE 0.8466  test logNSE 0.9194
+   candidate add deep loss from R1        train loss 0.02381  val NSE 0.8302  val logNSE 0.9500  test NSE 0.8479  test logNSE 0.9195
+   candidate add deep loss from R2        train loss 0.02115  val NSE 0.8486  val logNSE 0.9624  test NSE 0.8480  test logNSE 0.9651
+[7876s] step 3: best 'add deep loss from R2' val gain +0.0123 -> ACCEPT

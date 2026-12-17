@@ -1,0 +1,9 @@
+None of the larger models improves validation log-NSE by the threshold $\delta=0.005$. Cold starts on the
+three-store structures and the extra deep loss give validation log-NSE between 0.713 and 0.741, against 0.741
+for the selected model. Wider flux networks ($H=8$, 97 parameters; $H=16$, 193 parameters) give 0.743 and
+0.740. Calibration log-NSE rises slightly with size (from 0.824 to about 0.83), while validation does not.
+That is the signature of extra flexibility fitting the calibration years rather than the process. Test
+scores move by a similar amount in both directions. Within the moves tried here, the selected 49-parameter
+model is as good as anything larger. This does not rule out a better structure built from a different
+kind of move, for example fluxes that depend on rain intensity or a separate impervious-area store with
+its own routing.

@@ -1,0 +1,7 @@
+cold: add R2 fed by R0                                  p=  73 logNSE train 0.8308 val 0.7126 test 0.8724 | NSE val 0.3624 test 0.4119
+cold: add R2 fed by R1                                  p=  73 logNSE train 0.8282 val 0.7274 test 0.8879 | NSE val 0.6445 test 0.6618
+cold: add fast store R2 taking a share of rain          p=  62 logNSE train 0.8163 val 0.7208 test 0.8209 | NSE val 0.6571 test 0.6888
+cold: add deep loss from R0                             p=  61 logNSE train 0.8199 val 0.7405 test 0.8879 | NSE val 0.6167 test 0.6417
+selected structure, H=8                                 p=  97 logNSE train 0.8294 val 0.7431 test 0.8839 | NSE val 0.5894 test 0.6168
+selected structure, H=16                                p= 193 logNSE train 0.8280 val 0.7397 test 0.8917 | NSE val 0.5481 test 0.5929
+done 5645.922694444656
