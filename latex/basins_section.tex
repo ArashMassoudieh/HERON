@@ -1,0 +1,74 @@
+\section{Three watersheds}\label{sec:basins}
+The same code, settings and growth procedure (log-$Q$ objective, implicit scheme, $\Delta t=1$\,h, 6 starts, $\delta=0.005$; Section~\ref{sec:sligo}) were applied
+to 3 basins with different character. Forcing is built the same way for all of them: AORC hourly rain
+averaged over the basin, gridMET reference ET spread over the day, and USGS hourly discharge as runoff depth;
+calibration 2015--2016, validation 2017, test 2018, with spin-up from October 2012.
+\begin{table}[h]\centering\small
+\begin{tabular}{llrl}\toprule
+basin & USGS gage & area (km$^2$) & setting\\\midrule
+Sligo Creek & 01650800 & 16.7 & urban, Maryland Piedmont\\
+Cattail Creek & 01591400 & 59.5 & rural and agricultural, Maryland Piedmont\\
+Little River & 11481200 & 106.6 & forested, coastal northern California (rain-dominated)\\
+\bottomrule\end{tabular}\caption{Basins.}\label{tab:basins}\end{table}
+
+\subsection{Selected structures and skill}
+\begin{table}[h]\centering\small
+\begin{tabular}{lccccccc}\toprule
+ & & \multicolumn{3}{c}{log-NSE} & \multicolumn{3}{c}{NSE}\\\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+basin & stores / fluxes & cal. & val. & test & cal. & val. & test\\\midrule
+Sligo Creek & 2 / 4 & 0.82 & 0.74 & 0.87 & 0.49 & 0.55 & 0.62\\
+Cattail Creek & 2 / 4 & 0.79 & 0.58 & 0.63 & 0.46 & 0.38 & 0.39\\
+Little River & 4 / 8 & 0.98 & 0.97 & 0.97 & 0.82 & 0.86 & 0.88\\
+\bottomrule\end{tabular}
+\caption{Selected models, hourly scores by period (pure simulation from rain and PET).}\label{tab:basins-skill}\end{table}
+\begin{table}[h]\centering\small
+\begin{tabular}{lp{0.62\linewidth}}\toprule
+basin & growth path (validation log-NSE gain) and selected structure\\\midrule
+Sligo Creek & M1: 1 reservoir(s): ET(R0), R0$\to$outlet; step 1: add fast store R1 taking a share of rain (+0.499, accept); step 2: add deep loss from R1 (+0.049, accept); step 3: add R2 fed by R1 (+0.004, stop). \emph{2 reservoir(s): ET(R0), R0$\to$outlet, R1$\to$outlet, R1$\to$deep loss; rain split to R0/R1}\\
+Cattail Creek & M1: 1 reservoir(s): ET(R0), R0$\to$outlet; step 1: add fast store R1 taking a share of rain (+0.285, accept); step 2: add deep loss from R1 (+0.017, accept); step 3: add R2 fed by R1 (+0.002, stop). \emph{2 reservoir(s): ET(R0), R0$\to$outlet, R1$\to$outlet, R1$\to$deep loss; rain split to R0/R1}\\
+Little River & M1: 1 reservoir(s): ET(R0), R0$\to$outlet; step 1: add fast store R1 taking a share of rain (+0.014, accept); step 2: add R2 fed by R1 (+0.019, accept); step 3: add deep loss from R2 (+0.012, accept); step 4: add R3 fed by R0 (+0.005, accept); step 5: add deep loss from R0 (+0.000, stop). \emph{4 reservoir(s): ET(R0), R0$\to$outlet, R1$\to$outlet, R1$\to$R2, R2$\to$outlet, R2$\to$deep loss, R0$\to$R3, R3$\to$outlet; rain split to R0/R1}\\
+\bottomrule\end{tabular}\caption{Growth paths.}\label{tab:basins-growth}\end{table}
+\begin{table}[h]\centering\small
+\begin{tabular}{lrrrrl}\toprule
+basin & $P$ & PET & $Q_{\mathrm{obs}}$ & $Q_{\mathrm{obs}}/P$ & modelled fluxes (mm\,yr$^{-1}$)\\\midrule
+Sligo Creek & 1220 & 1168 & 506 & 0.41 & \parbox[t]{0.42\linewidth}{ET(R0) 385, R0$\to$outlet 194, R1$\to$outlet 231, R1$\to$deep loss 408}\\
+Cattail Creek & 1402 & 1161 & 477 & 0.34 & \parbox[t]{0.42\linewidth}{ET(R0) 712, R0$\to$outlet 386, R1$\to$outlet 83, R1$\to$deep loss 201}\\
+Little River & 1385 & 1134 & 1036 & 0.75 & \parbox[t]{0.42\linewidth}{ET(R0) 344, R0$\to$outlet 448, R1$\to$outlet 184, R1$\to$R2 191, R2$\to$outlet 103, R2$\to$deep loss 75, R0$\to$R3 219, R3$\to$outlet 224}\\
+\bottomrule\end{tabular}\caption{Mean annual water balance, 2015--2018 (mm\,yr$^{-1}$).}\label{tab:basins-wb}\end{table}
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/basins/hydrographs_all_periods.png}
+\caption{Modelled and measured discharge, calibration (2015--2016), validation (2017) and test (2018); vertical lines separate the periods.}\end{figure}
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/basins/hydrographs_test2018.png}
+\caption{Test year 2018 and the largest test event in each basin.}\end{figure}
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/basins/storage_discharge.png}
+\caption{Learned storage--outflow relations of the selected models.}\end{figure}
+\begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/basins/storages.png}
+\caption{Simulated storages.}\end{figure}
+\subsection{What differs between the basins}
+\paragraph{Structure.} The growth procedure chose different structures. The two Maryland Piedmont basins
+stopped at two stores: a soil store that carries ET and slow outflow, and a rain-fed fast store with a deep
+loss. Little River grew to four stores, the most allowed: a soil store draining to the outlet and to a
+second slow store, and a fast store feeding a very slow store (residence time of order a year at its usual
+level) with a deep loss. The extra slow paths are what a wet, forested basin with deep, permeable soils
+and a strong winter baseflow needs. In Little River the stop came from the four-store cap and a last
+gain of only $+0.0001$, so this run gives no evidence for or against a fifth store.
+
+\paragraph{Skill.} Skill follows how well the basin's response is tied to its storage. Little River
+reaches log-NSE 0.97 and NSE 0.88 in the test year: its discharge is a smooth function of wetness, which is
+what a storage network represents well. Sligo Creek (log-NSE 0.87, NSE 0.62) is limited by its flashy
+urban peaks. Cattail Creek is the weakest (test log-NSE 0.63, NSE 0.39). Its validation year 2017 was drier than
+calibration (996\,mm of rain against 1,069--1,339\,mm) and its test year 2018 exceptionally wet (2,068\,mm); the fit leaves late-summer recessions too high in 2017 and peaks too low in the
+wet 2018. Lag and storage-independent losses that the current moves cannot express (farm ponds and
+withdrawals, groundwater exchange beyond the gage) are the likely causes, and this is the basin where a
+new kind of move would be tested first.
+
+\paragraph{Water balance.} The runoff ratio $Q_{\mathrm{obs}}/P$ is 0.41 at Sligo Creek, 0.34 at Cattail
+Creek and 0.75 at Little River. Modelled ET is 385, 712 and 344\,mm\,yr$^{-1}$ (33\%, 61\% and 30\% of reference ET), and
+the deep loss is 408, 201 and 75\,mm\,yr$^{-1}$. Cattail Creek's ET is the most plausible for a vegetated
+humid basin. Sligo Creek moves a large share of its non-runoff water into the loss instead. Little River's
+low ET is consistent with its high runoff ratio and wet winters, though AORC may underestimate rain there. As noted for Sligo Creek, the outlet data alone do not
+separate ET from the deep loss, so these partitions are not yet constrained.
+
+\paragraph{Explicit scheme.} At Little River, with a slower and smoother response, the explicit scheme gives
+the same test NSE as the implicit one (0.85 against 0.85). At Sligo Creek it fails (0.43 against 0.64), and
+at Cattail Creek it loses accuracy (0.29 against 0.42). The implicit scheme is what lets the same code work
+in all three.

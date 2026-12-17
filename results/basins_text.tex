@@ -1,0 +1,29 @@
+\subsection{What differs between the basins}
+\paragraph{Structure.} The growth procedure chose different structures. The two Maryland Piedmont basins
+stopped at two stores: a soil store that carries ET and slow outflow, and a rain-fed fast store with a deep
+loss. Little River grew to four stores, the most allowed: a soil store draining to the outlet and to a
+second slow store, and a fast store feeding a very slow store (residence time of order a year at its usual
+level) with a deep loss. The extra slow paths are what a wet, forested basin with deep, permeable soils
+and a strong winter baseflow needs. In Little River the stop came from the four-store cap and a last
+gain of only $+0.0001$, so this run gives no evidence for or against a fifth store.
+
+\paragraph{Skill.} Skill follows how well the basin's response is tied to its storage. Little River
+reaches log-NSE 0.97 and NSE 0.88 in the test year: its discharge is a smooth function of wetness, which is
+what a storage network represents well. Sligo Creek (log-NSE 0.87, NSE 0.62) is limited by its flashy
+urban peaks. Cattail Creek is the weakest (test log-NSE 0.63, NSE 0.39). Its validation year 2017 was drier than
+calibration (996\,mm of rain against 1,069--1,339\,mm) and its test year 2018 exceptionally wet (2,068\,mm); the fit leaves late-summer recessions too high in 2017 and peaks too low in the
+wet 2018. Lag and storage-independent losses that the current moves cannot express (farm ponds and
+withdrawals, groundwater exchange beyond the gage) are the likely causes, and this is the basin where a
+new kind of move would be tested first.
+
+\paragraph{Water balance.} The runoff ratio $Q_{\mathrm{obs}}/P$ is 0.41 at Sligo Creek, 0.34 at Cattail
+Creek and 0.75 at Little River. Modelled ET is 385, 712 and 344\,mm\,yr$^{-1}$ (33\%, 61\% and 30\% of reference ET), and
+the deep loss is 408, 201 and 75\,mm\,yr$^{-1}$. Cattail Creek's ET is the most plausible for a vegetated
+humid basin. Sligo Creek moves a large share of its non-runoff water into the loss instead. Little River's
+low ET is consistent with its high runoff ratio and wet winters, though AORC may underestimate rain there. As noted for Sligo Creek, the outlet data alone do not
+separate ET from the deep loss, so these partitions are not yet constrained.
+
+\paragraph{Explicit scheme.} At Little River, with a slower and smoother response, the explicit scheme gives
+the same test NSE as the implicit one (0.85 against 0.85). At Sligo Creek it fails (0.43 against 0.64), and
+at Cattail Creek it loses accuracy (0.29 against 0.42). The implicit scheme is what lets the same code work
+in all three.
