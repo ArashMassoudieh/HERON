@@ -70,8 +70,11 @@ flashy ($10\times$ quickflow) & 1 h & 1.000 & -0.02\\
 The performance of the calibrated model with respect to the observations containing noise is presented in
 \cref{tab:fit}. Due to the presence of noise, an NSE of~1 cannot be attained. Comparison of the true discharge
 with these observations yields NSE values of 0.974 and 0.980 and log-NSE values of 0.984 and 0.982 for the
-validation and test periods, respectively. These values constitute the upper limits for the two measures of
-performance.
+validation and test periods, respectively. These values are used as a noise-based reference performance,
+i.e., the performance of a model that reproduces the true discharge exactly. They are not strict upper bounds.
+A calibrated model can fit part of the noise in the calibration data and thereby slightly exceed the reference.
+This occurs for $\rho=0$ in the training period, for which the NSE of the calibrated model (0.97950) is
+marginally higher than that of the true discharge (0.97942).
 \begin{table}[h]\centering\small
 \begin{tabular}{lcccccc}\toprule
 & \multicolumn{2}{c}{train} & \multicolumn{2}{c}{validation} & \multicolumn{2}{c}{test}\\
@@ -80,12 +83,13 @@ objective & NSE & log-NSE & NSE & log-NSE & NSE & log-NSE\\\midrule
 $\rho=0$ & 0.980 & 0.981 & 0.971 & 0.981 & 0.977 & 0.979\\
 $\rho=0.5$ & 0.979 & 0.983 & 0.972 & 0.982 & 0.978 & 0.981\\
 $\rho=1$ & 0.979 & 0.983 & 0.972 & 0.982 & 0.977 & 0.981\\
-\midrule true discharge (ceiling) & 0.979 & 0.984 & 0.974 & 0.984 & 0.980 & 0.982\\
+\midrule true discharge (reference) & 0.979 & 0.984 & 0.974 & 0.984 & 0.980 & 0.982\\
 \bottomrule\end{tabular}
-\caption{Skill of the fitted model against the noisy observations, for three weights $\rho$ of the log-discharge term.}
+\caption{Skill of the fitted model against the noisy observations, for three weights $\rho$ of the log-discharge term.
+The last row is the noise-based reference performance obtained with the true discharge.}
 \label{tab:fit}\end{table}
-For all three values of $\rho$, both performance measures are within a few thousandths of their respective
-upper limits. Thus, for the synthetic example considered here, in which the noise is multiplicative and
+For all three values of $\rho$, both performance measures are within a few thousandths of the noise-based
+reference performance in the validation and test periods. Thus, for the synthetic example considered here, in which the noise is multiplicative and
 homogeneous, the choice of $\rho$ has little effect on the prediction of discharge. The effect of this
 parameter on model performance for measured data subject to different types of errors is addressed in the
 companion application paper. As discussed below, the ability of the model to reproduce the internal fluxes

@@ -620,8 +620,9 @@ directly with conceptual relationships.
 
 \paragraph{Identifiability.} The synthetic example illustrates three aspects of identifiability that are
 not specific to HERON. First, an accurate reproduction of the outlet discharge does not imply that the
-internal fluxes are reproduced accurately. All three calibrated models are within 0.003 of the upper limits of
-NSE and log-NSE imposed by the noise (\cref{tab:fit}). Nevertheless, for $\rho=0$ the NSE of the simulated
+internal fluxes are reproduced accurately. For all three calibrated models, NSE and log-NSE in the validation and
+test periods are within about 0.003 of the noise-based reference performance obtained with the true discharge
+(\cref{tab:fit}). Nevertheless, for $\rho=0$ the NSE of the simulated
 percolation and baseflow is only 0.56 and 0.55, and capillary rise is underestimated by a factor of more than
 four (\cref{tab:recovery}). Second, the net exchange between two reservoirs can be identified even when the
 two gross fluxes cannot. The NSE of the net exchange is between 0.94 and 0.99, and with log-discharge in the
@@ -713,7 +714,8 @@ simulation. Neither automatic differentiation nor differentiation of the Newton 
 
 For a network of four reservoirs and ten fluxes with 121 parameters, the adjoint gradient agreed with forward
 sensitivities to round-off and with finite differences to within the error of the difference quotient. Calibration on outlet discharge alone reproduced
-the discharge to within 0.003 of the upper limits of NSE and log-NSE imposed by the noise, and recovered ET,
+the discharge to within about 0.003 in NSE and log-NSE of the noise-based reference performance obtained
+with the true discharge, and recovered ET,
 quickflow and the net soil--groundwater exchange (NSE of 0.93 to 0.99). The days on which the exchange is
 reversed were identified individually with a recall of 96--98\% when log-discharge was included in the
 objective function, but only 47.5\% with discharge alone. The gross exchange fluxes and the absolute groundwater storage were not identified, and

@@ -161,7 +161,7 @@ objective & NSE & log-NSE & NSE & log-NSE & NSE & log-NSE\\\midrule
 for w in W:
     m = ex["fits"][w]["metrics"]
     L(LAB[w] + "".join(f" & {f3(m[p]['nse'])} & {f3(m[p]['lognse'])}" for p in ["train", "val", "test"]) + "\\\\\n")
-L(r"\midrule true discharge (ceiling)" + "".join(f" & {f3(c[p]['nse'])} & {f3(c[p]['lognse'])}" for p in ["train", "val", "test"]) + "\\\\\n")
+L(r"\midrule true discharge (reference)" + "".join(f" & {f3(c[p]['nse'])} & {f3(c[p]['lognse'])}" for p in ["train", "val", "test"]) + "\\\\\n")
 L(r"""\bottomrule\end{tabular}
 \caption{Skill of the fitted model against the noisy observations, for three weights $\rho$ of the log-discharge term.}
 \label{tab:fit}\end{table}
