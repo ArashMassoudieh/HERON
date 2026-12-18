@@ -171,7 +171,11 @@ A_{ie}=\begin{cases}-1 & i=\src(e),\\ +1 & i=\dst(e),\\ 0&\text{otherwise,}\end{
 \end{equation}
 the outlet selector $\mathbf c\in\{0,1\}^E$ ($c_e=1$ when edge $e$ reaches the outlet), and the
 rain-routing vector $\mathbf b\in\R^N$, $b_i\ge0$, $\sum_ib_i=1$ (the share of rain falling on each storage;
-usually $\mathbf b=\mathbf e_0$). With rainfall $P(t)$, potential evapotranspiration $\mathrm{PET}(t)$
+usually $\mathbf b=\mathbf e_0$). When the rainfall is divided between reservoirs $i_0,\dots,i_{R-1}$, the
+fractions are estimated during calibration. They are expressed as a softmax function of the logits
+$(0,\zeta_1,\dots,\zeta_{R-1})$, i.e., $b_{i_r}=e^{\zeta_r}/\sum_se^{\zeta_s}$ with $\zeta_0\equiv0$. The fractions
+therefore sum to one for any value of $\bm\zeta$, and the division of rainfall transfers water between
+reservoirs without creating or destroying it. With rainfall $P(t)$, potential evapotranspiration $\mathrm{PET}(t)$
 and parameters $\vth$, the model is
 \begin{equation}\label{eq:ode}
 \frac{\dd\vS}{\dd t}=\mathbf b\,P(t)+\vA\,\vF\bigl(\vS,\mathrm{PET}(t);\vth\bigr),\qquad
@@ -466,7 +470,7 @@ derivations presented in \cref{sec:grad} are independent of this choice.
 
 Write $\mathbf F^j_\theta=\partial\vF/\partial\vth$ at $\vS^{j+1}$ for fixed state (block diagonal: edge $e$
 depends only on $\vth_e$), and $\mathbf b_\theta=\partial\mathbf b/\partial\vth$ (non-zero only when rain is split
-between stores with learned shares; \cref{app:rain}). The loss depends on $\vth$ directly, through the flux
+between reservoirs with estimated fractions; \cref{sec:model}). The loss depends on $\vth$ directly, through the flux
 laws, and indirectly, through every earlier state:
 \begin{equation}\label{eq:total}
 \frac{\dd\mathcal L}{\dd\vth}=\sum_{j=0}^{T-1}\ell_j\,\mathbf c^\top\Bigl(\mathbf F^j_\theta+\mathbf D^j\frac{\dd\vS^{j+1}}{\dd\vth}\Bigr)+2\gamma\vth .
@@ -510,7 +514,8 @@ $\partial\mathcal J/\partial\vS^j$ vanish. What remains is
 \frac{\partial\mathcal J}{\partial\vth}=\sum_j\Bigl[\ell_j\mathbf c^\top\mathbf F^j_\theta+\Delta t(\vlam^j)^\top\bigl(\vA\mathbf F^j_\theta+P_j\mathbf b_\theta\bigr)\Bigr]+2\gamma\vth .
 \]
 For $\vth_e$ only row $e$ of $\mathbf F^j_\theta$ is non-zero, and column $e$ of $\vA$ gives
-$(\vlam^j)^\top\vA_{:,e}=\lambda^j_{\dst(e)}-\lambda^j_{\src(e)}$, which is \eqref{eq:grad}.
+$(\vlam^j)^\top\vA_{:,e}=\lambda^j_{\dst(e)}-\lambda^j_{\src(e)}$, which is \eqref{eq:grad}. The logits $\bm\zeta$ enter only through the term $-\Delta t\,P_j\mathbf b$ in
+$\mathbf R^j$. With $\partial b_{i_r}/\partial\zeta_q=b_{i_r}(\delta_{rq}-b_{i_q})$, this gives \eqref{eq:gradrain}.
 
 \paragraph{Agreement with forward sensitivities.}\label{cor:equal} The adjoint gradient is not an approximation: it is
 identical to the gradient from the forward sensitivities \eqref{eq:fwd}. Substituting
@@ -746,13 +751,6 @@ for Calibration (AORC), and daily gridMET reference evapotranspiration, each ave
 \bibliography{references}
 
 \appendix
-\section{Rain-share logits}\label{app:rain}
-When rain is split between storages $i_0,\dots,i_{R-1}$, the shares are a softmax over
-$(0,\zeta_1,\dots,\zeta_{R-1})$, $b_{i_r}=e^{\zeta_r}/\sum_se^{\zeta_s}$ with $\zeta_0\equiv0$, and
-$\partial b_{i_r}/\partial\zeta_q=b_{i_r}(\delta_{rq}-b_{i_q})$. The shares sum to one for every $\bm\zeta$, so the
-split moves rain between stores without creating or destroying it. $\bm\zeta$ enters only through $-\Delta t\,P_j\mathbf b$ in
-$\mathbf R^j$, which gives \eqref{eq:gradrain}.
-
 \section{Illustrative example for a single reservoir and two time steps}\label{app:example}
 Take one store with a single outlet law $f(S;\theta)$, $\Delta t=1$, no ridge term, and rain $P_0,P_1$. Write $f_j$,
 $f'_j$, $f_{\theta,j}$ for $f$, $\partial f/\partial S$, $\partial f/\partial\theta$ at $S^j$. The steps are
