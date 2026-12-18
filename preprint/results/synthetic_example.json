@@ -160,7 +160,10 @@
      "mean_learned": 179.6106754071509,
      "mean_true": 204.83957569767068,
      "frac_up_true": 0.10782778864970646,
-     "frac_up_learned": 0.057534246575342465
+     "frac_up_learned": 0.057534246575342465,
+     "up_days_true": 551,
+     "up_days_learned": 294,
+     "up_days_correct": 262
     }
    },
    "storages": {
@@ -356,7 +359,10 @@
      "mean_learned": 190.5391976271259,
      "mean_true": 204.83957569767068,
      "frac_up_true": 0.10782778864970646,
-     "frac_up_learned": 0.10919765166340509
+     "frac_up_learned": 0.10919765166340509,
+     "up_days_true": 551,
+     "up_days_learned": 558,
+     "up_days_correct": 538
     }
    },
    "storages": {
@@ -552,7 +558,10 @@
      "mean_learned": 196.2471144023078,
      "mean_true": 204.83957569767068,
      "frac_up_true": 0.10782778864970646,
-     "frac_up_learned": 0.10724070450097847
+     "frac_up_learned": 0.10724070450097847,
+     "up_days_true": 551,
+     "up_days_learned": 548,
+     "up_days_correct": 531
     }
    },
    "storages": {

@@ -88,7 +88,9 @@ of one simulation. Neither automatic differentiation nor differentiation of the 
 The gradient is verified using finite differences and forward sensitivities for a synthetic watershed
 consisting of two reservoirs with known storage--flux relationships and bidirectional exchange between soil
 and groundwater. Using only outlet discharge for calibration, evapotranspiration (ET), quickflow and net
-soil--groundwater exchange, including the days on which the direction of exchange is reversed, are recovered.
+soil--groundwater exchange are recovered. When log-discharge is included in the objective function, more than
+96\% of the days on which the direction of exchange is reversed are identified. With discharge alone, fewer
+than half of these days are identified.
 However, the two components of the exchange cannot be identified individually. Application of the model to
 Sligo Creek, a small suburban watershed in Maryland, using hourly data and calibration based on log-discharge,
 resulted in a log-NSE of 0.87 for the test year with no negative values of storage.
@@ -629,8 +631,9 @@ internal fluxes are reproduced accurately. All three calibrated models are withi
 NSE and log-NSE imposed by the noise (\cref{tab:fit}). Nevertheless, for $\rho=0$ the NSE of the simulated
 percolation and baseflow is only 0.56 and 0.55, and capillary rise is underestimated by a factor of more than
 four (\cref{tab:recovery}). Second, the net exchange between two reservoirs can be identified even when the
-two gross fluxes cannot. The NSE of the net exchange is between 0.94 and 0.99 and the days on which its
-direction is reversed are reproduced, whereas the estimated capillary rise varies between 25 and
+two gross fluxes cannot. The NSE of the net exchange is between 0.94 and 0.99, and with log-discharge in the
+objective function more than 96\% of the days on which its direction is reversed are identified individually
+(\cref{tab:updays}), whereas the estimated capillary rise varies between 25 and
 84\,mm\,yr$^{-1}$ depending on $\rho$, compared to the true value of 111\,mm\,yr$^{-1}$. Third, the absolute
 storage in a reservoir may remain unidentified even though its temporal variation is reproduced. The
 simulated groundwater storage is correlated with the true storage (correlation of 0.92), while its mean is
@@ -718,8 +721,9 @@ simulation. Neither automatic differentiation nor differentiation of the Newton 
 In the synthetic example, the adjoint gradient agreed with forward sensitivities to round-off and with finite
 differences to within the error of the difference quotient. Calibration on outlet discharge alone reproduced
 the discharge to within 0.003 of the upper limits of NSE and log-NSE imposed by the noise, and recovered ET,
-quickflow and the net soil--groundwater exchange (NSE of 0.93 to 0.99), including the days on which its
-direction is reversed. The gross exchange fluxes and the absolute groundwater storage were not identified, and
+quickflow and the net soil--groundwater exchange (NSE of 0.93 to 0.99). The days on which the exchange is
+reversed were identified individually with a recall of 96--98\% when log-discharge was included in the
+objective function, but only 47.5\% with discharge alone. The gross exchange fluxes and the absolute groundwater storage were not identified, and
 the reasons were traced to structural and practical non-identifiability that apply to conceptual and hybrid
 models in general. In the application to Sligo Creek, using hourly data and calibration based on
 log-discharge, log-NSE values of 0.82 and 0.87 were obtained for the calibration and test periods, and all

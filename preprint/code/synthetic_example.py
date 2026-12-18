@@ -87,6 +87,9 @@ for w in weights:
     fs["net exchange"] = dict(nse=nse(net_l, net_t), mean_learned=float(net_l.mean() * 365),
                               mean_true=float(net_t.mean() * 365), frac_up_true=float((net_t < 0).mean()),
                               frac_up_learned=float((net_l < 0).mean()))
+    up_t, up_l = net_t < 0, net_l < 0   # day-by-day direction of the net exchange
+    fs["net exchange"].update(up_days_true=int(up_t.sum()), up_days_learned=int(up_l.sum()),
+                              up_days_correct=int((up_t & up_l).sum()))
     st = {}
     for i in range(2):
         st[f"S{i}"] = dict(r=float(np.corrcoef(S[:, i], data["S"][1:, i])[0, 1]),
