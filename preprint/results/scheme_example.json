@@ -1,0 +1,36 @@
+{
+ "synthetic catchment": {
+  "1 day": {
+   "nse_vs_reference": 0.9446342014632002,
+   "volume_error_pct": -0.1094214133070051,
+   "min_storage": 3.3604532679200214
+  },
+  "6 h": {
+   "nse_vs_reference": 0.9962165164308018,
+   "volume_error_pct": -0.061057048819376576,
+   "min_storage": 3.218000615095765
+  },
+  "1 h": {
+   "nse_vs_reference": 0.9999007942337056,
+   "volume_error_pct": -0.011404271587716883,
+   "min_storage": 3.1779238551412776
+  }
+ },
+ "flashy": {
+  "1 day": {
+   "nse_vs_reference": 0.8592409142644605,
+   "volume_error_pct": -0.2226730926787766,
+   "min_storage": 2.643578911126379
+  },
+  "6 h": {
+   "nse_vs_reference": 0.9874849732510913,
+   "volume_error_pct": -0.13026198740600525,
+   "min_storage": 2.5157048441336327
+  },
+  "1 h": {
+   "nse_vs_reference": 0.9996371206660142,
+   "volume_error_pct": -0.0248792006357303,
+   "min_storage": 2.478518808959619
+  }
+ }
+}

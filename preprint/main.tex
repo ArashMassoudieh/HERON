@@ -72,19 +72,20 @@ Conceptual rainfall--runoff models conserve water by construction, but their sto
 fixed functional forms chosen in advance. Neural networks can learn those laws from data, but if
 they are placed inside a time-stepping loop without care they can create or destroy water, drive
 storages negative, or produce gradients that are expensive or inaccurate. We present the mathematical core of HERON (Hydrologic Evolving Reservoir Operator Network), a formulation in
-which a watershed is a directed acyclic network of storages that obeys an exact water balance, and
+which a watershed is a directed network of storages, which may exchange water in both directions, that obeys an exact water balance, and
 every flux between storages is a small neural network of the storage it drains. The networks are
 built so that each law is exactly zero at an empty store, non-negative and strictly increasing
-in storage, for any value of the weights. The model is stepped with backward (implicit) Euler; we show that the
-step decouples into one scalar monotone equation per storage, that each has a unique root that keeps
-storages non-negative for any step size, and that the discrete scheme conserves mass exactly. We
+in storage, for any value of the weights. The model is stepped with backward (implicit) Euler; we show that each
+step has exactly one solution, that it keeps storages non-negative for any step size, and that the discrete
+scheme conserves mass exactly. The step reduces to one scalar monotone equation per storage when the network is
+acyclic, and to a monotonically convergent Gauss--Seidel iteration when storages exchange water both ways. We
 derive the exact gradient of a blended objective (normalised squared error in discharge and in
 log-discharge, plus a volume term) with respect to all network weights by a discrete adjoint: one
-backward sweep of triangular solves, at a cost about equal to one simulation and independent of the
+backward sweep of small linear solves (triangular for an acyclic network), at a cost about equal to one simulation and independent of the
 number of weights, with no automatic differentiation. The gradient does not differentiate through
-the Newton iterations. A synthetic two-storage catchment with known flux laws confirms the gradient against finite
-differences and forward sensitivities, and shows that the learned laws and the unobserved internal
-fluxes are recovered from outlet discharge alone. An hourly application to Sligo Creek, a small suburban
+the Newton iterations. A synthetic two-storage catchment with known flux laws and a two-way exchange between soil and groundwater confirms the gradient against finite
+differences and forward sensitivities. From outlet discharge alone it recovers ET, quickflow and the net soil--groundwater
+exchange, including the days on which it reverses, while the two opposite gross exchange fluxes are not separately identified. An hourly application to Sligo Creek, a small suburban
 catchment in Maryland, fitted on log-discharge, reaches a test-year log-NSE of 0.87 with no negative storages.
 \end{abstract}
 
@@ -125,13 +126,14 @@ network of the storage it drains, constructed so that it is zero at an empty sto
 increasing and Lipschitz, for every value of its weights. Mixing softplus and $\tanh$ units allows convex,
 concave and S-shaped laws. An evapotranspiration law with the same properties is bounded by potential
 evapotranspiration.
-\item \textbf{An implicit scheme with guaranteed well-posedness} (\cref{sec:implicit}). With storages
-ordered along the network, the backward-Euler step reduces to a sequence of scalar, strictly monotone
-equations. We prove that each has exactly one root, that it keeps storages non-negative for any step size,
-and that the discrete scheme conserves water exactly.
+\item \textbf{An implicit scheme with guaranteed well-posedness} (\cref{sec:implicit}). We prove that the
+backward-Euler step has exactly one solution for any network, including two-way exchange between storages,
+that it keeps storages non-negative for any step size, and that the discrete scheme conserves water exactly.
+With storages ordered along an acyclic network the step reduces to a sequence of scalar, strictly monotone
+equations; with two-way exchange, repeated sweeps of the same scalar solves converge monotonically to it.
 \item \textbf{Exact gradients by a discrete adjoint} (\cref{sec:objective,sec:grad}). For a blended
 objective in discharge and log-discharge we derive the gradient with respect to all weights in closed
-form. The adjoint recursion is a backward sweep of triangular solves. The gradient of each edge has a
+form. The adjoint recursion is a backward sweep of small linear solves, triangular for an acyclic network. The gradient of each edge has a
 direct reading as the marginal value of routing one more unit of water along that edge.
 \end{enumerate}
 \Cref{sec:example} verifies the derivation and shows recovery of known laws in a synthetic catchment, and
@@ -171,8 +173,9 @@ Every edge flux is non-negative and runs in the direction of its edge (\cref{sec
 $\mathrm{ET}_i$, $L_i$ and $Q$ are non-negative. The exchange of a storage with the other storages, however,
 can have either sign: it is positive when the inflow from upstream storages exceeds the outflow to downstream
 storages, and negative otherwise. A storage can receive water from several storages and pass water on to
-several others. A flux whose direction reverses with the state, such as a stream--aquifer exchange, would
-need a pair of opposite edges between the same two storages, which the acyclic ordering below excludes.
+several others. A two-way exchange, such as percolation from soil to groundwater and capillary rise back, is a
+pair of opposite edges between the same two storages, $f_{01}(S_0)$ and $f_{10}(S_1)$; their net value
+$f_{01}(S_0)-f_{10}(S_1)$ changes sign with the state.
 Summed over storages, each internal edge appears once with each sign and cancels (in matrix form, every
 column of $\vA$ sums to zero for an internal edge and to $-1$ for an edge that leaves the network, so
 $\mathbf 1^\top\vA\vF=-(Q+\mathrm{ET}+L)$), and
@@ -182,10 +185,11 @@ $\mathbf 1^\top\vA\vF=-(Q+\mathrm{ET}+L)$), and
 for every $\vth$. The catchment water balance is a property of the structure, not something the learning
 has to discover.
 
-\paragraph{Ordering.} We assume the directed graph of internal edges is acyclic and number the storages
-so that every internal edge goes from a lower to a higher index. All the conceptual structures of the
-usual kind (soil, fast and slow reservoirs in series or in parallel) satisfy this assumption.
-\Cref{fig:net} shows the two-storage network used in \cref{sec:example}.
+\paragraph{Ordering.} We number the storages so that internal edges go from a lower to a higher index as
+far as possible. Edges that go back to a lower index, return flows, are allowed. Without them the directed graph of
+internal edges is acyclic, as in the conceptual structures of the usual kind (soil, fast and slow reservoirs in
+series or in parallel); a two-way exchange makes a cycle. \Cref{fig:net} shows the two-storage network with
+two-way exchange used in \cref{sec:example}.
 
 \begin{figure}[t]
 \centering
@@ -200,10 +204,12 @@ usual kind (soil, fast and slow reservoirs in series or in parallel) satisfy thi
 \draw[->] (P) -- (S0);
 \draw[->] (S0) -- node[above]{$f_{\mathrm{ET}}(S_0)$} (ET);
 \draw[->] (S0) -- node[above]{$f_{0}^{\mathrm q}(S_0)$} (Q);
-\draw[->] (S0) -- node[left]{$f_{01}(S_0)$} (S1);
+\draw[->] ([xshift=-4mm]S0.south) -- node[left]{$f_{01}(S_0)$} ([xshift=-4mm]S1.north);
+\draw[->] ([xshift=4mm]S1.north) -- node[right]{$f_{10}(S_1)$} ([xshift=4mm]S0.south);
 \draw[->] (S1) -| node[pos=0.25,below]{$f_{1}^{\mathrm q}(S_1)$} (Q);
 \end{tikzpicture}
-\caption{A reservoir network with two storages and four edges. Each arrow is a learned law of the
+\caption{A reservoir network with two storages and five edges, with two-way exchange between soil and
+groundwater (percolation $f_{01}$ down, capillary rise $f_{10}$ up). Each arrow is a learned law of the
 storage it leaves (ET also depends on PET).}
 \label{fig:net}
 \end{figure}
@@ -233,11 +239,15 @@ g(x;\vth_e)=\sum_{k=1}^H\alpha_k\bigl[\varphi_k(\beta_kx+b_k)-\varphi_k(b_k)\big
 where $\varphi_k=\splus$ for $k\le\lceil H/2\rceil$ and $\varphi_k=\tanh$ otherwise. The flux laws are
 \begin{equation}\label{eq:laws}
 f_e(S)=q_{\mathrm{ref}}\,g\bigl(S/s_{\mathrm{ref}};\vth_e\bigr)\quad\text{(drainage, percolation, loss)},\qquad
-f_{\mathrm{ET}}(S,\mathrm{PET})=\mathrm{PET}\cdot\tanh g\bigl(S/s_{\mathrm{ref}};\vth_{\mathrm{ET}}\bigr),
+f_{\mathrm{ET}}(S,\mathrm{PET})=\mathrm{PET}\cdot\tanh\!\Bigl[g\bigl(S/s_{\mathrm{ref}};\vth_{\mathrm{ET}}\bigr)\Bigr],
 \end{equation}
 with $q_{\mathrm{ref}}$ a reference flux. The subtraction of $\varphi_k(b_k)$ anchors each unit at the
 origin; the softplus reparameterisation of the output weights and slopes makes them positive without
-bound constraints.
+bound constraints. The scales $s_{\mathrm{ref}}$ and $q_{\mathrm{ref}}$ are fixed constants chosen before fitting,
+not learned: a typical storage and a typical flux for the catchment and the time step (the values used are given
+with each application). They do not restrict the laws that can be represented, since a change of $s_{\mathrm{ref}}$
+is absorbed by the slopes $\beta_k$ and a change of $q_{\mathrm{ref}}$ by the output weights $\alpha_k$; they only
+set the scale of the starting weights and keep the weights of order one, which helps the optimiser.
 
 \begin{proposition}[Properties of the flux laws]\label{prop:flux}
 For every $\vth_e\in\R^{3H}$:
@@ -275,7 +285,7 @@ kept.
 \end{equation}
 By the chain rule, $\partial f_e/\partial S=(q_{\mathrm{ref}}/s_{\mathrm{ref}})\,\partial g/\partial x$ and
 $\partial f_e/\partial\vth_e=q_{\mathrm{ref}}\,\partial g/\partial\vth_e$; for ET, with
-$\kappa=\mathrm{PET}(1-\tanh^2g)$, $\partial f_{\mathrm{ET}}/\partial S=\kappa\,(\partial g/\partial x)/s_{\mathrm{ref}}$ and
+$\kappa=\mathrm{PET}\bigl(1-\tanh^2[g]\bigr)$, $\partial f_{\mathrm{ET}}/\partial S=\kappa\,(\partial g/\partial x)/s_{\mathrm{ref}}$ and
 $\partial f_{\mathrm{ET}}/\partial\vth=\kappa\,\partial g/\partial\vth$.
 
 \paragraph{Relation to monotone networks.} Positivity of weights is the classical route to monotone neural
@@ -304,41 +314,90 @@ Multiply \eqref{eq:step} by $\mathbf 1^\top$ and use $\mathbf 1^\top\mathbf b=1$
 $\mathbf 1^\top\vA\vF=-(\hat Q_n+\mathrm{ET}_n+L_n)$.
 \end{proof}
 
-\subsection{Decoupling and well-posedness}
+\subsection{Well-posedness}
 The Jacobian of $\mathbf R^n$ with respect to the unknown $\vS^{n+1}$ is
 \begin{equation}\label{eq:J}
 \mathbf J^n=\mathbf I-h\vA\mathbf D^n,\qquad D^n_{ej}=\frac{\partial F_e}{\partial S_j}\Big|_{\vS^{n+1}}=f_e'\bigl(S^{n+1}_{\src(e)}\bigr)\,\delta_{j,\src(e)} .
 \end{equation}
 Its entries are $J_{jj}=1+h\sum_{e:\src(e)=j}f_e'$ and, for $i\ne j$,
-$J_{ij}=-h\sum_{e:\src(e)=j,\,\dst(e)=i}f_e'$. Under the ordering of \cref{sec:model}, $J_{ij}\neq0$ only
-for $i\ge j$, so $\mathbf J^n$ is lower triangular with diagonal at least one. The same ordering
-decouples the nonlinear system: storage $i$ receives inflow only from storages with a lower index, which are
-already solved, so \eqref{eq:step} becomes, for $i=0,1,\dots,N-1$ in turn,
-\begin{equation}\label{eq:scalar}
-G_i(s)\equiv s+h\!\!\sum_{e:\,\src(e)=i}\!\!f_e(s)-r_i=0,\qquad
-r_i=S_i^n+h\Bigl[b_iP_n+\!\!\sum_{e:\,\dst(e)=i}\!\!f_e\bigl(S^{n+1}_{\src(e)}\bigr)\Bigr].
+$J_{ij}=-h\sum_{e:\src(e)=j,\,\dst(e)=i}f_e'$. The off-diagonal entries are non-positive and every column sums to
+$1+h\sum f_e'\ge1$, the sum running over the edges that leave the network from storage $j$, so $\mathbf J^n$ is a
+non-singular M-matrix \citep{BermanPlemmons1994} for any network. For the well-posedness of the nonlinear step we extend
+each law by $f_e(S)=0$ for $S<0$, which keeps (P1)--(P3), and write \eqref{eq:step} as
+\begin{equation}\label{eq:Gmap}
+\mathcal G(\vS^{n+1})=\mathbf r^n,\qquad \mathcal G(\vS)\equiv\vS-h\vA\vF(\vS,\mathrm{PET}_n;\vth),\qquad
+\mathbf r^n=\vS^n+h\mathbf bP_n .
 \end{equation}
 
 \begin{proposition}[Existence, uniqueness, positivity]\label{prop:wellposed}
-Let every flux law satisfy (P1)--(P3), $P_n\ge0$ and $\vS^n\ge\mathbf 0$. Then for every $h>0$, each
-scalar equation \eqref{eq:scalar} has exactly one root $s^\star$, and $0\le s^\star\le r_i$. Consequently
-\eqref{eq:step} has a unique solution, $\vS^{n+1}\ge\mathbf 0$, and by induction all storages stay
+Let every flux law satisfy (P1)--(P3). Then, for any network (acyclic or not) and every $h>0$:
+\begin{enumerate}
+\item[(a)] $\|\mathcal G(\vS)-\mathcal G(\vS')\|_1\ge\|\vS-\vS'\|_1$ for all $\vS,\vS'\in\R^N$;
+\item[(b)] \eqref{eq:step} has exactly one solution $\vS^{n+1}$ for every $\vS^n$ and $P_n$, and two steps from
+different data satisfy $\|\vS^{n+1}-\vS'^{\,n+1}\|_1\le\|\mathbf r^n-\mathbf r'^{\,n}\|_1$;
+\item[(c)] if $P_n\ge0$ and $\vS^n\ge\mathbf 0$, then $\vS^{n+1}\ge\mathbf 0$. By induction all storages stay
 non-negative for all time, for any step size.
+\end{enumerate}
 \end{proposition}
 \begin{proof}
-Proceed in index order. The inflows in $r_i$ are fluxes of already-solved, non-negative storages, so by (P2)
-$r_i\ge S_i^n\ge0$. $G_i$ is continuous and, by (P3), $G_i'(s)\ge1$, so it has at most one root.
-$G_i(0)=-r_i\le0$ by (P1) and $G_i(r_i)=h\sum f_e(r_i)\ge0$ by (P2), so the root exists and lies in
-$[0,r_i]$.
+(a) Let $\bm\delta=\vS-\vS'$, $\Delta F_e=f_e(S_{\src(e)})-f_e(S'_{\src(e)})$ and $\sigma_i=\operatorname{sgn}\delta_i$.
+By (P3), $\Delta F_e$ has the sign of $\delta_{\src(e)}$ or vanishes, so $\sigma_{\src(e)}\Delta F_e=|\Delta F_e|$. Then
+\[
+\|\mathcal G(\vS)-\mathcal G(\vS')\|_1\ge\sum_i\sigma_i\bigl(\mathcal G(\vS)-\mathcal G(\vS')\bigr)_i
+=\|\bm\delta\|_1+h\sum_e\bigl(|\Delta F_e|-\sigma_{\dst(e)}\Delta F_e\bigr)\ge\|\bm\delta\|_1,
+\]
+where the term $\sigma_{\dst(e)}\Delta F_e$ is absent for an edge that leaves the network and is at most $|\Delta F_e|$
+otherwise. (b) By (a), $\mathcal G$ is injective, which gives uniqueness and the bound. $\mathcal G$ is continuous, so by
+invariance of domain $\mathcal G(\R^N)$ is open; it is also closed, because if $\mathcal G(\vS_k)\to\mathbf y$, then by (a)
+$(\vS_k)$ is a Cauchy sequence whose limit $\vS$ has $\mathcal G(\vS)=\mathbf y$. Hence $\mathcal G(\R^N)=\R^N$ and a
+solution exists. (c) Suppose $S^{n+1}_i<0$. Every edge leaving storage $i$ then carries zero flux, so the $i$-th row of
+\eqref{eq:step} reads $S^{n+1}_i=S^n_i+h\bigl[b_iP_n+\sum_{e:\dst(e)=i}F_e\bigr]\ge0$ by (P2), a contradiction.
 \end{proof}
 
 The guarantee holds whatever the weights are, so it holds at every iterate of the optimiser: the optimiser
 cannot reach a region of parameter space where the simulation fails or creates water. This is the main
 reason for the implicit scheme. Explicit Euler, by contrast, keeps storages non-negative only under a step
 restriction of the form $h\sum_ef_e(S)\le S$, which depends on the learned laws and therefore changes during
-training \citep{ClarkKavetski2010}.
+training \citep{ClarkKavetski2010}. Part (b) adds that a step never amplifies a perturbation of the storages or
+the rain, in total water.
 
-\paragraph{Solving the scalar equations.} Each root is found by Newton's method on $G_i$, safeguarded by
+\subsection{Solving the step}
+Row $i$ of \eqref{eq:step}, with the other storages held fixed, is the scalar equation
+\begin{equation}\label{eq:scalar}
+G_i(s)\equiv s+h\!\!\sum_{e:\,\src(e)=i}\!\!f_e(s)-r_i=0,\qquad
+r_i=S_i^n+h\Bigl[b_iP_n+\!\!\sum_{e:\,\dst(e)=i}\!\!f_e\bigl(S^{n+1}_{\src(e)}\bigr)\Bigr].
+\end{equation}
+If $r_i\ge0$, $G_i$ has exactly one root and it lies in $[0,r_i]$: $G_i$ is continuous with $G_i'\ge1$ by (P3),
+$G_i(0)=-r_i\le0$ by (P1) and $G_i(r_i)=h\sum f_e(r_i)\ge0$ by (P2). The root is increasing in $r_i$, and $r_i$ is
+increasing in the storages that feed storage $i$.
+
+\paragraph{Acyclic networks.} When every internal edge goes from a lower to a higher index, $\mathbf J^n$ is lower
+triangular and storage $i$ receives inflow only from storages with a lower index. Solving \eqref{eq:scalar} for
+$i=0,1,\dots,N-1$ in turn, with the inflows of already-solved storages, gives $\vS^{n+1}$ in one sweep.
+
+\paragraph{Two-way exchange.} With return flows some inflows come from storages that are solved later in the
+sweep. We then repeat the sweep, each time using the latest value of every storage (nonlinear Gauss--Seidel), and
+start from $\vS^{(0)}=\mathbf 0$, so the return flows are zero in the first sweep.
+
+\begin{proposition}[Monotone convergence of the sweeps]\label{prop:gs}
+Under the conditions of \cref{prop:wellposed}(c), the sweeps satisfy
+$\mathbf 0=\vS^{(0)}\le\vS^{(1)}\le\vS^{(2)}\le\dots\le\vS^{n+1}$ and converge to $\vS^{n+1}$.
+\end{proposition}
+\begin{proof}
+Write $\vS^\star=\vS^{n+1}$; it satisfies every \eqref{eq:scalar} with the inflows evaluated at $\vS^\star$. Assume
+$\vS^{(k-1)}\le\vS^{(k)}\le\vS^\star$ (true for $k=0$ with $\vS^{(-1)}=\mathbf 0$, by \cref{prop:wellposed}(c)).
+In sweep $k+1$, storage $i$ uses storages $j<i$ from sweep $k+1$ and $j>i$ from sweep $k$. By induction on $i$
+these are at least the values used in sweep $k$ and at most $\vS^\star$, so, since the laws are non-decreasing,
+$r^{(k)}_i\le r^{(k+1)}_i\le r^\star_i$, and since the root is increasing in $r_i$,
+$S^{(k)}_i\le S^{(k+1)}_i\le S^\star_i$. A bounded non-decreasing sequence converges; by continuity its limit
+satisfies every \eqref{eq:scalar}, that is \eqref{eq:step}, whose solution is unique.
+\end{proof}
+The iterates approach the solution from below, so a storage is never overestimated during the iteration, and the
+convergence is linear, with a rate set by the product of $hf_e'/(1+h\sum f')$ around each cycle, which is small
+unless the exchange is fast compared with the step. We stop when no storage changes by more than
+$10^{-13}\max(1,S_i)$ in a sweep.
+
+\paragraph{The scalar equations.} Each root is found by Newton's method on $G_i$, safeguarded by
 bisection on the bracket $[0,r_i]$, which is updated with the sign of $G_i$ at each iterate. Because $G_i$ is
 strictly increasing and the bracket always contains the root, the iteration converges from any starting
 point; with the previous storage as the initial guess it typically takes a few iterations. We stop when
@@ -403,7 +462,7 @@ function theorem gives, for $\mathbf Z^n=\dd\vS^n/\dd\vth$ with $\mathbf Z^0=\ma
 \begin{equation}\label{eq:fwd}
 \mathbf J^n\mathbf Z^{n+1}=\mathbf Z^n+h\bigl(\vA\mathbf F^n_\theta+P_n\mathbf b_\theta\bigr),
 \end{equation}
-a lower-triangular solve with $p$ right-hand sides per step. The cost is $O(TNp)$ for $p$ parameters, which
+a solve with the M-matrix $\mathbf J^n$ and $p$ right-hand sides per step (a triangular one for an acyclic network). The cost is $O(TNp)$ for $p$ parameters, which
 makes it a useful check but an expensive training gradient.
 
 \subsection{Discrete adjoint}
@@ -445,12 +504,34 @@ $\mathbf J^n\mathbf Z^{n+1}=\mathbf Z^n+\mathbf G^n$, the sum telescopes to
 $\sum_n(\vlam^n)^\top\mathbf G^n+(\vlam^0)^\top\mathbf Z^0-(\vlam^T)^\top\mathbf Z^T=\sum_n(\vlam^n)^\top\mathbf G^n$.
 \end{proof}
 
-\paragraph{Back substitution.} Because $\mathbf J^n$ is lower triangular, $(\mathbf J^n)^\top$ is upper triangular, and
+\paragraph{Solving the adjoint system.} For an acyclic network $\mathbf J^n$ is lower triangular, $(\mathbf J^n)^\top$ is upper triangular, and
 \eqref{eq:adj} is solved storage by storage in \emph{decreasing} index order:
 \begin{equation}\label{eq:backsub}
 \lambda^n_i=\frac{\eta^n_i+\lambda^{n+1}_i+h\sum_{e:\,\src(e)=i,\ \text{internal}}f_e'\,\lambda^n_{\dst(e)}}{1+h\sum_{e:\,\src(e)=i}f_e'},
 \end{equation}
 where every $\lambda^n_{\dst(e)}$ on the right has a higher index and is already known. The denominator is at least one.
+
+With two-way exchange, number the storages so that those joined by a cycle are consecutive (always possible: order
+the graph in which each cycle is merged into one node). $(\mathbf J^n)^\top$ is then block upper triangular, and the
+back substitution runs over blocks in decreasing order. A storage outside any cycle is still given by
+\eqref{eq:backsub}. A two-way pair $(i,j)$ is solved jointly, in closed form. Let
+$\varphi_{ij}=\sum_{e:\,\src(e)=i,\,\dst(e)=j}f_e'$ be the derivative of the flux from $i$ to $j$ (and $\varphi_{ji}$ the
+reverse), $a_i=1+h\sum_{e:\,\src(e)=i}f_e'$ the diagonal of \eqref{eq:backsub}, and $\rho_i$ the numerator of
+\eqref{eq:backsub} without the term of the edges into $j$, which involves only known multipliers (and likewise $a_j$,
+$\rho_j$). Rows $i$ and $j$ of \eqref{eq:adj} are
+\begin{equation}\label{eq:pair}
+\begin{pmatrix}a_i&-h\varphi_{ij}\\-h\varphi_{ji}&a_j\end{pmatrix}
+\begin{pmatrix}\lambda^n_i\\\lambda^n_j\end{pmatrix}=\begin{pmatrix}\rho_i\\\rho_j\end{pmatrix},
+\qquad
+\lambda^n_i=\frac{a_j\rho_i+h\varphi_{ij}\rho_j}{\Delta_{ij}},\quad
+\lambda^n_j=\frac{a_i\rho_j+h\varphi_{ji}\rho_i}{\Delta_{ij}},
+\end{equation}
+with $\Delta_{ij}=a_ia_j-h^2\varphi_{ij}\varphi_{ji}$. Since $a_i\ge1+h\varphi_{ij}$ and $a_j\ge1+h\varphi_{ji}$,
+$\Delta_{ij}\ge(1+h\varphi_{ij})(1+h\varphi_{ji})-h^2\varphi_{ij}\varphi_{ji}=1+h(\varphi_{ij}+\varphi_{ji})\ge1$, so the
+division is always safe; this is the M-matrix property of $\mathbf J^n$ for the pair. A longer cycle gives a larger
+block, solved by Gaussian elimination without pivoting, which is stable because the rows of $(\mathbf J^n)^\top$ are
+diagonally dominant. Either way the adjoint step is a direct solve with no iteration, and \cref{thm:adj,cor:equal} hold
+unchanged: their proofs use only the invertibility of $\mathbf J^n$.
 
 \paragraph{Interpretation.} $\lambda^n_i$ is the sensitivity of the loss to a unit of water added to storage
 $i$ during step $n$. The weight $\omega^n_e$ is then the marginal value of sending one more unit of water
@@ -459,7 +540,8 @@ loss from removing water from the source and adding it to the destination. For a
 outlet law, $\omega^n=\ell_n-h\lambda^n$: raising the outflow raises the present discharge but drains the
 store and lowers all later discharge (\cref{app:example} works this case out by hand).
 
-\paragraph{Cost.} One forward simulation, one backward sweep of $O(N+E)$ operations per step, and one
+\paragraph{Cost.} One forward simulation, one backward sweep of $O(N+E)$ operations per step for an acyclic network
+(at most $O(N^3)$ with two-way exchange, for the handful of storages of a conceptual model), and one
 weighted sum of $\partial F_e/\partial\vth_e$ over time: about one extra simulation, independent of $p$.
 Memory is $O(T(N+E+Ep_e))$ for the stored states and flux derivatives. The algorithm is the one that
 reverse-mode automatic differentiation would produce for this computation \citep{GriewankWalther2008}, but
@@ -509,9 +591,9 @@ the balance. Where several internal arrangements explain the outlet equally well
 observations of storages or fluxes (soil moisture, groundwater levels, ET products) enter the objective as
 extra terms, which changes only the direct sensitivities $\bm\eta^n$ and $\ell_n$.
 
-\paragraph{Limitations.} The construction assumes each flux depends on a single storage and that internal
-edges form an acyclic graph; feedbacks (for example capillary rise) would make $\mathbf J^n$ a general sparse
-matrix, lose the scalar decoupling, and need a separate well-posedness argument. Backward Euler is first order, and a learned law partly absorbs discretisation error at large
+\paragraph{Limitations.} The construction assumes each flux depends on a single storage. Two-way exchange is
+represented by a pair of opposite edges, each a law of its own source; an exchange driven by a difference of
+storages (a head gradient) is not of this form and would need laws of two arguments, monotone in opposite senses. Backward Euler is first order, and a learned law partly absorbs discretisation error at large
 steps, which substeps control. Property (d) of \cref{prop:flux} bounds extrapolation at most linearly, which is
 conservative but may underestimate extreme events beyond the training range.
 
@@ -557,6 +639,7 @@ The two agree term by term.
   \For{$i=0,\dots,N-1$}{
     $r_i\leftarrow S^n_i+h[b_iP_n+\sum_{e:\dst(e)=i}F^n_e]$; solve $G_i(s)=0$ on $[0,r_i]$ by safeguarded Newton; $S^{n+1}_i\leftarrow s$\;
   }
+  \tcp{one sweep for an acyclic network; with return flows, repeat the sweep (from $\vS=\mathbf 0$) until no storage changes}
 }
 evaluate (vectorised over $n$) $F^n_e$, $f'_e$ and $\partial F^n_e/\partial\vth_e$ by \eqref{eq:gth}; $\hat Q_n\leftarrow\mathbf c^\top\vF^n$\;
 compute $\mathcal L$ \eqref{eq:loss} and $\ell_n$ \eqref{eq:ell}; $\eta^n_i\leftarrow\ell_n\sum_{e:\src(e)=i}c_ef'_e$\;
@@ -564,6 +647,7 @@ compute $\mathcal L$ \eqref{eq:loss} and $\ell_n$ \eqref{eq:ell}; $\eta^n_i\left
 $\vlam^T\leftarrow\mathbf 0$\;
 \For{$n=T-1,\dots,0$}{
   \For{$i=N-1,\dots,0$}{$\lambda^n_i\leftarrow$ \eqref{eq:backsub}\;}
+  \tcp{blocks in decreasing order: \eqref{eq:backsub} for a single storage, \eqref{eq:pair} for a two-way pair}
 }
 $\omega^n_e\leftarrow\ell_nc_e+h(\lambda^n_{\dst(e)}-\lambda^n_{\src(e)})$;\quad
 $\dd\mathcal L/\dd\vth_e\leftarrow\sum_n\omega^n_e\,\partial F^n_e/\partial\vth_e+2\gamma\vth_e$\;

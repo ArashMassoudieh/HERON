@@ -1,8 +1,8 @@
 """Figures and LaTeX text of the synthetic example (Section 7 of the preprint).
 
 usage (from this folder): python3 make_example.py ../results ..
-Reads results/synthetic_example.json, results/gradcheck.json and the implicit rows of
-results/scheme_demo.json (repository root); writes figures/*.pdf and example_text.tex.
+Reads results/synthetic_example.json, results/gradcheck.json and results/scheme_example.json;
+writes figures/*.pdf and example_text.tex.
 """
 import json, os, sys
 import numpy as np
@@ -14,16 +14,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PROP = os.path.join(HERE, "..", "..")
 sys.path.insert(0, os.path.join(PROP, "code"))
 from resnet.model import Structure, Edge, Config, OUT, INT, ET, edge_flux  # noqa: E402
-from resnet.synthetic import make_dataset, TRUE_LAWS  # noqa: E402
+from resnet.synthetic import make_dataset, true_laws  # noqa: E402
 from resnet.growth import evaluate  # noqa: E402
 
 R, OUTDIR = sys.argv[1], sys.argv[2]
 FIG = os.path.join(OUTDIR, "figures"); os.makedirs(FIG, exist_ok=True)
 ex = json.load(open(os.path.join(R, "synthetic_example.json")))
 gc = json.load(open(os.path.join(R, "gradcheck.json")))
-sd = json.load(open(os.path.join(PROP, "results", "scheme_demo.json")))
-data = make_dataset()
-ST = Structure(2, (Edge(0, ET), Edge(0, OUT), Edge(0, INT, 1), Edge(1, OUT)))
+sd = json.load(open(os.path.join(R, "scheme_example.json")))
+RISE = 0.5
+TRUE_LAWS = true_laws(RISE)
+data = make_dataset(rise=RISE)
+ST = Structure(2, (Edge(0, ET), Edge(0, OUT), Edge(0, INT, 1), Edge(1, OUT), Edge(1, INT, 0)))
 SUB = ex["args"]["substeps"]
 W = sorted(ex["fits"], key=float)
 COL = {"0.0": "#257de0", "0.5": "#f47230", "1.0": "#00b894"}
@@ -55,9 +57,9 @@ ax[1].grid(axis="y", color="#e6e6e6", lw=0.6)
 fig.tight_layout(); fig.savefig(os.path.join(FIG, "hydrograph.pdf")); plt.close(fig)
 
 # ---- Figure: learned vs true laws (learned shifted by the storage offset), over the visited range
-fig, axs = plt.subplots(1, 4, figsize=(7.2, 2.25))
+fig, axs = plt.subplots(1, 5, figsize=(7.2, 2.1))
 names = {"ET(R0)": r"ET per unit PET, $S_0$", "R0->outlet": r"quickflow, $S_0$",
-         "R0->R1": r"percolation, $S_0$", "R1->outlet": r"baseflow, $S_1$"}
+         "R0->R1": r"percolation, $S_0$", "R1->outlet": r"baseflow, $S_1$", "R1->R0": r"capillary rise, $S_1$"}
 for j, e in enumerate(ST.edges):
     lab = e.label(); axj = axs[j]
     lo, hi = np.percentile(data["S"][1:, e.src], [0.5, 99.5])
@@ -72,7 +74,7 @@ for j, e in enumerate(ST.edges):
         fl = edge_flux(th, e.kind, np.maximum(sl, 0), np.ones_like(s), sims[w][3])[0]
         axj.plot(s[ok], fl[ok], color=COL[w], lw=1.1, label=LAB[w])
     axj.plot(s, ft, color="#191919", lw=1.4, ls="--", label="true")
-    axj.set_title(names[lab], fontsize=8); axj.set_xlabel("true storage (mm)")
+    axj.set_title(names[lab], fontsize=7.5); axj.set_xlabel("true storage (mm)", fontsize=7.5)
     if e.kind != ET:
         axj.set_ylim(0, ft[s <= hi].max() * 1.3)
 axs[0].set_ylabel("flux (mm d$^{-1}$)")
@@ -90,27 +92,29 @@ L = lines.append
 L(r"""\subsection{Set-up}
 The true catchment has the structure of \cref{fig:net}: a soil store $S_0$ with
 $\mathrm{ET}=\mathrm{PET}\,(1-e^{-S_0/30})$, quickflow $50\,(S_0/200)^3$ and percolation $0.02\,S_0$, and a
-groundwater store $S_1$ with baseflow $0.5\,(S_1/100)^{1.5}$ (mm and mm\,d$^{-1}$). Fourteen years of daily
+groundwater store $S_1$ with baseflow $0.5\,(S_1/100)^{1.5}$ and capillary rise back to the soil
+$0.5\tanh(S_1/150)$ (mm and mm\,d$^{-1}$). The exchange between the two stores therefore runs both ways: its net value,
+percolation minus capillary rise, is downward when the soil is wet and upward when it is dry. Fourteen years of daily
 rainfall (stochastic occurrence and gamma-distributed depths, about 1140\,mm\,yr$^{-1}$) and seasonal PET (about
-950\,mm\,yr$^{-1}$) drive the truth, which is integrated with 48 implicit substeps per day so that it is
-effectively the continuous solution. Daily mean discharge is corrupted with 10\% multiplicative log-normal noise.
+950\,mm\,yr$^{-1}$) drive the truth, which is integrated with 48 implicit substeps per day (each solved to round-off by the sweeps of
+\cref{prop:gs}) so that it is effectively the continuous solution. Daily mean discharge is corrupted with 10\% multiplicative log-normal noise.
 Year~1 is spin-up (repeated twice more before the record), years 2--8 are used for training, 9--11 for
 validation and 12--14 for testing. Only outlet discharge is used for fitting; the internal fluxes and storages
 are kept for evaluation.
 
-The model has the true structure (the structure is given, not searched for) and four learned laws with $H=4$ units
-each (48 weights), $s_{\mathrm{ref}}=100$\,mm, $q_{\mathrm{ref}}=1$\,mm\,d$^{-1}$, """ + f"$m={SUB}$" + r""" substeps per day,
+The model has the true structure (the structure is given, not searched for) and five learned laws with $H=4$ units
+each (60 weights), $s_{\mathrm{ref}}=100$\,mm, $q_{\mathrm{ref}}=1$\,mm\,d$^{-1}$, """ + f"$m={SUB}$" + r""" substeps per day,
 $w_V=0.1$ and $\gamma=10^{-6}$. Weights are fitted by L-BFGS-B \citep{Byrd1995} with the adjoint gradient,
 from """ + str(ex["args"]["starts"]) + r""" random starts per objective; the start with the lowest \emph{training} loss is kept, so validation
 data play no part in the fit. We fit with $\rho=0$ (discharge only), $\rho=0.5$ and $\rho=1$ (log-discharge only).
 """)
 
 L(r"""\subsection{Gradient verification}
-\Cref{tab:grad} checks \cref{thm:adj} on a larger network than the example: four storages and eight edges
-(three stores in series with a deep loss, plus a parallel fast store taking a learned share of rain; 97 parameters)
-on three years of daily forcing at random weights. The adjoint is compared with the forward-sensitivity gradient on
-all parameters and with central finite differences, step $10^{-6}\max(1,|\theta_k|)$, on 16 parameters that always
-include the rain logit.
+\Cref{tab:grad} checks \cref{thm:adj} on a larger network than the example: four storages and ten edges
+(three stores in series with two-way exchange between neighbours and a deep loss from the last, plus a parallel fast
+store taking a learned share of rain; 121 parameters) on three years of daily forcing at random weights. The adjoint is
+compared with the forward-sensitivity gradient on all parameters and with central finite differences, step
+$10^{-6}\max(1,|\theta_k|)$, on 18 parameters that always include the rain logit and a weight of each return flow.
 \begin{table}[h]\centering\small
 \begin{tabular}{ccccc}\toprule
 substeps $m$ & $\rho$ & adjoint vs FD, max rel. & adjoint vs FD, median rel. & adjoint vs forward\\\midrule
@@ -119,7 +123,7 @@ for r in gc:
     L(f"{r['substeps']} & {r['rho']:g} & {sci(r['max_rel_fd'])} & {sci(r['median_rel_fd'])} & {sci(r['adj_vs_fwd'])}\\\\\n")
 L(r"""\bottomrule\end{tabular}
 \caption{Adjoint gradient against central finite differences (FD) and against forward sensitivities. The last
-column is $\max_k|g^{\mathrm{adj}}_k-g^{\mathrm{fwd}}_k|/\max_k|g^{\mathrm{adj}}_k|$ over all 97 parameters.}
+column is $\max_k|g^{\mathrm{adj}}_k-g^{\mathrm{fwd}}_k|/\max_k|g^{\mathrm{adj}}_k|$ over all 121 parameters.}
 \label{tab:grad}\end{table}
 The adjoint and forward-sensitivity gradients agree to round-off, as \cref{cor:equal} requires; the agreement with
 finite differences is at the level of the truncation and round-off error of the difference quotient.
@@ -134,10 +138,10 @@ is the first-order error of backward Euler, and it is removed by substeps.
 \begin{tabular}{llcc}\toprule
 case & step $h$ & NSE vs reference & volume error (\%)\\\midrule
 """)
-for case, short in [("synthetic basin (quickflow 50 (S/200)^3)", "synthetic catchment"),
-                    ("flashy variant (quickflow 500 (S/200)^3)", r"flashy ($10\times$ quickflow)")]:
+for case, short in [("synthetic catchment", "synthetic catchment"),
+                    ("flashy", r"flashy ($10\times$ quickflow)")]:
     for lab in ["1 day", "6 h", "1 h"]:
-        r = sd[case][f"implicit, dt={lab}"]
+        r = sd[case][lab]
         L(f"{short} & {lab} & {f3(r['nse_vs_reference'])} & {r['volume_error_pct']:.2f}\\\\\n")
     if "flashy" not in case:
         L(r"\midrule" + "\n")
@@ -163,8 +167,8 @@ L(r"""\bottomrule\end{tabular}
 \label{tab:fit}\end{table}
 All three weights come within a few thousandths of the ceiling in both measures, so in this synthetic case, whose
 noise is multiplicative and homogeneous, the choice of $\rho$ hardly matters for skill; its effect on real records,
-where errors are not of one kind, is left to the application paper. The weight does shift the recovered laws
-slightly (below).
+where errors are not of one kind, is left to the application paper. The weight does change how well the internal
+fluxes are recovered (below).
 
 \begin{figure}[t]\centering\includegraphics[width=\linewidth]{figures/hydrograph.pdf}
 \caption{First test year: rainfall, noisy observations, true discharge and the three fits (log scale).}
@@ -177,8 +181,9 @@ record after spin-up, and the simulated storages with the true storages.
 """)
 L(" & " + " & ".join(LAB[w] for w in W) + r"\\\midrule" + "\n")
 L(r"\multicolumn{4}{l}{\emph{NSE of the daily flux series against the true internal flux (learned / true mean, mm\,yr$^{-1}$)}}\\" + "\n")
-pretty = {"ET(R0)": "evapotranspiration", "R0->outlet": "quickflow", "R0->R1": "percolation", "R1->outlet": "baseflow"}
-for k in ["ET(R0)", "R0->outlet", "R0->R1", "R1->outlet"]:
+pretty = {"ET(R0)": "evapotranspiration", "R0->outlet": "quickflow", "R0->R1": "percolation", "R1->outlet": "baseflow",
+          "R1->R0": "capillary rise", "net exchange": "net exchange (percolation $-$ rise)"}
+for k in ["ET(R0)", "R0->outlet", "R0->R1", "R1->outlet", "R1->R0", "net exchange"]:
     L(pretty[k] + "".join(
         f" & {f3(ex['fits'][w]['flux_series'][k]['nse'])} ({ex['fits'][w]['flux_series'][k]['mean_learned']:.0f} / {ex['fits'][w]['flux_series'][k]['mean_true']:.0f})"
         for w in W) + "\\\\\n")
@@ -200,18 +205,28 @@ storage the true system visits (0.5--99.5 percentiles); outside it the data say 
 rr = {w: ex["fits"][w]["laws"] for w in W}
 L(r"""\Cref{fig:laws} overlays the learned and the true laws. Within the visited range, the root-mean-square difference
 between learned and true law, relative to the range of the true flux, is """ +
-  "; ".join(f"{LAB[w]}: " + ", ".join(f"{100*rr[w][k]['rel_rmse_shifted']:.0f}\\%" for k in ["ET(R0)", "R0->outlet", "R0->R1", "R1->outlet"]) for w in W)
-  + r""" (ET, quickflow, percolation, baseflow).
+  "; ".join(f"{LAB[w]}: " + ", ".join(f"{100*rr[w][k]['rel_rmse_shifted']:.0f}\\%" for k in ["ET(R0)", "R0->outlet", "R0->R1", "R1->outlet", "R1->R0"]) for w in W)
+  + r""" (ET, quickflow, percolation, baseflow, capillary rise).
 
-Two points stand out. First, the internal fluxes are recovered although only their sum at the outlet was fitted: ET, quickflow and
-percolation closely, baseflow less so. The ET/runoff partition is pinned by the water balance and the fast/slow
-split by the recession dynamics; the slow store, whose response is smooth and partly confounded with the tail of
-quickflow, is the hardest to separate.
-Second, the groundwater \emph{level} is not identified: the simulated $S_1$ tracks the true one in time (correlation about 0.96)
-but with half its mean. Only changes of storage enter the balance, so a store that never empties is
-determined only up to a constant ``dead'' storage below the range it visits, and the learned law is correspondingly
-shifted along the storage axis. This is a property of the problem, not of the method, and it is why the comparison
-of laws is made after the shift. The flux series, which do not depend on the offset, are the identifiable quantity.
+Three points stand out. First, ET, quickflow and the \emph{net} exchange between the stores are recovered although
+only their sum at the outlet was fitted, and so is the direction of the exchange: the true net flow is upward
+(capillary rise exceeding percolation) on """ + f"{100*ex['fits'][W[0]]['flux_series']['net exchange']['frac_up_true']:.0f}" + r"""\% of days, and the
+fits give """ + ", ".join(f"{100*ex['fits'][w]['flux_series']['net exchange']['frac_up_learned']:.0f}\\%" for w in W) + r""" for """ + ", ".join(LAB[w] for w in W) + r""".
+Baseflow, the slow response partly confounded with the tail of quickflow, is recovered less well.
+Second, the two opposite exchange fluxes are not separately identified. The fits send less water both down and up
+than the truth (capillary rise """ + ", ".join(f"{ex['fits'][w]['flux_series']['R1->R0']['mean_learned']:.0f}" for w in W) + f" against {ex['fits'][W[0]]['flux_series']['R1->R0']['mean_true']:.0f}" + r"""\,mm\,yr$^{-1}$)
+with nearly the right difference. Both enter the water balance only through their difference, so outlet discharge
+constrains the net exchange but hardly its split into gross fluxes (the true capillary rise also varies little in
+time, so its NSE is strongly negative). Separating the two needs an observation of one of the
+stores (soil moisture or groundwater level), which enters the objective as an extra term. The log-discharge term,
+which gives more weight to the low flows of the dry periods in which the exchange reverses, brings both gross fluxes
+closer to the truth.
+Third, the groundwater \emph{level} is not identified: the simulated $S_1$ tracks the true one in time (correlation
+about """ + f"{np.mean([ex['fits'][w]['storages']['S1']['r'] for w in W]):.2f}" + r""") but with a lower mean. Only changes of storage enter the balance, so a store that
+never empties is determined only up to a constant ``dead'' storage below the range it visits, and the learned laws of
+that store are correspondingly shifted along the storage axis. This is a property of the problem, not of the method,
+and it is why the comparison of laws is made after the shift. The flux series, which do not depend on the offset,
+are the identifiable quantity, and among them the net exchange rather than its two gross parts.
 """)
 open(os.path.join(OUTDIR, "example_text.tex"), "w").write("".join(lines))
 print("wrote", os.path.join(OUTDIR, "example_text.tex"))

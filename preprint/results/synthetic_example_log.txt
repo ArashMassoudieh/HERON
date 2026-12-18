@@ -1,4 +1,4 @@
-fits done in 575 s
-w=0.0: val NSE 0.9677 logNSE 0.9742 | test NSE 0.9739 logNSE 0.9715 | ET(R0) 0.995, R0->outlet 0.988, R0->R1 0.986, R1->outlet 0.854
-w=0.5: val NSE 0.9682 logNSE 0.9749 | test NSE 0.9744 logNSE 0.9725 | ET(R0) 0.996, R0->outlet 0.988, R0->R1 0.988, R1->outlet 0.858
-w=1.0: val NSE 0.9685 logNSE 0.9750 | test NSE 0.9743 logNSE 0.9728 | ET(R0) 0.997, R0->outlet 0.989, R0->R1 0.987, R1->outlet 0.866
+fits done in 1068 s
+w=0.0: val NSE 0.9713 logNSE 0.9814 | test NSE 0.9773 logNSE 0.9789 | ET(R0) 0.994, R0->outlet 0.986, R0->R1 0.556, R1->outlet 0.549, R1->R0 -31.106, net exchange 0.935
+w=0.5: val NSE 0.9720 logNSE 0.9822 | test NSE 0.9778 logNSE 0.9805 | ET(R0) 0.996, R0->outlet 0.990, R0->R1 0.904, R1->outlet 0.733, R1->R0 -4.782, net exchange 0.984
+w=1.0: val NSE 0.9722 logNSE 0.9822 | test NSE 0.9774 logNSE 0.9807 | ET(R0) 0.998, R0->outlet 0.991, R0->R1 0.951, R1->outlet 0.792, R1->R0 -2.159, net exchange 0.992

@@ -10,6 +10,10 @@ Balance: S^{n+1} = S^n + dt * ( b P^{n+1} + A F^{n+1} )
 
 Two time-stepping schemes:
     implicit (backward Euler): F^{n+1} = F(S^{n+1}), solved per reservoir with safeguarded Newton.
+        Internal edges normally run from lower to higher index (one sweep). Edges that run
+        back to a lower index (two-way exchange) are handled by repeating the sweep
+        (nonlinear Gauss-Seidel, started from zero storage), which increases monotonically
+        to the unique root.
     explicit (forward Euler):  F^{n+1} = F(S^n).
 
 Simulated outlet flow for interval n -> n+1:  Q^{n+1} = c^T F^{n+1}.
@@ -94,10 +98,15 @@ class Structure:
 
     def __post_init__(self):
         for e in self.edges:
-            if e.kind == INT and not (e.src < e.dst < self.n_res):
-                raise ValueError("internal edges must go from lower to higher index (DAG order)")
+            if e.kind == INT and not (0 <= e.dst < self.n_res and e.dst != e.src):
+                raise ValueError("internal edges must join two different reservoirs")
         if self.rain_to[0] != 0:
             raise ValueError("reservoir 0 must receive rain")
+
+    @property
+    def cyclic(self):
+        """True if some internal edge runs back to a lower index (two-way exchange)."""
+        return any(e.kind == INT and e.dst < e.src for e in self.edges)
 
     def describe(self):
         r = "" if len(self.rain_to) == 1 else "; rain split to " + "/".join(f"R{i}" for i in self.rain_to)
@@ -118,6 +127,8 @@ class Config:
     vol_weight: float = 0.1   # weight of squared relative volume error in loss
     l2: float = 1e-6          # ridge penalty on raw parameters
     newton_tol: float = 1e-12
+    sweep_tol: float = 1e-13  # Gauss-Seidel sweeps (two-way exchange only)
+    max_sweeps: int = 1000
     use_c: bool = True        # use the compiled loops in core.c when available
     objective: str = "nse"    # "nse": squared errors of Q; "lognse": squared errors of log(Q + eps)
     log_eps: float = 0.01     # eps = log_eps * mean observed Q over the fitted period
@@ -287,7 +298,8 @@ class ReservoirNet:
         bvec = np.ascontiguousarray(self.rain_b(theta)[0])
         _LIB.simulate(T, N, self.E, H, _dp(bvec), _dp(P), _dp(PET), ctypes.c_double(dt), ctypes.c_double(cfg.s_ref),
                       ctypes.c_double(cfg.q_ref), _ip(src), _ip(dst), _ip(iset), _dp(al), _dp(be), _dp(bb),
-                      _dp(p0), _ip(issp.astype(np.int32)), sch, ctypes.c_double(cfg.newton_tol), _dp(S))
+                      _dp(p0), _ip(issp.astype(np.int32)), sch, ctypes.c_double(cfg.newton_tol),
+                      int(self.st.cyclic), cfg.max_sweeps, ctypes.c_double(cfg.sweep_tol), _dp(S))
         return S, (S[1:] if sch == 1 else S[:-1])
 
     def _simulate_py(self, theta, P, PET, dt, S0=None):
@@ -299,19 +311,26 @@ class ReservoirNet:
         if S0 is not None:
             S[0] = S0
         if cfg.scheme == "implicit":
-            Fcur = [0.0] * self.E
+            cyc = self.st.cyclic
             for n in range(T):
                 p, pet = P[n], PET[n]
-                for i in range(N):
-                    inflow = bvec[i] * p
-                    for j in self.in_edges[i]:
-                        inflow += Fcur[j]
-                    r = S[n, i] + dt * inflow
-                    outs = self.out_edges[i]
-                    s = self._newton(fl, outs, r, S[n, i], pet, dt)
-                    S[n + 1, i] = s
-                    for j in outs:
-                        Fcur[j] = fl[j](s, pet)[0]
+                Fcur = [0.0] * self.E   # sweep 0 starts from zero storage: back-edge fluxes are 0
+                prev = np.zeros(N)
+                for sweep in range(cfg.max_sweeps if cyc else 1):
+                    for i in range(N):
+                        inflow = bvec[i] * p
+                        for j in self.in_edges[i]:
+                            inflow += Fcur[j]
+                        r = S[n, i] + dt * inflow
+                        outs = self.out_edges[i]
+                        s = self._newton(fl, outs, r, S[n, i], pet, dt)
+                        S[n + 1, i] = s
+                        for j in outs:
+                            Fcur[j] = fl[j](s, pet)[0]
+                    if cyc:
+                        if np.all(np.abs(S[n + 1] - prev) <= cfg.sweep_tol * np.maximum(1.0, S[n + 1])):
+                            break
+                        prev = S[n + 1].copy()
             sigma = S[1:]
         else:
             for n in range(T):
@@ -428,7 +447,17 @@ class ReservoirNet:
             dC = np.ascontiguousarray(dFdS); lSC = np.ascontiguousarray(lS)
             s32, d32, _ = self._arrays()
             _LIB.adjoint(T, N, E, _ip(s32), _ip(d32), ctypes.c_double(dt), 1 if cfg.scheme == "implicit" else 0,
-                         _dp(dC), _dp(lSC), _dp(lam))
+                         int(self.st.cyclic), _dp(dC), _dp(lSC), _dp(lam))
+        elif cfg.scheme == "implicit" and self.st.cyclic:
+            # J^T lam_n = lS_n + lam_{n+1},  J = I - dt A D(S^{n+1}), a general (M-matrix) solve
+            for n in range(T - 1, -1, -1):
+                J = np.eye(N)
+                for j in range(E):
+                    J[src[j], src[j]] += dt * dFdS[n, j]
+                    if dst[j] >= 0:
+                        J[dst[j], src[j]] -= dt * dFdS[n, j]
+                lam[n] = np.linalg.solve(J.T, lS[n] + nxt)
+                nxt = lam[n]
         elif cfg.scheme == "implicit":
             # J^T lam_n = lS_n + lam_{n+1},  J = I - dt A D(S^{n+1})  (upper-triangular J^T)
             for n in range(T - 1, -1, -1):

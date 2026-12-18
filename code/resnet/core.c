@@ -22,17 +22,23 @@ static void flux(int e, double s, double pet, int H, const double *al, const dou
     else { *f = qref * g; *df = qref * gx / sref; }
 }
 
-/* scheme: 1 implicit, 0 explicit. S has (T+1)*N entries, S[0..N-1] preset. */
+/* scheme: 1 implicit, 0 explicit. S has (T+1)*N entries, S[0..N-1] preset.
+ * cyclic: some internal edge runs back to a lower index; the sweep is then repeated
+ * (nonlinear Gauss-Seidel from zero storage) until no storage changes by more than
+ * swtol * max(1, S). */
 int simulate(int T, int N, int E, int H, const double *bvec, const double *P, const double *PET, double dt,
              double sref, double qref, const int *src, const int *dst, const int *iset,
              const double *al, const double *be, const double *bb, const double *p0,
-             const int *issp, int scheme, double tol, double *S) {
-    double Fcur[64];
-    if (E > 64) return -1;
+             const int *issp, int scheme, double tol, int cyclic, int maxsw, double swtol, double *S) {
+    double Fcur[64], prev[64];
+    if (E > 64 || N > 64) return -1;
     for (int n = 0; n < T; n++) {
         const double *Sn = S + n * N; double *Sn1 = S + (n + 1) * N;
         double p = P[n], pet = PET[n];
         if (scheme == 1) {
+          for (int e = 0; e < E; e++) Fcur[e] = 0;
+          for (int i = 0; i < N; i++) prev[i] = 0;
+          for (int sw = 0; sw < (cyclic ? maxsw : 1); sw++) {
             for (int i = 0; i < N; i++) {
                 double inflow = bvec[i] * p;
                 for (int e = 0; e < E; e++) if (dst[e] == i) inflow += Fcur[e];
@@ -58,6 +64,15 @@ int simulate(int T, int N, int E, int H, const double *bvec, const double *P, co
                 for (int e = 0; e < E; e++) if (src[e] == i) {
                     double f, df; flux(e, s, pet, H, al, be, bb, p0, issp, iset, sref, qref, &f, &df); Fcur[e] = f; }
             }
+            if (cyclic) {
+                int done = 1;
+                for (int i = 0; i < N; i++) {
+                    if (fabs(Sn1[i] - prev[i]) > swtol * (Sn1[i] > 1 ? Sn1[i] : 1)) done = 0;
+                    prev[i] = Sn1[i];
+                }
+                if (done) break;
+            }
+          }
         } else {
             for (int i = 0; i < N; i++) Sn1[i] = Sn[i];
             for (int i = 0; i < N; i++) Sn1[i] += dt * p * bvec[i];
@@ -71,12 +86,33 @@ int simulate(int T, int N, int E, int H, const double *bvec, const double *P, co
 }
 
 /* adjoint sweep. d = dF/dS (T*E), lS (T*N). lam (T*N) output. */
-void adjoint(int T, int N, int E, const int *src, const int *dst, double dt, int scheme,
+void adjoint(int T, int N, int E, const int *src, const int *dst, double dt, int scheme, int cyclic,
              const double *d, const double *lS, double *lam) {
-    double nxt[64] = {0}, cur[64];
+    double nxt[64] = {0}, cur[64], M[64 * 64];
     for (int n = T - 1; n >= 0; n--) {
         const double *dn = d + n * E;
-        if (scheme == 1) {
+        if (scheme == 1 && cyclic) {
+            /* M = J^T, J = I - dt A D: row-diagonally dominant, so no pivoting is needed */
+            for (int i = 0; i < N * N; i++) M[i] = 0;
+            for (int i = 0; i < N; i++) { M[i * N + i] = 1; cur[i] = lS[n * N + i] + nxt[i]; }
+            for (int e = 0; e < E; e++) {
+                M[src[e] * N + src[e]] += dt * dn[e];
+                if (dst[e] >= 0) M[src[e] * N + dst[e]] -= dt * dn[e];
+            }
+            for (int k = 0; k < N; k++)
+                for (int i = k + 1; i < N; i++) {
+                    double f = M[i * N + k] / M[k * N + k];
+                    if (f == 0) continue;
+                    for (int j = k; j < N; j++) M[i * N + j] -= f * M[k * N + j];
+                    cur[i] -= f * cur[k];
+                }
+            for (int i = N - 1; i >= 0; i--) {
+                double acc = cur[i];
+                for (int j = i + 1; j < N; j++) acc -= M[i * N + j] * cur[j];
+                cur[i] = acc / M[i * N + i];
+            }
+            for (int i = 0; i < N; i++) { lam[n * N + i] = cur[i]; nxt[i] = cur[i]; }
+        } else if (scheme == 1) {
             for (int i = N - 1; i >= 0; i--) {
                 double diag = 1, acc = lS[n * N + i] + nxt[i];
                 for (int e = 0; e < E; e++) if (src[e] == i) {
