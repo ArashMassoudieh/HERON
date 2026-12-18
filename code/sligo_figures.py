@@ -1,20 +1,21 @@
 """Figures and LaTeX section for the Sligo Creek application.
 usage: python3 sligo_figures.py RESULTS_DIR DATA.npz LATEX_DIR [ALT_RESULTS_DIR]
 RESULTS_DIR is the main run (fitted on log Q); ALT_RESULTS_DIR, if given, is the run fitted on Q, shown for comparison."""
-import json, os, pickle, sys
+import json, os, sys
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from resnet.model import ReservoirNet, Config, edge_flux, nse, lognse
+from resnet.store import load_results
 from resnet.growth import evaluate
 from sligo_dataset import load_sligo
 
 R, D, LX = sys.argv[1:4]
 ALT = sys.argv[4] if len(sys.argv) > 4 else None
 FIG = os.path.join(LX, "figures"); os.makedirs(FIG, exist_ok=True)
-res = pickle.load(open(os.path.join(R, "results.pkl"), "rb"))
+res = load_results(R)
 js = json.load(open(os.path.join(R, "results.json")))
 a = js["args"]
 data = load_sligo(D)
@@ -25,7 +26,7 @@ fm, Qf, Sf, Ff = evaluate(final["structure"], cfg, data, final["theta"])
 m1m, Q1, _, _ = evaluate(m1["structure"], cfg, data, m1["theta"])
 alt = None
 if ALT:
-    ra = pickle.load(open(os.path.join(ALT, "results.pkl"), "rb")); ja = json.load(open(os.path.join(ALT, "results.json")))
+    ra = load_results(ALT); ja = json.load(open(os.path.join(ALT, "results.json")))
     aa = ja["args"]
     ca = Config(scheme="implicit", substeps=aa["substeps"], s_ref=aa["s_ref"], q_ref=aa["q_ref"], objective=aa.get("objective", "nse"))
     am, Qa, _, _ = evaluate(ra["final"]["structure"], ca, data, ra["final"]["theta"])
@@ -157,7 +158,11 @@ L[-1] = ""
 L.append(r"""\bottomrule\end{tabular}\caption{Growth path on Sligo Creek, fitted and selected on log-NSE (hourly).}\label{tab:sligo-growth}\end{table}
 The selected structure is \emph{%s} (%d parameters). Rain shares: %s. Mean annual fluxes over 2015--2018
 (mm\,yr$^{-1}$): %s. Fitting the same structure from cold starts gives test NSE %s with the implicit scheme
-and %s with the explicit scheme (both $\Delta t=1$\,h); the explicit fit goes negative in %d storage-steps.
+and %s with the explicit scheme (both $\Delta t=1$\,h). The explicit fit of this structure keeps every storage
+non-negative (%d negative storage-steps), so its lower skill here comes from the one-step lag of the explicit
+update, not from negative storage. Whether the explicit scheme also drives storages negative depends on the
+fit: the explicit refit of the $Q$-objective structure has 27\,236 negative storage-steps, and that of the
+$w=0.7$ structure 16\,532 (Section~\ref{sec:sligo-hybrid}). The implicit scheme has none in any fit.
 """ % (final["structure"].describe().replace("->", r"$\to$"), mp,
        ", ".join(f"$S_{i}$ {100*b:.0f}\\%" for i, b in enumerate(rain_share) if b > 0),
        ", ".join(f"{k.replace('->', '$\\to$')} {v:.0f}" for k, v in ann.items()),
@@ -170,7 +175,7 @@ hourly, on a log scale. Teal: the model fitted on $\log Q$ (selected); red: the 
 """)
 L.append(r"""\subsection{Calibration, validation and test}
 Table~\ref{tab:sligo-periods} and Figure~\ref{fig:sligo-periods} compare modelled and measured discharge in the
-three periods. The validation year was used only to choose the structure; the test year was used once, at the end.
+three periods. The validation year was used to choose the structure. The test year was not used for fitting or for selecting the structure, but it has been looked at more than once while the method was developed (for example when the objective was changed to $\log Q$), so it is not a strictly untouched hold-out.
 \begin{table}[h]\centering\small
 \begin{tabular}{lccccc}\toprule
 period & log-NSE & NSE & KGE & RMSE (mm\,h$^{-1}$) & PBIAS (\%)\\\midrule

@@ -6,7 +6,6 @@ A mass-conserving reservoir-network rainfall–runoff model whose storage→flux
 
 | Path | What it is |
 |---|---|
-| `note_to_Behzad.md` | Why the current HydroPINN models are not PINNs (with file:line evidence), and the proposal |
 | `latex/methodology.tex`, `latex/methodology.pdf` | Formulation, implicit/explicit schemes, forward-sensitivity and adjoint gradients, growth procedure, synthetic results |
 | `code/resnet/model.py` | The model: network structure, monotone flux networks, implicit (backward Euler + safeguarded Newton) and explicit steps, substeps, adjoint and forward-sensitivity gradients |
 | `code/resnet/synthetic.py` | Known two-storage "true" watershed and data generator |
@@ -19,7 +18,9 @@ A mass-conserving reservoir-network rainfall–runoff model whose storage→flux
 | `code/sligo_data.py`, `code/sligo_dataset.py` | Hourly basin-mean AORC rain, gridMET ETo and USGS 01650800 discharge; HydroPINN 2015–16 / 2017 / 2018 split |
 | `code/sligo_figures.py` | Sligo Creek figures and `latex/sligo_section.tex` |
 | `data/sligo_hourly.npz` | Hourly Sligo Creek arrays used in the application |
-| `results/` | JSON results, logs and pickled fitted models |
+| `code/resnet/store.py` | Saves and loads fitted models as plain JSON (`models.json`: structure edge lists and parameter vectors) |
+| `code/hybrid_compare.py`, `code/structure_weight.py` | Blended $Q$ / $\log Q$ objective: comparison of growth runs at several weights, and each selected structure refitted at each weight |
+| `results/` | JSON results (`results.json`), fitted models (`models.json`) and logs |
 
 ## Requirements
 
@@ -37,8 +38,22 @@ OMP_NUM_THREADS=1 python3 run_synthetic.py ../results/synthetic          # 1-day
 python3 make_figures.py ../results ../latex synthetic_sub4
 python3 sligo_data.py "<Sligo Creek OHQ model folder>" ../data/sligo_hourly.npz
 OMP_NUM_THREADS=1 python3 run_synthetic.py ../results/sligo --data ../data/sligo_hourly.npz --s-ref 50 --q-ref 0.5 --starts 6
-python3 sligo_figures.py ../results/sligo ../data/sligo_hourly.npz ../latex
+OMP_NUM_THREADS=1 python3 run_synthetic.py ../results/sligo_logq --data ../data/sligo_hourly.npz --s-ref 50 --q-ref 0.5 --starts 6 --objective lognse
+for w in 0.3 0.7; do OMP_NUM_THREADS=1 python3 run_synthetic.py ../results/sligo_hyb$w --data ../data/sligo_hourly.npz --s-ref 50 --q-ref 0.5 --starts 6 --objective hybrid --log-weight $w; done
+OMP_NUM_THREADS=1 python3 structure_weight.py ../data/sligo_hourly.npz ../results/structure_weight.json S2q:../results/sligo S2log:../results/sligo_logq S3:../results/sligo_hyb0.7 S4:../results/sligo_hyb0.3
+python3 sligo_figures.py ../results/sligo_logq ../data/sligo_hourly.npz ../latex ../results/sligo
+python3 hybrid_compare.py ../data/sligo_hourly.npz ../latex 0:../results/sligo 0.3:../results/sligo_hyb0.3 0.7:../results/sligo_hyb0.7 1:../results/sligo_logq --sw ../results/structure_weight.json
 cd ../latex && pdflatex methodology.tex && pdflatex methodology.tex
 ```
 
 The growth runs use a process pool (one fit per core); each takes roughly 20–60 minutes on a 32-core machine.
+
+## Related work
+
+The closest published work is the Mass-Conserving Perceptron of Wang and Gupta, which also builds
+catchment models from mass-conserving units with learned (gated) fluxes:
+
+- Wang, Y., and Gupta, H. V. (2024). A Mass-Conserving-Perceptron for machine-learning-based modeling of geoscientific systems. *Water Resources Research*, 60. https://doi.org/10.1029/2023WR036461
+- Wang, Y., and Gupta, H. V. (2024). Towards interpretable physical-conceptual catchment-scale hydrological modeling using the Mass-Conserving-Perceptron. *Water Resources Research*, 60. https://doi.org/10.1029/2024WR037224
+- Wang, Y., and Gupta, H. V. (2025). Using machine learning to discover parsimonious and physically-interpretable representations of catchment-scale rainfall-runoff dynamics. *Water Resources Research*, 61. https://doi.org/10.1029/2025WR040178
+

@@ -8,7 +8,6 @@ usage: python3 run_synthetic.py OUTDIR [--maxiter N] [--starts K]
 import argparse
 import json
 import os
-import pickle
 import time
 from multiprocessing import Pool
 
@@ -19,6 +18,7 @@ sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "
 from resnet.model import ReservoirNet, Structure, Edge, Config, OUT, INT, ET, nse
 from resnet.synthetic import make_dataset
 from resnet.growth import base_structure, expansions, warm_start, evaluate, _job
+from resnet.store import save_results
 
 ap = argparse.ArgumentParser()
 ap.add_argument("outdir")
@@ -117,8 +117,7 @@ for scheme in ["implicit", "explicit"]:
     print(scheme, "cold-start fit: test NSE", cmp[scheme]["metrics"]["test"]["nse"], flush=True)
 
 pool.close()
-pickle.dump(dict(models=models, history=history, final=final, cmp=cmp, args=vars(args)),
-            open(os.path.join(args.outdir, "results.pkl"), "wb"))
+save_results(args.outdir, dict(models=models, history=history, final=final, cmp=cmp, args=vars(args)))
 
 
 def clean(o):

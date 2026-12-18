@@ -1,19 +1,20 @@
 """Figures and the LaTeX results section from results/*.json and results.pkl.
 usage: python3 make_figures.py RESULTS_DIR LATEX_DIR"""
-import json, os, pickle, sys
+import json, os, sys
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from resnet.model import ReservoirNet, Config, nse
+from resnet.store import load_results
 from resnet.synthetic import make_dataset, TRUE_LAWS
 from resnet.growth import evaluate
 
 R, LX = sys.argv[1], sys.argv[2]
 RUN = sys.argv[3] if len(sys.argv) > 3 else "synthetic"
 FIG = os.path.join(LX, "figures"); os.makedirs(FIG, exist_ok=True)
-res = pickle.load(open(os.path.join(R, RUN, "results.pkl"), "rb"))
+res = load_results(os.path.join(R, RUN))
 js = json.load(open(os.path.join(R, RUN, "results.json")))
 gc = json.load(open(os.path.join(R, "gradcheck.json")))
 sd = json.load(open(os.path.join(R, "scheme_demo.json")))

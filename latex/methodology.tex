@@ -355,7 +355,7 @@ $\mathcal M \leftarrow$ one storage with ET and an outlet flux; fit on train\;
   $\mathcal M^\star\leftarrow\arg\max_{\mathcal M'\in\mathcal C}\mathrm{NSE}_{\mathrm{val}}(\mathcal M')$\;
   \lIf{$\mathrm{NSE}_{\mathrm{val}}(\mathcal M^\star)-\mathrm{NSE}_{\mathrm{val}}(\mathcal M)\ge\delta$}{$\mathcal M\leftarrow\mathcal M^\star$}
 }
-report $\mathcal M$ and its skill on the test period (used once, never for choices)\;
+report $\mathcal M$ and its skill on the test period (never used for fitting or selection)\;
 \end{algorithm}
 Move (b) was added for the Sligo Creek application (Section~\ref{sec:sligo}); the synthetic runs used
 moves (a) and (c). The warm start makes each child start at (almost) the parent's solution, so its training loss

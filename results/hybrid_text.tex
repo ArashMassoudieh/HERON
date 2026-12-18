@@ -1,20 +1,32 @@
-\paragraph{What the blend does.} The two pure objectives behave as expected: $w=0$ has the best peak ratio
-of the pure fits and the worst low flows (test FLV $-35\%$, log-NSE 0.61), and $w=1$ has the best low flows
-and log-NSE (0.87) but loses peaks (median peak ratio 0.39, FHV $-37\%$). The blend at $w=0.3$ gives the best
-test NSE (0.78) and KGE (0.78) of the four, test log-NSE 0.81, low-flow bias of only $-5\%$ and volume bias
-under 1\%: on Sligo Creek a small weight on the log term costs nothing at the peaks and repairs most of the
-low-flow error. The $w=0.7$ fit sits between the extremes on most scores but is not better than $w=0.3$ on
-either criterion, and it has the largest volume error. The curve is therefore not monotone in $w$. Each
-weight selects its own structure (two to four stores), and with six starts per candidate the fits are local
-optima, so differences of a few hundredths between neighbouring weights are within the run-to-run spread.
+\paragraph{What the blend does, at a fixed structure.} Table~\ref{tab:sw} answers the question the growth runs
+cannot: the weight and the structure are separable. Within every structure, raising $w$ trades peak skill
+for low-flow skill in the expected direction. For the four-store structure, test NSE goes 0.78, 0.74, 0.70,
+0.64 and test log-NSE 0.72, 0.82, 0.87, 0.89 as $w$ goes 0, 0.3, 0.7, 1; the two-store $Q$-fit structure
+behaves the same way (NSE 0.78 to 0.64, log-NSE 0.56 to 0.89). At a fixed weight the structures differ
+less than the weights do: at $w=0$ all four reach test NSE 0.73--0.78. In particular, the four-store
+structure already gives NSE 0.78 at $w=0$, so the high NSE of the $w=0.3$ growth run in
+Table~\ref{tab:hybrid} comes from its structure and its warm-started fit, not from the weight. What a small
+weight buys is low-flow skill at a small cost in peak skill: from $w=0$ to $w=0.3$, log-NSE rises by 0.10
+(four stores) to 0.23 (two stores) while NSE falls by 0.04--0.06.
 
-\paragraph{Peaks.} No weight reproduces the largest hourly peaks: the median simulated/observed peak ratio
-over the ten largest 2018 events is 0.39--0.56. The limitation is structural, not the error model. All
-fluxes respond to storage only, and an intense convective burst on an urban basin produces a peak faster
-than any storage can fill and drain at an hourly step. A rain-intensity-dependent overflow path (the same
-move suggested for Cattail Creek in Section~\ref{sec:basins}) is the natural next growth move to test.
+\paragraph{Run-to-run spread.} Each row of Table~\ref{tab:hybrid} is a single growth run. The bracketed
+ranges in Table~\ref{tab:sw} show how much a fit of a given structure and weight moves between random
+starts: typically 0.02--0.05 in test NSE, and much more at $w=1$, where some starts settle on fits with
+NSE as low as 0.23. The selected structure itself is not stable either: an independent repeat of the $w=1$ growth
+run, with different random starts, selected three stores (73 parameters) instead of two, and a repeat of the $w=0.7$ run
+selected a differently wired three-store network. Differences of a few hundredths between rows of
+Table~\ref{tab:hybrid} are within this spread.
 
-\paragraph{Choosing $w$.} $w$ is a modelling choice set by the application, not a parameter to fit. For flood
-peaks, small $w$; for baseflow, low-flow statistics or water quality, large $w$; and $w\approx0.3$ is a good
-default here when both matter. A weight can also be chosen on validation data, provided the validation
-score is fixed in advance and is not itself the blend being tuned.
+\paragraph{Choosing $w$.} $w$ expresses what the application needs, so the first answer is to set it from
+the application: small for flood peaks, large for baseflow, low-flow statistics or water quality. If it is
+instead chosen from data, it has to be chosen on validation with a fixed criterion. With the mean of NSE and
+log-NSE on 2017, the table above picks $w=0.7$, which is not the best of the four on the test year by the
+same criterion ($w=0.3$ is). We report this as it is: on one basin and one validation year the choice of $w$
+is not well determined by the data, and the earlier suggestion of $w\approx0.3$ should be read as an
+illustration of the trade-off, not as a validated default.
+
+\paragraph{Peaks.} No weight and no structure reproduces the largest hourly peaks: the median
+simulated/observed peak ratio over the ten largest 2018 events is 0.39--0.56. All fluxes respond to storage
+only, and an intense convective burst on an urban basin produces a peak faster than any storage can fill
+and drain at an hourly step. A rain-intensity-dependent overflow path (the move suggested for Cattail
+Creek in Section~\ref{sec:basins}) is the natural next growth move to test.

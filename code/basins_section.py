@@ -14,7 +14,7 @@ BASINS = [  # label, results dir, data, gage, area, setting
     ("Little River", "contrast/results/usgs11481200", "contrast/data/usgs11481200_hourly.npz", "11481200", 106.6,
      "forested, coastal northern California (rain-dominated)"),
 ]
-BASINS = [b for b in BASINS if os.path.exists(os.path.join(ROOT, b[1], "results.pkl"))]
+BASINS = [b for b in BASINS if os.path.exists(os.path.join(ROOT, b[1], "models.json"))]
 subprocess.run([sys.executable, os.path.join(ROOT, "contrast", "code", "compare_figures.py"), FIG]
                + [f"{b[0]}:{os.path.join(ROOT, b[1])}:{os.path.join(ROOT, b[2])}" for b in BASINS],
                check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, OMP_NUM_THREADS="2"))

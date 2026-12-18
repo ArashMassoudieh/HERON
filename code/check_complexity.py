@@ -2,16 +2,17 @@
 warm-started greedy step: (a) the step-4 structures from cold random starts,
 (b) the selected structure with wider flux networks (H = 8 and 16).
 usage: python3 check_complexity.py RESULTS_DIR DATA.npz"""
-import json, os, pickle, sys, time
+import json, os, sys, time
 from multiprocessing import Pool
 import numpy as np
 
 from resnet.model import ReservoirNet, Config
+from resnet.store import load_results
 from resnet.growth import expansions, evaluate, _job
 from sligo_dataset import load_sligo
 
 R, D = sys.argv[1:3]
-res = pickle.load(open(os.path.join(R, "results.pkl"), "rb"))
+res = load_results(R)
 a = json.load(open(os.path.join(R, "results.json")))["args"]
 data = load_sligo(D)
 final = res["final"]; st = final["structure"]

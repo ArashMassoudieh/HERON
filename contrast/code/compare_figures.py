@@ -2,7 +2,7 @@
 
 usage: python3 compare_figures.py OUTDIR LABEL:RESULTS_DIR:DATA.npz [LABEL:RESULTS_DIR:DATA.npz ...]
 """
-import json, os, pickle, sys
+import json, os, sys
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -10,6 +10,7 @@ import matplotlib.pyplot as plt
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "code"))
 from resnet.model import ReservoirNet, Config, edge_flux, OUT, INT, LOSS, ET  # noqa: E402
+from resnet.store import load_results
 from resnet.growth import evaluate  # noqa: E402
 from sligo_dataset import load_sligo  # noqa: E402
 
@@ -21,7 +22,7 @@ PER = [("train", "Cal 2015–16"), ("val", "Val 2017"), ("test", "Test 2018")]
 
 B = []
 for lab, R, D in specs:
-    res = pickle.load(open(os.path.join(R, "results.pkl"), "rb"))
+    res = load_results(R)
     a = res["args"]
     data = load_sligo(D)
     cfg = Config(scheme="implicit", substeps=a["substeps"], s_ref=a["s_ref"], q_ref=a["q_ref"],

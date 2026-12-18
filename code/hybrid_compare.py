@@ -1,22 +1,27 @@
 """Compare Sligo Creek fits with different weights on the log-Q error term.
-usage: python3 hybrid_compare.py DATA.npz LATEX_DIR w:RESULTS_DIR [w:RESULTS_DIR ...]
+usage: python3 hybrid_compare.py DATA.npz LATEX_DIR w:RESULTS_DIR [w:RESULTS_DIR ...] [--sw structure_weight.json]
 Writes LATEX_DIR/figures/sligo_hybrid.pdf, LATEX_DIR/hybrid_section.tex and prints a JSON summary."""
-import json, os, pickle, sys
+import json, os, sys
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from resnet.model import ReservoirNet, Config
+from resnet.store import load_results
 from resnet.growth import evaluate
 from sligo_dataset import load_sligo
 
-D, LX = sys.argv[1:3]
+argv = sys.argv[1:]
+SW = None
+if "--sw" in argv:
+    i = argv.index("--sw"); SW = argv[i + 1]; del argv[i:i + 2]
+D, LX = argv[0:2]
 data = load_sligo(D)
 t = data["time"]
 runs = []
-for spec in sys.argv[3:]:
+for spec in argv[2:]:
     w, R = spec.split(":", 1); w = float(w)
-    res = pickle.load(open(os.path.join(R, "results.pkl"), "rb")); js = json.load(open(os.path.join(R, "results.json")))
+    res = load_results(R); js = json.load(open(os.path.join(R, "results.json")))
     a = js["args"]
     cfg = Config(scheme="implicit", substeps=a["substeps"], s_ref=a["s_ref"], q_ref=a["q_ref"],
                  objective=a.get("objective", "nse"), log_weight=a.get("log_weight", 0.5))
@@ -125,8 +130,40 @@ flow-duration curve (negative = too low).}\label{tab:hybrid}\end{table}
 \begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/sligo_hybrid.pdf}
 \caption{Sligo Creek, test year 2018, for the four weights (colour: $w$ from 0, dark, to 1, light). Top: daily
 means. Bottom left: the largest event, hourly. Bottom right: hourly flow-duration curves.}\label{fig:hybrid}\end{figure}
-HYBTEXT
 """)
+# choosing w on validation: a fixed score that does not depend on w
+L.append(r"""\paragraph{Choosing $w$ on validation.} To choose $w$ without the test year, each growth run is scored
+on 2017 with a fixed criterion that does not depend on $w$, the mean of NSE and log-NSE:
+\begin{center}\small\begin{tabular}{l""" + "c" * len(runs) + r"""}\toprule
+$w$ & """ + " & ".join(f"{r['w']:g}" for r in runs) + r"""\\\midrule
+validation score & """ + " & ".join(f"{(r['met']['val']['nse'] + r['met']['val']['lognse']) / 2:.2f}" for r in runs) + r"""\\
+test score (same criterion) & """ + " & ".join(f"{(r['met']['test']['nse'] + r['met']['test']['lognse']) / 2:.2f}" for r in runs) + r"""\\
+\bottomrule\end{tabular}\end{center}
+""")
+if SW:
+    sw = json.load(open(SW)); rows = sw["rows"]
+    names = list(sw["structures"].keys()); Ws = sorted({r["w"] for r in rows})
+    lab = {"S2q": "2 stores (from $w=0$)", "S2log": "2 stores (from $w=1$)", "S3": "3 stores (from $w=0.7$)", "S4": "4 stores (from $w=0.3$)"}
+    L.append(r"""\paragraph{Structure versus weight.} In the growth runs the weight and the structure change together.
+Table~\ref{tab:sw} separates them: each of the four selected structures is refitted at each weight from
+%d cold random starts. Entries are test NSE / test log-NSE of the start with the lowest training loss, and
+in brackets the range of test NSE over the starts.
+\begin{table}[h]\centering\small
+\resizebox{\linewidth}{!}{\begin{tabular}{l""" % sw["starts"] + "c" * len(Ws) + r"""}\toprule
+structure & """ + " & ".join(f"$w={w:g}$" for w in Ws) + r"""\\\midrule
+""")
+    for n in names:
+        cells = []
+        for w in Ws:
+            rr = [r for r in rows if r["structure"] == n and r["w"] == w]
+            b = min(rr, key=lambda r: r["train_loss"]); tn = [r["test_nse"] for r in rr]
+            cells.append(f"{b['test_nse']:.2f} / {b['test_lognse']:.2f} \\,[{min(tn):.2f}--{max(tn):.2f}]")
+        L.append(lab.get(n, n) + " & " + " & ".join(cells) + "\\\\\n")
+    L.append(r"""\bottomrule\end{tabular}}
+\caption{Sligo Creek, test 2018: each selected structure refitted at each weight. Test NSE / log-NSE of the
+best-training start; brackets: range of test NSE over the starts.}\label{tab:sw}\end{table}
+""")
+L.append("HYBTEXT\n")
 txt = os.path.join(os.path.dirname(LX.rstrip("/")), "results", "hybrid_text.tex")
 out = "".join(L).replace("HYBTEXT\n", open(txt).read() if os.path.exists(txt) else "")
 open(os.path.join(LX, "hybrid_section.tex"), "w").write(out)
