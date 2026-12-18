@@ -88,7 +88,7 @@ $\operatorname{sp}$, $\sigma$ & softplus $\log(1+e^z)$ and logistic function ($\
 $n$, $T$ & time-step index and number of steps & --\\
 $\Delta t$ & observation (forcing) interval & d\\
 $m$, $h=\Delta t/m$ & substeps per interval and model step & --, d\\
-$\bm\xi^{n+1}$ & state at which interval fluxes are evaluated ($\vS^n$ explicit, $\vS^{n+1}$ implicit) & mm\\
+$\bm\xi^{n+1}$ & state at which interval fluxes are evaluated, $\vS^{n+1}$ (implicit) & mm\\
 $\mathbf R$ & residual of the implicit step equations & mm\\
 $\mathbf J=\mathbf I-\Delta t\,\vA\mathbf D$ & Jacobian of $\mathbf R$ with respect to $\vS^{n+1}$ & --\\
 $\mathbf D$ & $E\times N$ matrix of $\partial F_e/\partial S_j$ (nonzero only for $j=\mathrm{src}(e)$) & d$^{-1}$\\
@@ -102,7 +102,6 @@ $\bm\eta^n$ & $\partial\mathcal L/\partial\bm\xi^n$ through $\hat Q^n$, $=\ell_n
 $\mathbf F_\theta$ & $\partial\vF/\partial\vth$ (block diagonal over edges) & mm\,d$^{-1}$\\
 $\mathbf Z^n$ & forward sensitivity $\partial\vS^n/\partial\vth$ & mm\\
 $\vlam^n$ & adjoint (Lagrange multiplier) of the implicit step equations & mm$^{-1}$\\
-$\bm\mu^n$ & adjoint of the explicit scheme, $\dd\mathcal L/\dd\vS^n$ & mm$^{-1}$\\
 NSE, KGE & Nash--Sutcliffe and Kling--Gupta efficiencies & --\\
 $\delta$ & minimum validation-NSE gain to accept a growth step & --\\
 \bottomrule
@@ -186,17 +185,13 @@ anything that follows, as long as monotonicity in $S$ is kept.
 
 \section{Time discretisation}
 Let $\vS^n$ be the storages at the start of interval $n$ (length $\Delta t$), and $P^{n+1}$,
-$u^{n+1}$ the forcing over the interval. A one-step scheme evaluates the interval fluxes at a
-state $\bm{\xi}^{n+1}$:
+$u^{n+1}$ the forcing over the interval. The model is stepped with implicit (backward) Euler: the
+interval fluxes are evaluated at the end-of-interval state $\bm{\xi}^{n+1}=\vS^{n+1}$,
 \begin{equation}\label{eq:step}
 \vS^{n+1} = \vS^n + \Delta t\bigl[\mathbf{b}P^{n+1} + \vA\vF(\bm{\xi}^{n+1})\bigr],\qquad
 \hat Q^{n+1}=\mathbf{c}^\top\vF(\bm{\xi}^{n+1}),
 \end{equation}
-\begin{itemize}
-\item implicit (backward) Euler: $\bm\xi^{n+1}=\vS^{n+1}$, the scheme used for every fit in this report;
-\item explicit (forward) Euler: $\bm\xi^{n+1}=\vS^n$, included only as a reference, to show why it is not used.
-\end{itemize}
-In both cases \eqref{eq:step} conserves mass exactly at the discrete level, and
+\eqref{eq:step} conserves mass exactly at the discrete level, and
 $\hat Q^{n+1}$ is exactly the mean outflow over the interval in the discrete balance, which is
 what a gauge reports as an interval mean.
 
@@ -229,10 +224,7 @@ $G_i$ is continuous and strictly increasing ($G_i'\ge1$). $G_i(0)=-r_i\le0$ by (
 $G_i(r_i)=\Delta t\sum f_e(r_i)\ge0$ by (ii).
 \end{proof}
 The root is found with Newton's method safeguarded by bisection on the bracket $[0,r_i]$, which
-converges in a few iterations. The explicit scheme has no such guarantee: it is stable only for
-$\Delta t\, f'_e \lesssim 2$, and with fast reservoirs at a daily or coarser step it overshoots
-and can drive storages negative. For these reasons the model is always run implicitly; the
-explicit scheme appears below only in the comparison of Section~\ref{sec:scheme} on the synthetic case.
+converges in a few iterations.
 
 \subsection{Substeps}
 The model step $h$ need not equal the observation interval $\Delta t$. With $m$ substeps,
@@ -269,22 +261,17 @@ $\bm{\eta}^n = \partial \ell/\partial\bm\xi^n = \ell_n (\mathbf{D}^n)^\top \math
 Let $\mathbf{Z}^n=\partial\vS^n/\partial\vth\in\R^{N\times p}$, $\mathbf{Z}^0=\mathbf 0$
 (initial storages fixed; they can be added to $\vth$ if desired).
 
-\paragraph{Implicit.} Differentiate $\mathbf R(\vS^{n+1},\vS^n;\vth)=\mathbf 0$ (implicit function theorem):
+Differentiate $\mathbf R(\vS^{n+1},\vS^n;\vth)=\mathbf 0$ (implicit function theorem):
 \begin{equation}
 \mathbf{J}^{n+1}\mathbf{Z}^{n+1} = \mathbf{Z}^n + \Delta t\,\vA\,\mathbf{F}_\theta^{n+1}
 \quad\Longrightarrow\quad
 \mathbf{Z}^{n+1} = (\mathbf{J}^{n+1})^{-1}\bigl(\mathbf{Z}^n + \Delta t\,\vA\,\mathbf{F}_\theta^{n+1}\bigr).
 \end{equation}
-\paragraph{Explicit.}
-\begin{equation}
-\mathbf{Z}^{n+1} = (\mathbf I + \Delta t\,\vA\mathbf D^{n+1})\mathbf Z^n + \Delta t\,\vA\,\mathbf F_\theta^{n+1},\qquad (\mathbf D^{n+1}\text{ at }\vS^n).
-\end{equation}
-In both cases
+Then
 \begin{equation}
 \frac{\dd\mathcal L}{\dd\vth} = \sum_{n}\ell_n\,\mathbf c^\top\bigl(\mathbf D^n\,\mathbf Z_\xi^n + \mathbf F_\theta^n\bigr) + 2\gamma\vth,
 \end{equation}
-with $\mathbf Z_\xi^n$ the sensitivity of the evaluation state ($\mathbf Z^{n}$ for implicit,
-$\mathbf Z^{n-1}$ for explicit). The cost is $O(T\,N\,p)$: one extra column per parameter. It
+with $\mathbf Z_\xi^n=\mathbf Z^{n}$ the sensitivity of the evaluation state. The cost is $O(T\,N\,p)$: one extra column per parameter. It
 is simple and well suited to a few parameters per flux.
 
 \subsection{Discrete adjoint}
@@ -292,7 +279,7 @@ Introduce multipliers $\vlam^n$ for the step equations and form the Lagrangian
 $\mathcal L - \sum_n (\vlam^n)^\top\mathbf R^n$. Setting its derivative with respect to every
 state to zero gives a single backward sweep.
 
-\paragraph{Implicit.} With $\vlam^{T+1}=\mathbf 0$, for $n=T,\dots,1$,
+With $\vlam^{T+1}=\mathbf 0$, for $n=T,\dots,1$,
 \begin{equation}\label{eq:adj-imp}
 (\mathbf J^{n})^\top\vlam^{n} = \bm\eta^{n} + \vlam^{n+1},
 \end{equation}
@@ -306,17 +293,8 @@ marginal value of one more unit of water sent along edge $e$: it reaches the out
 ($c_e$) and it moves storage from the source to the destination, whose future value is
 measured by the multipliers.
 
-\paragraph{Explicit.} Let $\bm\mu^n=\dd\mathcal L/\dd\vS^n$ (total derivative). With
-$\bm\mu^T=\mathbf 0$,
-\begin{equation}
-\bm\mu^{n} = \bm\eta^{n+1} + (\mathbf I+\Delta t\,\vA\mathbf D^{n+1})^\top\bm\mu^{n+1},
-\end{equation}
-and \eqref{eq:grad} holds with $\vlam^n$ replaced by $\bm\mu^{n}$ (the adjoint of the state
-that interval $n$ produces).
-
 \paragraph{Rain shares.} When rain is split, $\mathbf R$ depends on the logits $\zeta$ through $\mathbf b$,
-and $\dd\mathcal L/\dd\zeta_q = \sum_n \Delta t\,P^{n}\,(\vlam^{n})^\top\partial\mathbf b/\partial\zeta_q$ (implicit; $\bm\mu$ in place
-of $\vlam$ for explicit), with $\partial b_i/\partial\zeta_q = b_i(\delta_{iq}-b_q)$. In the forward-sensitivity
+and $\dd\mathcal L/\dd\zeta_q = \sum_n \Delta t\,P^{n}\,(\vlam^{n})^\top\partial\mathbf b/\partial\zeta_q$, with $\partial b_i/\partial\zeta_q = b_i(\delta_{iq}-b_q)$. In the forward-sensitivity
 recursion the term $\Delta t\,P^{n}\,\partial\mathbf b/\partial\zeta$ is added to the right-hand side.
 
 \paragraph{Cost.} One forward simulation, one backward sweep with $N\times N$ triangular solves,

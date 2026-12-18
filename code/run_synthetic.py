@@ -30,6 +30,7 @@ ap.add_argument("--q-ref", type=float, default=1.0)
 ap.add_argument("--objective", default="nse", choices=["nse", "lognse", "hybrid"], help="fit and select on NSE of Q, of log Q, or a weighted blend")
 ap.add_argument("--log-weight", type=float, default=0.5, help="hybrid: weight on the log-Q term (0 = Q only, 1 = log Q only)")
 ap.add_argument("--procs", type=int, default=32)
+ap.add_argument("--seed", type=int, default=42, help="random seed for the starting points of every fit")
 ap.add_argument("--compare-explicit", action="store_true", help="also refit the selected structure with the explicit scheme (reference only; the model always runs implicitly)")
 args = ap.parse_args()
 os.makedirs(args.outdir, exist_ok=True)
@@ -56,7 +57,7 @@ def fit_many(jobs):
 
 
 t0 = time.time()
-rng = np.random.default_rng(42)
+rng = np.random.default_rng(args.seed)
 st0 = base_structure()
 m0 = ReservoirNet(st0, cfg)
 best = fit_many([("M1", st0, m0.init_params(rng)) for _ in range(args.starts)])
@@ -108,7 +109,7 @@ cmp = {}
 for scheme in (["implicit", "explicit"] if args.compare_explicit else ["implicit"]):
     c2 = Config(scheme=scheme, substeps=args.substeps, s_ref=args.s_ref, q_ref=args.q_ref, objective=args.objective, log_weight=args.log_weight)
     mm = ReservoirNet(final["structure"], c2)
-    r2 = np.random.default_rng(7)
+    r2 = np.random.default_rng(args.seed + 1000)
     res = pool.map(_job, [(final["structure"], c2, data, mm.init_params(r2), args.maxiter)
                           for _ in range(args.starts)])
     th_b, L_b, _ = min(res, key=lambda r: r[1])

@@ -155,10 +155,10 @@ forward-sensitivity gradient on all parameters. It also compares the compiled (C
 reference implementation.
 \begin{table}[h]\centering\small
 \begin{tabular}{lcccc}\toprule
-scheme, substeps & max rel.\ err.\ vs FD & median rel.\ err.\ vs FD & adjoint vs forward & C vs Python\\\midrule
+objective, substeps & max rel.\ err.\ vs FD & median rel.\ err.\ vs FD & adjoint vs forward & C vs Python\\\midrule
 """)
-for g in gc:
-    L.append(f"{g['scheme']}, {g.get('substeps', 1)} & {g['max_rel_err_adjoint_vs_fd']:.1e} & {g['median_rel_err_adjoint_vs_fd']:.1e} & {g['adjoint_vs_forward']:.1e} & {g.get('compiled_vs_python', float('nan')):.1e}\\\\\n")
+for g in [g for g in gc if g['scheme'] == 'implicit']:
+    L.append(f"{g.get('objective', 'nse')}, {g.get('substeps', 1)} & {g['max_rel_err_adjoint_vs_fd']:.1e} & {g['median_rel_err_adjoint_vs_fd']:.1e} & {g['adjoint_vs_forward']:.1e} & {g.get('compiled_vs_python', float('nan')):.1e}\\\\\n")
 L.append(r"""\bottomrule\end{tabular}
 \caption{Analytic gradients versus finite differences ($h=10^{-6}$). The residual differences are
 at the level of finite-difference truncation and round-off.}\label{tab:grad}\end{table}
@@ -210,36 +210,28 @@ which were never observed, with the true ones: %s.
        ", ".join(f"{_tex(k)}: {100*v:.1f}\\%" for k, v in flux_err.items()) or "n/a",
        "; ".join(f"{_tex(k)}: {v['nse']:.3f} ({365*v['mean_learned']:.0f} vs {365*v['mean_true']:.0f})" for k, v in flux_series.items()) or "n/a",
        "; ".join(f"$S_{k[1]}$: correlation {v['r']:.3f}, mean {v['mean_learned']:.0f} vs {v['mean_true']:.0f} mm" for k, v in storage_corr.items())))
-L.append(r"""\subsection{Implicit versus explicit stepping}\label{sec:scheme}
-\paragraph{Forward accuracy with the true laws.} Table~\ref{tab:scheme} runs the \emph{true} flux laws
-with each scheme and step size and compares the daily discharge with a reference solution (480
-implicit substeps per day). The flashy variant multiplies the quickflow coefficient by ten.
+L.append(r"""\subsection{Discretisation error of the implicit step}\label{sec:scheme}
+Table~\ref{tab:scheme} runs the \emph{true} flux laws with the implicit scheme at several step sizes and
+compares the daily discharge with a reference solution (480 implicit substeps per day). The flashy variant
+multiplies the quickflow coefficient by ten.
 \begin{table}[h]\centering\small
 \begin{tabular}{llccc}\toprule
-case & scheme, $\Delta t$ & NSE vs reference & volume error (\%) & steps with $S<0$\\\midrule
+case & $\Delta t$ & NSE vs reference & volume error (\%) & steps with $S<0$\\\midrule
 """)
 for case, rows in sd.items():
     cname = "synthetic basin" if case.startswith("synthetic") else "flashy ($10\\times$ quickflow)"
     for k, v in rows.items():
-        if "status" in v:
-            L.append(f"{cname} & {k} & diverged & -- & {v['negative_storage_steps']}\\\\\n")
-        else:
-            L.append(f"{cname} & {k} & {v['nse_vs_reference']:.3f} & {v['volume_error_pct']:+.2f} & {v['negative_storage_steps']}\\\\\n")
+        if not k.startswith("implicit"):
+            continue
+        kk = k.split(",", 1)[1].strip().replace("dt=", "")
+        L.append(f"{cname} & {kk} & {v['nse_vs_reference']:.3f} & {v['volume_error_pct']:+.2f} & {v['negative_storage_steps']}\\\\\n")
     L.append("\\midrule\n")
 L[-1] = ""
-cmpj = js["scheme_comparison"]
-for sch in ("implicit", "explicit"):
-    cmpj[sch]["metrics"] = evaluate(final["structure"], Config(scheme=sch, substeps=SUB), data, res["cmp"][sch]["theta"])[0]
-L.append(r"""\bottomrule\end{tabular}\caption{Forward discretisation error of the two schemes with the true flux laws.}
+L.append(r"""\bottomrule\end{tabular}\caption{Forward discretisation error of the implicit scheme with the true flux laws.}
 \label{tab:scheme}\end{table}
-\paragraph{Learning with each scheme.} Fitting the selected structure from cold starts with each scheme
-(same substeps) gives test NSE %s (implicit) and %s (explicit), validation NSE %s and %s, and minimum
-simulated storage %.2f and %.2f\,mm. Because the flux laws are learned, each scheme learns
-\emph{effective} laws for its own step: discretisation error is partly absorbed into the curves, which is
-another reason to prefer the scheme with the smaller error at the step used.
-""" % (f3(cmpj["implicit"]["metrics"]["test"]["nse"]), f3(cmpj["explicit"]["metrics"]["test"]["nse"]),
-       f3(cmpj["implicit"]["metrics"]["val"]["nse"]), f3(cmpj["explicit"]["metrics"]["val"]["nse"]),
-       cmpj["implicit"]["metrics"]["min_storage"], cmpj["explicit"]["metrics"]["min_storage"]))
+Because the flux laws are learned, the model learns \emph{effective} laws for the step it is run at:
+discretisation error is partly absorbed into the curves, which is the reason for substeps (next section).
+""")
 runs = [r for r in ("synthetic", "synthetic_sub4") if os.path.exists(os.path.join(R, r, "recovery.json")) or r == RUN]
 if len(runs) > 1:
     L.append(r"""\subsection{Effect of the model time step}
