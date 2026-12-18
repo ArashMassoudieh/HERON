@@ -1,25 +1,34 @@
-\subsection{Set-up}
-The true catchment has the structure of \cref{fig:net}: a soil store $S_0$ with
+\subsection{Description of the synthetic watershed}
+The synthetic watershed consists of two reservoirs as
+shown in \cref{fig:net}. These are a soil reservoir $S_0$ with
 $\mathrm{ET}=\mathrm{PET}\,(1-e^{-S_0/30})$, quickflow $50\,(S_0/200)^3$ and percolation $0.02\,S_0$, and a
-groundwater store $S_1$ with baseflow $0.5\,(S_1/100)^{1.5}$ and capillary rise back to the soil
-$0.5\tanh(S_1/150)$ (mm and mm\,d$^{-1}$). The exchange between the two stores therefore runs both ways: its net value,
-percolation minus capillary rise, is downward when the soil is wet and upward when it is dry. Fourteen years of daily
-rainfall (stochastic occurrence and gamma-distributed depths, about 1140\,mm\,yr$^{-1}$) and seasonal PET (about
-950\,mm\,yr$^{-1}$) drive the truth, which is integrated with 48 implicit substeps per day (each solved to round-off by the sweeps of
-\cref{prop:gs}) so that it is effectively the continuous solution. Daily mean discharge is corrupted with 10\% multiplicative log-normal noise.
-Year~1 is spin-up (repeated twice more before the record), years 2--8 are used for training, 9--11 for
-validation and 12--14 for testing. Only outlet discharge is used for fitting; the internal fluxes and storages
-are kept for evaluation.
+groundwater reservoir $S_1$ with baseflow $0.5\,(S_1/100)^{1.5}$ and capillary rise to the soil
+$0.5\tanh(S_1/150)$ (mm and mm\,d$^{-1}$). The net exchange between the two reservoirs, defined as percolation
+minus capillary rise, is directed downwards when the soil is wet and upwards when the soil is dry. In order to
+generate the reference solution, the system was subjected to fourteen years of daily rainfall with stochastic
+occurrence and gamma-distributed depths (approximately 1140\,mm\,yr$^{-1}$) and seasonal PET (approximately
+950\,mm\,yr$^{-1}$). The governing equations were integrated using 48 implicit substeps per day. At each
+substep the iterative procedure described in \cref{prop:gs} was continued to round-off accuracy so that the
+resulting solution was effectively equivalent to the continuous solution. A multiplicative log-normal noise of
+10\% was added to the daily mean discharge.
+Year~1 was used for spin-up and was repeated twice prior to the beginning of the record. Years 2--8, 9--11 and
+12--14 were used for training, validation and testing, respectively. Only the discharge at the outlet was used
+for calibration. The internal fluxes and storages were used exclusively for evaluating the model.
 
-The model has the true structure (the structure is given, not searched for) and five learned laws with $H=4$ units
+The structure of the synthetic watershed was assumed to be known and no search was performed to determine the
+structure. The five storage--flux relationships were represented by neural networks with $H=4$ units
 each (60 weights), $s_{\mathrm{ref}}=100$\,mm, $q_{\mathrm{ref}}=1$\,mm\,d$^{-1}$, $m=4$ substeps per day,
-$w_V=0.1$ and $\gamma=10^{-6}$. Weights are fitted by L-BFGS-B \citep{Byrd1995} with the adjoint gradient,
-from 8 random starts per objective; the start with the lowest \emph{training} loss is kept, so validation
-data play no part in the fit. We fit with $\rho=0$ (discharge only), $\rho=0.5$ and $\rho=1$ (log-discharge only).
+$w_V=0.1$ and $\gamma=10^{-6}$. The weights were estimated using the L-BFGS-B algorithm \citep{Byrd1995} and
+the adjoint gradient. For each objective function, 8 randomly selected sets of initial weights were used and
+the solution corresponding to the lowest value of the objective function during \emph{training} was retained.
+Thus, the validation data were not used in calibration. Three cases were considered, namely $\rho=0$
+(discharge only), $\rho=0.5$ and $\rho=1$ (log-discharge only).
 \subsection{Gradient verification}
-\Cref{tab:grad} checks the adjoint gradient \eqref{eq:grad} on a larger network than the example: four storages and ten edges
-(three stores in series with two-way exchange between neighbors and a deep loss from the last, plus a parallel fast
-store taking a learned share of rain; 121 parameters) on three years of daily forcing at random weights. The adjoint is
+In order to verify the adjoint gradient given by \eqref{eq:grad}, a larger network consisting of four storages
+and ten edges was considered (\cref{tab:grad}). The network consists of three reservoirs in series with
+bidirectional exchange between adjacent reservoirs and a deep loss from the last reservoir, and a parallel
+fast reservoir receiving a fraction of the rainfall estimated during calibration. The network has 121
+parameters. Three years of daily forcing data and randomly selected weights were used. The adjoint gradient is
 compared with the forward-sensitivity gradient on all parameters and with central finite differences, step
 $10^{-6}\max(1,|\theta_k|)$, on 18 parameters that always include the rain logit and a weight of each return flow.
 \begin{table}[h]\centering\small
@@ -35,13 +44,17 @@ substeps $m$ & $\rho$ & adjoint vs FD, max rel. & adjoint vs FD, median rel. & a
 \caption{Adjoint gradient against central finite differences (FD) and against forward sensitivities. The last
 column is $\max_k|g^{\mathrm{adj}}_k-g^{\mathrm{fwd}}_k|/\max_k|g^{\mathrm{adj}}_k|$ over all 121 parameters.}
 \label{tab:grad}\end{table}
-The adjoint and forward-sensitivity gradients agree to round-off, as they must (\cref{cor:equal}); the agreement with
-finite differences is at the level of the truncation and round-off error of the difference quotient.
+As expected from \cref{cor:equal}, the gradients obtained using the adjoint and forward sensitivity methods
+agree to within round-off error. The differences between the adjoint and finite difference estimates are of
+the order of the truncation and round-off errors associated with the difference quotient.
 \subsection{Discretization error of the implicit step}
-\Cref{tab:scheme} runs the \emph{true} laws with the implicit scheme at three step sizes and compares the daily
-discharge with a reference solution (480 implicit substeps per day). A ``flashy'' variant multiplies the quickflow
-coefficient by ten. No step produces a negative storage, as guaranteed (\cref{prop:wellposed}); the error at a daily step
-is the first-order error of backward Euler, and it is removed by substeps.
+In order to evaluate the effect of the time step size, the implicit scheme was applied using the \emph{true}
+storage--flux relationships and three different time step sizes. The resulting daily discharges are compared
+with the reference solution obtained using 480 implicit substeps per day in \cref{tab:scheme}. A watershed
+with a more rapid response was also considered by increasing the quickflow coefficient by a factor of ten.
+Consistent with \cref{prop:wellposed}, no negative values of storage were obtained at any time step. The error
+associated with the daily time step is due to the first-order accuracy of the backward Euler method and is
+eliminated by subdivision of the time step.
 \begin{table}[h]\centering\small
 \begin{tabular}{llcc}\toprule
 case & step $\Delta t$ & NSE vs reference & volume error (\%)\\\midrule
@@ -54,8 +67,11 @@ flashy ($10\times$ quickflow) & 6 h & 0.987 & -0.13\\
 flashy ($10\times$ quickflow) & 1 h & 1.000 & -0.02\\
 \bottomrule\end{tabular}\caption{Forward error of the implicit scheme with the true laws.}\label{tab:scheme}\end{table}
 \subsection{Fit and recovery}
-\Cref{tab:fit} reports skill on the noisy observations. Because of the noise, no model can reach NSE~1; the
-true discharge itself scores 0.974 (validation) and 0.980 (test) in NSE, and 0.984 and 0.982 in log-NSE. These are the ceilings.
+The performance of the calibrated model with respect to the observations containing noise is presented in
+\cref{tab:fit}. Due to the presence of noise, an NSE of~1 cannot be attained. Comparison of the true discharge
+with these observations yields NSE values of 0.974 and 0.980 and log-NSE values of 0.984 and 0.982 for the
+validation and test periods, respectively. These values constitute the upper limits for the two measures of
+performance.
 \begin{table}[h]\centering\small
 \begin{tabular}{lcccccc}\toprule
 & \multicolumn{2}{c}{train} & \multicolumn{2}{c}{validation} & \multicolumn{2}{c}{test}\\
@@ -68,17 +84,19 @@ $\rho=1$ & 0.979 & 0.983 & 0.972 & 0.982 & 0.977 & 0.981\\
 \bottomrule\end{tabular}
 \caption{Skill of the fitted model against the noisy observations, for three weights $\rho$ of the log-discharge term.}
 \label{tab:fit}\end{table}
-All three weights come within a few thousandths of the ceiling in both measures, so in this synthetic case, whose
-noise is multiplicative and homogeneous, the choice of $\rho$ hardly matters for skill; its effect on real records,
-where errors are not of one kind, is left to the application paper. The weight does change how well the internal
-fluxes are recovered (below).
+For all three values of $\rho$, both performance measures are within a few thousandths of their respective
+upper limits. Thus, for the synthetic example considered here, in which the noise is multiplicative and
+homogeneous, the choice of $\rho$ has little effect on the prediction of discharge. The effect of this
+parameter on model performance for measured data subject to different types of errors is addressed in the
+companion application paper. As discussed below, the ability of the model to reproduce the internal fluxes
+does depend on the value of $\rho$.
 
 \begin{figure}[t]\centering\includegraphics[width=\linewidth]{figures/hydrograph.pdf}
 \caption{First test year: rainfall, noisy observations, true discharge and the three fits (log scale).}
 \label{fig:hydro}\end{figure}
 
-\Cref{tab:recovery} compares the \emph{internal} fluxes, which were never observed, with the truth over the whole
-record after spin-up, and the simulated storages with the true storages.
+The simulated \emph{internal} fluxes and storages are compared with their true values for the entire period
+following spin-up in \cref{tab:recovery}. No observations of the internal fluxes were used in calibration.
 \begin{table}[h]\centering\small
 \begin{tabular}{lccc}\toprule
  & $\rho=0$ & $\rho=0.5$ & $\rho=1$\\\midrule
@@ -98,28 +116,37 @@ $S_1$ (groundwater) & 0.921 (58 / 108) & 0.922 (81 / 108) & 0.925 (81 / 108)\\
 
 \begin{figure}[t]\centering\includegraphics[width=\linewidth]{figures/flux_laws.pdf}
 \caption{Learned laws (solid) and true laws (dashed). Each learned law is plotted against true storage, i.e.\ shifted by
-the difference between the mean simulated and mean true storage of its store (see text). The shaded band is the range of
-storage the true system visits (0.5--99.5 percentiles); outside it the data say nothing about the curve.}
+the difference between the mean simulated and mean true storage in the corresponding reservoir (see text). The shaded band is the range of
+storage encountered in the reference simulation (0.5--99.5 percentiles). Outside this range the data provide
+no information on the shape of the relationship.}
 \label{fig:laws}\end{figure}
-\Cref{fig:laws} overlays the learned and the true laws. Within the visited range, the root-mean-square difference
+The estimated and true storage--flux relationships are compared in \cref{fig:laws}. Within the range of
+storages encountered, the root-mean-square difference
 between learned and true law, relative to the range of the true flux, is $\rho=0$: 6\%, 2\%, 15\%, 17\%, 131\%; $\rho=0.5$: 5\%, 1\%, 7\%, 9\%, 53\%; $\rho=1$: 3\%, 1\%, 5\%, 7\%, 41\% (ET, quickflow, percolation, baseflow, capillary rise).
 
-Three points stand out. First, ET, quickflow and the \emph{net} exchange between the stores are recovered although
-only their sum at the outlet was fitted, and so is the direction of the exchange: the true net flow is upward
-(capillary rise exceeding percolation) on 11\% of days, and the
-fits give 6\%, 11\%, 11\% for $\rho=0$, $\rho=0.5$, $\rho=1$.
-Baseflow, the slow response partly confounded with the tail of quickflow, is recovered less well.
-Second, the two opposite exchange fluxes are not separately identified. The fits send less water both down and up
-than the truth (capillary rise 25, 75, 84 against 111\,mm\,yr$^{-1}$)
-with nearly the right difference. Both enter the water balance only through their difference, so outlet discharge
-constrains the net exchange but hardly its split into gross fluxes (the true capillary rise also varies little in
-time, so its NSE is strongly negative). Separating the two needs an observation of one of the
-stores (soil moisture or groundwater level), which enters the objective as an extra term. The log-discharge term,
-which gives more weight to the low flows of the dry periods in which the exchange reverses, brings both gross fluxes
-closer to the truth.
-Third, the groundwater \emph{level} is not identified: the simulated $S_1$ tracks the true one in time (correlation
-about 0.92) but with a lower mean. Only changes of storage enter the balance, so a store that
-never empties is determined only up to a constant ``dead'' storage below the range it visits, and the learned laws of
-that store are correspondingly shifted along the storage axis. This is a property of the problem, not of the method,
-and it is why the comparison of laws is made after the shift. The flux series, which do not depend on the offset,
-are the identifiable quantity, and among them the net exchange rather than its two gross parts.
+It can be seen that although only the discharge at the outlet was used for calibration, the model was able to
+reproduce ET, quickflow and the \emph{net} exchange between the two reservoirs as well as the direction of the
+exchange. In the reference simulation, capillary rise exceeded percolation, resulting in a net upward flux, on
+11\% of the days. The corresponding percentages obtained from the calibrated models were 6\%, 11\% and 11\%
+for $\rho=0$, $\rho=0.5$ and $\rho=1$, respectively. Baseflow was reproduced with less accuracy due in part to
+the difficulty in distinguishing this slow component of the response from the tail of the quickflow
+hydrograph.
+However, the two components of the exchange could not be identified individually. Both percolation and
+capillary rise were underestimated, whereas their difference was estimated closely. For example, the estimated
+values of capillary rise were 25, 75 and 84 compared to the true value of 111\,mm\,yr$^{-1}$. Since the two
+fluxes appear in the water balance only as their difference, outlet discharge provides information on the net
+exchange and very little information on the individual fluxes. The small temporal variability of the true
+capillary rise also accounts for the large negative values of its NSE. In order to distinguish between the two
+fluxes, observations of one of the storages, i.e., soil moisture or groundwater level, would have to be
+incorporated as an additional term in the objective function. Inclusion of the log-discharge term improved the
+estimates of both fluxes by assigning a greater weight to low flows during dry periods when the direction of
+the exchange is reversed.
+Another observation pertains to the identifiability of the groundwater \emph{level}. Although the temporal
+variation of the simulated $S_1$ was highly correlated with that of the true storage (correlation of
+approximately 0.92), the mean was underestimated. Since only changes in storage enter the water balance, the
+storage in a reservoir which never empties can only be determined up to a constant corresponding to the
+``dead'' storage below the range of variation of storage. Consequently, the estimated storage--flux
+relationships for this reservoir are displaced along the storage axis. This ambiguity is inherent in the
+problem and is independent of the method used. For this reason, the relationships were compared after
+accounting for the displacement. The time series of the fluxes are independent of this displacement and are
+the identifiable quantities, with only the net flux being identifiable in the case of bidirectional exchange.

@@ -63,25 +63,32 @@ with Implicit Time Stepping and Exact Adjoint Gradients}
 \maketitle
 
 \begin{abstract}
-Conceptual rainfall--runoff models conserve water by construction, but their storage--flux laws are
-fixed functional forms chosen in advance. Neural networks can learn those laws from data, but if
-they are placed inside a time-stepping loop without care they can create or destroy water, drive
-storages negative, or produce gradients that are expensive or inaccurate. We present the mathematical core of HERON (Hydrologic Evolving Reservoir Operator Network), a formulation in
-which a watershed is a directed network of storages, which may exchange water in both directions, that obeys an exact water balance, and
-every flux between storages is a small neural network of the storage it drains. The networks are
-built so that each law is exactly zero at an empty store, non-negative and strictly increasing
-in storage, for any value of the weights. The model is stepped with backward (implicit) Euler; we show that each
-step has exactly one solution, that it keeps storages non-negative for any step size, and that the discrete
-scheme conserves mass exactly. The step reduces to one scalar monotone equation per storage when the network is
-acyclic, and to a monotonically convergent Gauss--Seidel iteration when storages exchange water both ways. We
-derive the exact gradient of a blended objective (normalized squared error in discharge and in
-log-discharge, plus a volume term) with respect to all network weights by a discrete adjoint: one
-backward sweep of small linear solves (triangular for an acyclic network), at a cost about equal to one simulation and independent of the
-number of weights, with no automatic differentiation. The gradient does not differentiate through
-the Newton iterations. A synthetic two-storage catchment with known flux laws and a two-way exchange between soil and groundwater confirms the gradient against finite
-differences and forward sensitivities. From outlet discharge alone it recovers ET, quickflow and the net soil--groundwater
-exchange, including the days on which it reverses, while the two opposite gross exchange fluxes are not separately identified. An hourly application to Sligo Creek, a small suburban
-catchment in Maryland, fitted on log-discharge, reaches a test-year log-NSE of 0.87 with no negative storages.
+While conservation of mass is inherent in conceptual rainfall--runoff models, the functional forms of the
+relationships between storage and flux are specified a priori. Neural networks provide a means of determining
+these relationships from data. However, depending on the manner in which the networks are incorporated in the
+numerical solution of the governing equations, the water balance may be violated, negative values of storage
+may be obtained, and the evaluation of the gradient may be computationally expensive or inaccurate. In this
+paper, we present the mathematical formulation of HERON (Hydrologic Evolving Reservoir Operator Network), in
+which a watershed is represented by a directed network of reservoirs allowing for bidirectional exchange of
+water. The water balance is satisfied exactly. The flux from one reservoir to another is expressed as a
+function of the storage in the former using a small neural network. Irrespective of the values of the weights,
+the resulting function is non-negative, increases strictly with storage and is equal to zero at zero storage.
+It is shown that discretization of the governing equations using the implicit Euler method results in a unique
+solution at each time step, preserves non-negativity of the storages for any time step size and conserves mass
+exactly. For an acyclic network, the solution involves one monotone scalar equation per reservoir. In the case
+of bidirectional exchange, a monotonically convergent Gauss--Seidel procedure is used. A discrete adjoint
+approach is developed to obtain the exact gradient of an objective function combining the normalized squared
+errors in discharge and log-discharge and a volume term with respect to all the weights. This involves the
+solution, in reverse chronological order, of small systems of linear equations which are triangular for an
+acyclic network. The computational cost is approximately that of one simulation and is independent of the
+number of weights. Neither automatic differentiation nor differentiation of the Newton iterations is required.
+The gradient is verified using finite differences and forward sensitivities for a synthetic watershed
+consisting of two reservoirs with known storage--flux relationships and bidirectional exchange between soil
+and groundwater. Using only outlet discharge for calibration, evapotranspiration (ET), quickflow and net
+soil--groundwater exchange, including the days on which the direction of exchange is reversed, are recovered.
+However, the two components of the exchange cannot be identified individually. Application of the model to
+Sligo Creek, a small suburban watershed in Maryland, using hourly data and calibration based on log-discharge,
+resulted in a log-NSE of 0.87 for the test year with no negative values of storage.
 \end{abstract}
 
 \keywords{rainfall--runoff modeling \and physics-informed machine learning \and monotone neural networks \and implicit Euler \and discrete adjoint \and mass conservation}
@@ -89,10 +96,11 @@ catchment in Maryland, fitted on log-discharge, reaches a test-year log-NSE of 0
 % =====================================================================
 \section{Introduction}\label{sec:intro}
 
-Deep learning models of the rainfall--runoff relation, most prominently long short-term memory
-networks, now match or exceed calibrated conceptual models in predictive skill
-\citep{Kratzert2018,Kratzert2019}. Their internal states, however, are not storages, and nothing
-forces them to respect the water balance. Several lines of work put the balance back. Mass-conserving
+The predictive capability of deep learning models, particularly long short-term memory networks, in modeling
+rainfall--runoff relationships has been shown to be comparable or superior to that of calibrated conceptual
+models \citep{Kratzert2018,Kratzert2019}. However, the internal states of these networks do not represent
+water storages and there is no provision for satisfying the water balance. Several approaches have been
+proposed to account for conservation of mass. Mass-conserving
 recurrent cells redistribute a conserved quantity through gates \citep{Hoedt2021}; the
 Mass-Conserving Perceptron of \citet{WangGupta2024a} builds catchment models from gated,
 mass-conserving units and has been used to construct interpretable conceptual models
@@ -102,49 +110,58 @@ existing conceptual model, usually to predict its parameters
 \citep{Jiang2020,Feng2022,Shen2023}, and neural ordinary differential equations replace some or all
 of a model's right-hand side by a network \citep{Chen2018,Rackauckas2020,Hoge2022}.
 
-This paper concerns a narrower question that all of these face once fluxes are learned inside a
-storage model: \emph{what mathematical form should a learned storage--flux law take, how should the
-resulting model be stepped in time, and how should its gradient be computed?} The answers matter
-because conceptual hydrological models are stiff and nonlinear, and because the time-stepping
-scheme is part of the model: explicit schemes can produce negative storages and large errors at the
-daily step, which distorts calibrated parameters \citep{ClarkKavetski2010,KavetskiClark2010}.
-When the flux laws are learned, these problems become worse, because the optimizer can exploit a
-poorly behaved discretization.
+In the case where neural networks are used to represent the fluxes in a system of reservoirs, three questions
+arise regarding \emph{the functional form of the storage--flux relationships, the time discretization of the
+governing equations and the evaluation of the gradient of the resulting model.} These questions are of
+particular importance in view of the stiffness and nonlinearity of conceptual hydrologic models and the
+dependence of model behavior on the numerical scheme used. For instance, the use of an explicit scheme with a
+daily time step may result in negative storages and considerable numerical errors which, in turn, affect the
+estimated values of the parameters \citep{ClarkKavetski2010,KavetskiClark2010}. This problem is further
+compounded when the storage--flux relationships are estimated from data, as the optimization procedure may
+take advantage of errors associated with the discretization.
 
-We call the approach HERON, for \emph{Hydrologic Evolving Reservoir Operator Network}: the catchment is a
-network of reservoirs, each learned flux law is an operator that moves water between them, and the network
-structure can evolve, by adding stores, connections and losses, as the data warrant. Building on graph-based, implicitly solved compartment models such as OpenHydroQual
-\citep{Massoudieh2023}, in which a water system is a user-defined network of storage blocks joined by flux links and
-each time step is solved by Newton's method, HERON replaces the prescribed flux expressions of such models with learned
-monotone laws and adds exact gradients for fitting them. This paper develops the
-mathematics of a HERON model with a given structure and makes three contributions.
+In the approach presented here, referred to as HERON (\emph{Hydrologic Evolving Reservoir Operator Network}),
+a watershed is represented by a network of reservoirs. Each storage--flux relationship inferred from the data
+constitutes an operator describing the transfer of water between reservoirs. The structure of the network can
+evolve through the addition of reservoirs, connections and losses as warranted by the data. The formulation is
+based on graph-based compartment models such as OpenHydroQual \citep{Massoudieh2023}, in which the water
+system consists of a user-defined network of storage blocks connected by flux links and the resulting implicit
+equations are solved at each time step using Newton's method. In HERON, monotone functions estimated from data
+are used in place of the prescribed flux expressions and exact gradients are obtained for calibration. The
+focus of this paper is on the mathematical formulation of HERON for a given network structure. The three main
+contributions of this work are as follows.
 \begin{enumerate}
-\item \textbf{Constrained neural flux laws} (\cref{sec:flux}). Each flux is a one-hidden-layer
-network of the storage it drains, constructed so that it is zero at an empty store, non-negative, strictly
-increasing and Lipschitz, for every value of its weights. Mixing softplus and $\tanh$ units allows convex,
-concave and S-shaped laws. An evapotranspiration law with the same properties is bounded by potential
+\item \textbf{Constrained neural flux laws} (\cref{sec:flux}). Each flux is expressed as a function of storage
+in the reservoir from which it originates using a neural network with one hidden layer. For any set of
+weights, this function is non-negative, strictly increasing and Lipschitz continuous and vanishes at zero
+storage. The combined use of softplus and $\tanh$ units allows for convex, concave and S-shaped relationships.
+The expression for evapotranspiration has the same properties and is bounded from above by potential
 evapotranspiration.
 \item \textbf{An implicit scheme with guaranteed well-posedness} (\cref{sec:implicit}). We prove that the
 backward-Euler step has exactly one solution for any network, including two-way exchange between storages,
 that it keeps storages non-negative for any step size, and that the discrete scheme conserves water exactly.
-With storages ordered along an acyclic network the step reduces to a sequence of scalar, strictly monotone
-equations; with two-way exchange, repeated sweeps of the same scalar solves converge monotonically to it.
+For an acyclic network, appropriate ordering of the reservoirs results in a series of strictly monotone scalar
+equations. In the presence of bidirectional exchange, successive solutions of the same set of scalar equations
+converge monotonically to the solution of the system.
 \item \textbf{Exact gradients by a discrete adjoint} (\cref{sec:objective,sec:grad}). For a blended
 objective in discharge and log-discharge we derive the gradient with respect to all weights in closed
-form. The adjoint recursion is a backward sweep of small linear solves, triangular for an acyclic network. The gradient of each edge has a
-direct reading as the marginal value of routing one more unit of water along that edge.
+form. The adjoint equations are solved backwards in time and involve small systems of linear equations which
+are triangular for an acyclic network. The gradient associated with each edge can be interpreted in terms of
+the marginal value of transferring an additional unit of water along the edge.
 \end{enumerate}
 \Cref{sec:example} verifies the derivation and shows recovery of known laws in a synthetic catchment, and
 \cref{sec:sligo} applies the method to hourly data from a gauged suburban catchment.
-How the structure evolves, that is, \emph{which} network of storages to use, and applications to gauged basins
-are treated in a companion paper; here the network structure is given.
+The evolution of the network structure, i.e., the selection of the reservoirs and their interconnections, and
+applications to gauged watersheds are addressed in a companion paper. Here the structure is assumed to be
+known.
 
 % =====================================================================
 \section{Mass-conserving reservoir networks}\label{sec:model}
 
 In HERON, a catchment is represented by $N$ storages $S_i(t)\ge 0$ (mm) connected by $E$ fluxes, or edges, $F_e$
-(mm\,d$^{-1}$). Edge $e$ drains storage $\src(e)$ and either feeds another storage $\dst(e)$, leaves
-to the outlet, leaves as evapotranspiration (ET), or leaves as a deep loss. The structure is encoded by
+(mm\,d$^{-1}$). Each edge $e$ represents a flux originating in reservoir $\src(e)$ and discharging into
+another reservoir $\dst(e)$ or to the watershed outlet, or a loss due to evapotranspiration (ET) or deep
+drainage. The network structure is described by
 the incidence matrix $\vA\in\R^{N\times E}$,
 \begin{equation}
 A_{ie}=\begin{cases}-1 & i=\src(e),\\ +1 & i=\dst(e),\\ 0&\text{otherwise,}\end{cases}
@@ -157,7 +174,7 @@ and parameters $\vth$, the model is
 \frac{\dd\vS}{\dd t}=\mathbf b\,P(t)+\vA\,\vF\bigl(\vS,\mathrm{PET}(t);\vth\bigr),\qquad
 Q(t)=\mathbf c^\top\vF\bigl(\vS,\mathrm{PET}(t);\vth\bigr).
 \end{equation}
-Written out for storage $i$, \eqref{eq:ode} is
+The water balance equation for reservoir $i$ can be written in component form using \eqref{eq:ode} as
 \begin{equation}\label{eq:storage}
 \frac{\dd S_i}{\dd t}=b_iP(t)
 +\underbrace{\sum_{e\in\mathcal I:\,\dst(e)=i}F_e\;-\sum_{e\in\mathcal I:\,\src(e)=i}F_e}_{\text{exchange with other storages}}
@@ -169,25 +186,27 @@ catchment totals are the sums over storages: $Q=\sum_iQ_i=\mathbf c^\top\vF$, th
 \eqref{eq:ode}, $\mathrm{ET}=\sum_i\mathrm{ET}_i$ and $L=\sum_iL_i$.
 Every edge flux is non-negative and runs in the direction of its edge (\cref{sec:flux}), so $Q_i$,
 $\mathrm{ET}_i$, $L_i$ and $Q$ are non-negative. The exchange of a storage with the other storages, however,
-can have either sign: it is positive when the inflow from upstream storages exceeds the outflow to downstream
-storages, and negative otherwise. A storage can receive water from several storages and pass water on to
-several others. A two-way exchange, such as percolation from soil to groundwater and capillary rise back, is a
-pair of opposite edges between the same two storages, $f_{01}(S_0)$ and $f_{10}(S_1)$; their net value
-$f_{01}(S_0)-f_{10}(S_1)$ changes sign with the state.
+can be either positive or negative. It is positive when the inflow from upstream reservoirs exceeds the
+outflow to downstream reservoirs and negative otherwise. A reservoir may receive water from and discharge
+water to several other reservoirs. Bidirectional exchange, as in the case of percolation from the soil to
+groundwater and capillary rise from groundwater to the soil, is represented by two oppositely directed edges,
+$f_{01}(S_0)$ and $f_{10}(S_1)$. The net exchange $f_{01}(S_0)-f_{10}(S_1)$ changes sign depending on the
+state of the system.
 Summed over storages, each internal edge appears once with each sign and cancels (in matrix form, every
 column of $\vA$ sums to zero for an internal edge and to $-1$ for an edge that leaves the network, so
 $\mathbf 1^\top\vA\vF=-(Q+\mathrm{ET}+L)$), and
 \begin{equation}\label{eq:balance}
 \frac{\dd}{\dd t}\sum_iS_i=P-Q-\mathrm{ET}-L
 \end{equation}
-for every $\vth$. The catchment water balance is a property of the structure, not something the learning
-has to discover.
+for any value of $\vth$. Thus, the water balance at the watershed scale is satisfied by virtue of the network
+structure independently of the training of the neural networks.
 
-\paragraph{Ordering.} We number the storages so that internal edges go from a lower to a higher index as
-far as possible. Edges that go back to a lower index, return flows, are allowed. Without them the directed graph of
-internal edges is acyclic, as in the conceptual structures of the usual kind (soil, fast and slow reservoirs in
-series or in parallel); a two-way exchange makes a cycle. \Cref{fig:net} shows the two-storage network with
-two-way exchange used in \cref{sec:example}.
+\paragraph{Ordering.} To the extent possible, the reservoirs are numbered such that the index increases in the
+direction of flow. Return flows, i.e., flows to reservoirs having a lower index, are also allowed. In the
+absence of return flows the directed graph of internal edges is acyclic, as is the case for conventional
+conceptual models consisting of soil, fast and slow reservoirs in series or in parallel. Bidirectional
+exchange introduces a cycle in the graph. The two-reservoir system with bidirectional exchange considered in
+\cref{sec:example} is shown in \cref{fig:net}.
 
 \begin{figure}[t]
 \centering
@@ -213,18 +232,22 @@ storage it leaves (ET also depends on PET).}
 \end{figure}
 
 % =====================================================================
-\section{Monotone, zero-at-empty neural flux laws}\label{sec:flux}
+\section{Monotone neural flux functions vanishing at zero storage}\label{sec:flux}
 
-Each flux depends on the storage it drains: $F_e=f_e(S_{\src(e)};\vth_e)$, with ET also depending on
-PET. A storage--flux law should have three properties, shared by every conceptual law in common use
+The flux associated with edge $e$ is a function of the storage in the source reservoir, i.e.,
+$F_e=f_e(S_{\src(e)};\vth_e)$. In the case of ET, the flux is also a function of PET. We require that the
+storage--flux relationships satisfy three conditions common to all widely used conceptual formulations
 (linear and power-law reservoirs, the Kirchner recession law \citep{Kirchner2009}, the flexible
 constitutive functions of \citet{Fenicia2011}):
 \begin{enumerate}
-\item[(P1)] $f_e(0)=0$: an empty store releases nothing;
-\item[(P2)] $f_e(S)\ge0$ for $S\ge0$: the flux runs in the direction of the edge;
-\item[(P3)] $f_e$ is non-decreasing in $S$: a fuller store drains at least as fast.
+\item[(P1)] $f_e(0)=0$, i.e., the outflow is zero at zero storage.
+\item[(P2)] $f_e(S)\ge0$ for $S\ge0$, i.e.,
+the direction of flow coincides with that of the edge.
+\item[(P3)] $f_e$ is non-decreasing in $S$, i.e., an
+increase in storage cannot result in a decrease in outflow.
 \end{enumerate}
-We impose these properties exactly, by construction, rather than through penalties.
+These conditions are satisfied exactly through the functional form of the neural network without the use of
+penalty terms.
 
 \subsection{Construction}
 Let $x=S/s_{\mathrm{ref}}$ be the storage scaled by a reference storage, and let $\splus(z)=\log(1+e^z)$
@@ -239,16 +262,18 @@ where $\varphi_h=\splus$ for $h\le\lceil H/2\rceil$ and $\varphi_h=\tanh$ otherw
 f_e(S)=q_{\mathrm{ref}}\,g\bigl(S/s_{\mathrm{ref}};\vth_e\bigr)\quad\text{(drainage, percolation, loss)},\qquad
 f_{\mathrm{ET}}(S,\mathrm{PET})=\mathrm{PET}\cdot\tanh\!\Bigl[g\bigl(S/s_{\mathrm{ref}};\vth_{\mathrm{ET}}\bigr)\Bigr],
 \end{equation}
-with $q_{\mathrm{ref}}$ a reference flux. The subtraction of $\varphi_h(b_h)$ anchors each unit at the
-origin; the softplus reparameterization of the output weights and slopes makes them positive without
-bound constraints. The scales $s_{\mathrm{ref}}$ and $q_{\mathrm{ref}}$ are fixed constants chosen before fitting,
-not learned: a typical storage and a typical flux for the catchment and the time step (the values used are given
-with each application). They do not restrict the laws that can be represented, since a change of $s_{\mathrm{ref}}$
-is absorbed by the slopes $\beta_h$ and a change of $q_{\mathrm{ref}}$ by the output weights $\alpha_h$; they only
-set the scale of the starting weights and keep the weights of order one, which helps the optimizer.
+where $q_{\mathrm{ref}}$ is a reference flux. Subtraction of $\varphi_h(b_h)$ ensures that the contribution of
+each unit vanishes at the origin. The softplus transformation ensures positivity of the output weights and
+slopes without imposing bounds on the parameters. The reference values $s_{\mathrm{ref}}$ and
+$q_{\mathrm{ref}}$ are specified prior to calibration based on typical values of storage and flux for the
+watershed and time step considered and are given for each application. The choice of these values does not
+limit the range of functions that can be represented. A change in $s_{\mathrm{ref}}$ can be accommodated by a
+corresponding change in the slopes $\beta_h$ and a change in $q_{\mathrm{ref}}$ by adjusting the output
+weights $\alpha_h$. The purpose of the scaling is to facilitate optimization by setting the scale of the
+initial weights and maintaining the weights of order unity.
 
-\paragraph{What the construction guarantees.}\label{prop:flux} Whatever the weights $\vth_e$, the learned laws behave as
-storage--flux laws should:
+\paragraph{Properties of the flux functions.}\label{prop:flux} The following properties hold for any set of
+weights $\vth_e$.
 \begin{enumerate}
 \item[(a)] every law is zero at an empty store, non-negative and strictly increasing in storage, so (P1)--(P3) hold
 (each bracket in \eqref{eq:g} vanishes at $x=0$, and every unit has a positive weight and a positive slope);
@@ -256,16 +281,17 @@ storage--flux laws should:
 \item[(c)] ET never exceeds its potential rate, $0\le f_{\mathrm{ET}}<\mathrm{PET}$;
 \item[(d)] a law grows at most linearly at large storage, with slope $\sum_{h\le\lceil H/2\rceil}\alpha_h\beta_h$, because
 softplus becomes linear and $\tanh$ saturates;
-\item[(e)] no change of the weights can move a law away from zero at an empty store (every derivative in
+\item[(e)] the flux at zero storage is independent of the weights (all the derivatives in
 \eqref{eq:gth} below vanishes at $x=0$).
 \end{enumerate}
 
-The mixture of convex (softplus) and concave, saturating ($\tanh$) units lets the sum be convex, concave or
-S-shaped, so threshold-like drainage, saturating percolation and near-linear baseflow are all reachable
-with a few units. Property (d) is a deliberate limit on extrapolation: outside the range of storage seen in
-training, a learned law continues at most linearly. Other inputs (rainfall intensity for infiltration excess,
-temperature for melt) can be added to $g$ without changing anything below, provided monotonicity in $S$ is
-kept.
+The combination of convex (softplus) and concave, saturating ($\tanh$) functions allows for the representation
+of convex, concave and S-shaped relationships. Consequently, threshold behavior in drainage, saturation of the
+percolation rate and nearly linear baseflow can be represented using a small number of units. Property (d) is
+imposed in order to limit extrapolation beyond the range of storages used for training to at most linear
+growth. Other variables, e.g., rainfall intensity in the case of infiltration excess and temperature in the
+case of snowmelt, can be incorporated in $g$ without affecting the subsequent derivations provided that
+monotonicity with respect to $S$ is maintained.
 
 \paragraph{Derivatives.} With $z_h=\beta_hx+b_h$, the derivatives used by the solver and the gradient are
 \begin{equation}\label{eq:gth}
@@ -279,9 +305,10 @@ $\partial f_e/\partial\vth_e=q_{\mathrm{ref}}\,\partial g/\partial\vth_e$; for E
 $\kappa=\mathrm{PET}\bigl(1-\tanh^2[g]\bigr)$, $\partial f_{\mathrm{ET}}/\partial S=\kappa\,(\partial g/\partial x)/s_{\mathrm{ref}}$ and
 $\partial f_{\mathrm{ET}}/\partial\vth=\kappa\,\partial g/\partial\vth$.
 
-\paragraph{Relation to monotone networks.} Positivity of weights is the classical route to monotone neural
-networks \citep{Sill1998,Daniels2010}. What is specific here is the anchoring at the origin (P1),
-which the water balance requires, and the bounded ET form (c).
+\paragraph{Relation to monotone networks.} The use of positive weights to ensure monotonicity of neural
+networks is well established \citep{Sill1998,Daniels2010}. The specific features of the present formulation
+are the condition of zero flux at zero storage (P1), as required by the water balance, and the upper bound
+imposed on ET (c).
 
 % =====================================================================
 \section{Implicit time stepping}\label{sec:implicit}
@@ -293,8 +320,9 @@ $\mathrm{PET}_j$ over $[t_j,t_{j+1}]$ and evaluates the fluxes at the end-of-ste
 \mathbf R^j\equiv\vS^{j+1}-\vS^j-\Delta t\bigl[\mathbf bP_j+\vA\vF(\vS^{j+1},\mathrm{PET}_j;\vth)\bigr]=\mathbf 0,
 \qquad\hat Q_j=\mathbf c^\top\vF(\vS^{j+1},\mathrm{PET}_j;\vth).
 \end{equation}
-Because the fluxes that change the storages are the same fluxes that are reported, $\hat Q_j$ is exactly the
-mean outflow over the step in the discrete balance, which is what a gauge reports as an interval mean.
+Since the same fluxes are used in calculating the change in storage and in reporting discharge, $\hat Q_j$
+represents exactly the average outflow over the time interval in the discrete water balance, consistent with
+the interval average reported at a gauging station.
 
 \paragraph{Exact mass conservation.}\label{prop:mass} The discrete step conserves water exactly, for any $\Delta t$ and any
 weights: every solution of \eqref{eq:step} satisfies
@@ -319,23 +347,29 @@ each law by $f_e(S)=0$ for $S<0$, which keeps (P1)--(P3), and write \eqref{eq:st
 \mathbf r^j=\vS^j+\Delta t\mathbf bP_j .
 \end{equation}
 
-\paragraph{The step always has one, non-negative, solution.}\label{prop:wellposed} If every law satisfies
+\paragraph{Existence, uniqueness and non-negativity of the solution.}\label{prop:wellposed} If every law
+satisfies
 (P1)--(P3), then for any network (with or without two-way exchange) and any $\Delta t>0$ the backward-Euler step has
-exactly one solution, and it keeps every storage non-negative, so storages stay non-negative for all time. Positivity
-is easy to see: if a storage came out negative, every edge leaving it would carry zero flux, and its row of
-\eqref{eq:step}, $S^{j+1}_i=S^j_i+\Delta t\bigl[b_iP_j+\sum_{e:\dst(e)=i}F_e\bigr]$, would make it non-negative after all.
+a unique solution for which all storages remain non-negative at all times. To show this, assume that the
+storage in reservoir $i$ at the end of a time step is negative. All fluxes originating in this reservoir would
+then be zero. The corresponding row of \eqref{eq:step} would yield $S^{j+1}_i=S^j_i+\Delta
+t\bigl[b_iP_j+\sum_{e:\dst(e)=i}F_e\bigr]$, implying that the storage is non-negative, contrary to the
+assumption.
 Existence and uniqueness follow from the monotonicity of the laws, which makes the step expansive in total water,
 \begin{equation}\label{eq:l1}
 \|\mathcal G(\vS)-\mathcal G(\vS')\|_1\ge\|\vS-\vS'\|_1 ,
 \end{equation}
-so $\mathcal G$ is one-to-one, and with its continuity also onto (by invariance of domain, since \eqref{eq:l1} keeps its range closed). A by-product of \eqref{eq:l1} is that a step never amplifies
-a perturbation of the storages or the rain, in total water.
+from which it follows that $\mathcal G$ is one-to-one. Furthermore, since $\mathcal G$ is continuous and its range is
+closed by virtue of \eqref{eq:l1}, it is also onto by invariance of domain. An additional implication of
+\eqref{eq:l1} is that perturbations in storage or precipitation are not amplified over a time step in terms of
+total water.
 
-The guarantee holds whatever the weights are, so it holds at every iterate of the optimizer: the optimizer
-cannot reach a region of parameter space where the simulation fails or creates water. This is the main
-reason for the implicit scheme. Explicit Euler, by contrast, keeps storages non-negative only under a step
-restriction of the form $\Delta t\sum_ef_e(S)\le S$, which depends on the learned laws and therefore changes during
-training \citep{ClarkKavetski2010}.
+The main motivation for using an implicit scheme is that these properties hold for any set of weights and
+hence at each iteration of the optimization procedure. Consequently, there is no region of the parameter space
+in which the simulation fails or results in the creation of water. In the case of the explicit Euler method,
+non-negativity of storage requires a restriction of the form $\Delta t\sum_ef_e(S)\le S$ on the time step.
+This restriction depends on the storage--flux relationships and therefore varies in the course of training
+\citep{ClarkKavetski2010}.
 
 \subsection{Solving the step}
 Row $i$ of \eqref{eq:step}, with the other storages held fixed, is the scalar equation
@@ -351,9 +385,10 @@ increasing in the storages that feed storage $i$.
 triangular and storage $i$ receives inflow only from storages with a lower index. Solving \eqref{eq:scalar} for
 $i=0,1,\dots,N-1$ in turn, with the inflows of already-solved storages, gives $\vS^{j+1}$ in one sweep.
 
-\paragraph{Two-way exchange.} With return flows some inflows come from storages that are solved later in the
-sweep. We then repeat the sweep, each time using the latest value of every storage (nonlinear Gauss--Seidel), and
-start from $\vS^{(0)}=\mathbf 0$, so the return flows are zero in the first sweep.
+\paragraph{Two-way exchange.} In the presence of return flows, some of the inflows depend on storages which
+are evaluated subsequently in the same iteration. Accordingly, the equations are solved iteratively using the
+most recent value of each storage (nonlinear Gauss--Seidel method). The initial estimate is taken as
+$\vS^{(0)}=\mathbf 0$ so that all return flows are zero during the first iteration.
 
 \label{prop:gs}The sweeps converge to the solution of the step and approach it from below,
 $\mathbf 0=\vS^{(0)}\le\vS^{(1)}\le\vS^{(2)}\le\dots\le\vS^{j+1}$: each scalar root increases with the inflows it
@@ -374,15 +409,17 @@ The model step need not equal the observation interval $\Delta t_{\mathrm{obs}}$
 forcing is held constant over the interval, \eqref{eq:step} is applied $m$ times, and the simulated interval
 discharge is the mean of the substep discharges,
 $\hat Q^{\mathrm{obs}}_\tau=\frac1m\sum_{j=\tau m}^{\tau m+m-1}\hat Q_j$, which is again exactly the outflow volume of the
-interval divided by $\Delta t_{\mathrm{obs}}$. Backward Euler is first-order accurate \citep{HairerWanner1996}, so substeps
-are the way to control discretization error when the observation interval is long compared with the fastest
-response; \cref{sec:example} quantifies this.
+interval divided by $\Delta t_{\mathrm{obs}}$. In view of the first-order accuracy of the backward Euler
+method \citep{HairerWanner1996}, subdivision of the observation interval provides a means of controlling the
+discretization error when this interval is large compared to the shortest response time. The effect of the
+time step size is quantified in \cref{sec:example}.
 
 % =====================================================================
 \section{A blended objective in discharge and log-discharge}\label{sec:objective}
 
-Let $\mathcal T$ be the scored intervals (the training period, after a spin-up that is simulated but not
-scored) and $Q_j$ the observed discharge. For a transform $y$ of discharge define the normalized squared error
+Let $\mathcal T$ denote the set of time intervals used in evaluating the objective function during training,
+excluding the initial spin-up period for which the model is also run, and $Q_j$ the observed discharge. For a
+given transformation $y$ of discharge, the normalized squared error is defined as
 \begin{equation}
 E_y=\frac{\sum_{j\in\mathcal T}\bigl(y(\hat Q_j)-y(Q_j)\bigr)^2}{\Sigma_y},\qquad
 \Sigma_y=\sum_{j\in\mathcal T}\bigl(y(Q_j)-\overline{y(Q)}\bigr)^2,
@@ -398,17 +435,20 @@ $\epsilon=0.01\,\overline Q$ is a small flow that keeps the logarithm finite, an
 weight. $\Sigma_y$ and $\epsilon$ depend only on observations. Since $\hat Q_j\ge0$
 (\cref{prop:flux}), the logarithm is always defined.
 
-The gradient needs only the sensitivity of the loss to each simulated discharge,
+In order to evaluate the gradient, only the sensitivity of the objective function to each simulated discharge
+is required,
 $\ell_j=\partial\mathcal L/\partial\hat Q_j$, which is zero outside $\mathcal T$ and inside it is
 \begin{equation}\label{eq:ell}
 \ell_j=(1-\rho)\frac{2(\hat Q_j-Q_j)}{\Sigma_Q}
 +\rho\,\frac{2\bigl[\log(\hat Q_j+\epsilon)-\log(Q_j+\epsilon)\bigr]}{\Sigma_{\log Q}\,(\hat Q_j+\epsilon)}
 +\frac{2w_V V}{\sum_{j'\in\mathcal T}Q_{j'}} .
 \end{equation}
-The factor $1/(\hat Q_j+\epsilon)$ is why the log term emphasizes low flows: the same absolute error costs more
-when the flow is small. With substeps, each substep discharge has sensitivity $\ell^{\mathrm{obs}}_\tau/m$. Any other
-differentiable objective in $\hat Q$ (Kling--Gupta efficiency \citep{Gupta2009}, a Box--Cox transform, a term
-on an observed storage) changes only \eqref{eq:ell}; nothing in \cref{sec:grad} depends on the choice.
+The factor $1/(\hat Q_j+\epsilon)$ accounts for the greater weight assigned to low flows by the logarithmic
+term, since a given absolute error has a larger effect at lower discharges. When substeps are used, the
+sensitivity with respect to each substep discharge is $\ell^{\mathrm{obs}}_\tau/m$. Use of other
+differentiable objective functions of $\hat Q$, e.g., the Kling--Gupta efficiency \citep{Gupta2009}, a
+Box--Cox transformation or the inclusion of a term for an observed storage, affects only \eqref{eq:ell}. The
+derivations presented in \cref{sec:grad} are independent of this choice.
 
 % =====================================================================
 \section{Exact gradients}\label{sec:grad}
@@ -420,7 +460,8 @@ laws, and indirectly, through every earlier state:
 \begin{equation}\label{eq:total}
 \frac{\dd\mathcal L}{\dd\vth}=\sum_{j=0}^{T-1}\ell_j\,\mathbf c^\top\Bigl(\mathbf F^j_\theta+\mathbf D^j\frac{\dd\vS^{j+1}}{\dd\vth}\Bigr)+2\gamma\vth .
 \end{equation}
-The state sensitivities are the difficulty. They can be carried forward in time or eliminated by an adjoint.
+The main difficulty in evaluating this expression is the calculation of the state sensitivities. These can
+either be evaluated forward in time or eliminated through the use of an adjoint formulation.
 
 \subsection{Forward sensitivities}
 Since $\mathbf R^j(\vS^{j+1},\vS^j,\vth)=\mathbf 0$ along the solution and $\mathbf J^j$ is invertible, the implicit
@@ -428,8 +469,9 @@ function theorem gives, for $\mathbf Z^j=\dd\vS^j/\dd\vth$ with $\mathbf Z^0=\ma
 \begin{equation}\label{eq:fwd}
 \mathbf J^j\mathbf Z^{j+1}=\mathbf Z^j+\Delta t\bigl(\vA\mathbf F^j_\theta+P_j\mathbf b_\theta\bigr),
 \end{equation}
-a solve with the M-matrix $\mathbf J^j$ and $p$ right-hand sides per step (a triangular one for an acyclic network). The cost is $O(TNp)$ for $p$ parameters, which
-makes it a useful check but an expensive training gradient.
+which requires the solution of a system of equations with the M-matrix $\mathbf J^j$ and $p$ right-hand sides
+at each time step. For acyclic networks the system is triangular. The computational cost of $O(TNp)$ for $p$
+parameters makes this approach useful for verification but expensive for training.
 
 \subsection{Discrete adjoint}
 \label{thm:adj}The adjoint replaces the state sensitivities by one backward recursion. Define $\vlam^T=\mathbf 0$ and,
@@ -488,31 +530,35 @@ $\rho_k$). Rows $i$ and $k$ of \eqref{eq:adj} are
 \end{equation}
 with $d_{ik}=a_ia_k-(\Delta t)^2\varphi_{ik}\varphi_{ki}$. Since $a_i\ge1+\Delta t\varphi_{ik}$ and $a_k\ge1+\Delta t\varphi_{ki}$,
 $d_{ik}\ge(1+\Delta t\varphi_{ik})(1+\Delta t\varphi_{ki})-(\Delta t)^2\varphi_{ik}\varphi_{ki}=1+\Delta t(\varphi_{ik}+\varphi_{ki})\ge1$, so the
-division is always safe; this is the M-matrix property of $\mathbf J^j$ for the pair. A longer cycle gives a larger
+denominator is bounded away from zero. This is the M-matrix property of $\mathbf J^j$ for the pair. A longer cycle gives a larger
 block, solved by Gaussian elimination without pivoting, which is stable because the rows of $(\mathbf J^j)^\top$ are
-diagonally dominant. Either way the adjoint step is a direct solve with no iteration, and the gradient \eqref{eq:grad}--\eqref{eq:gradrain} and its agreement with forward sensitivities hold
-unchanged: their proofs use only the invertibility of $\mathbf J^j$.
+diagonally dominant. In both cases the adjoint equations are solved directly without iteration. The expressions for the gradient \eqref{eq:grad}--\eqref{eq:gradrain} and the equivalence with forward sensitivities remain valid since the derivations require only the invertibility of $\mathbf J^j$.
 
 \paragraph{Interpretation.} $\lambda^j_i$ is the sensitivity of the loss to a unit of water added to storage
 $i$ during step $j$. The weight $\omega^j_e$ is then the marginal value of sending one more unit of water
 along edge $e$ during step $j$: its immediate effect on the outlet ($\ell_jc_e$), plus the change in future
 loss from removing water from the source and adding it to the destination. For a single store with one
-outlet law, $\omega^j=\ell_j-\Delta t\lambda^j$: raising the outflow raises the present discharge but drains the
-store and lowers all later discharge (\cref{app:example} works this case out by hand).
+outlet law, $\omega^j=\ell_j-\Delta t\lambda^j$. An increase in outflow results in an increase in discharge
+during the current time step and a reduction in storage and hence in all subsequent discharges. The derivation
+for this case is presented in \cref{app:example}.
 
-\paragraph{Cost.} One forward simulation, one backward sweep of $O(N+E)$ operations per step for an acyclic network
-(at most $O(N^3)$ with two-way exchange, for the handful of storages of a conceptual model), and one
-weighted sum of $\partial F_e/\partial\vth_e$ over time: about one extra simulation, independent of $p$.
+\paragraph{Computational cost.} Evaluation of the gradient requires one forward simulation, one backward
+solution and a weighted summation of $\partial F_e/\partial\vth_e$ over time. The backward solution requires
+$O(N+E)$ operations per time step for an acyclic network and at most $O(N^3)$ operations in the presence of
+bidirectional exchange, where $N$ is typically small in conceptual models. The additional computational effort
+is approximately equivalent to one simulation and is independent of $p$.
 Memory is $O(T(N+E+Ep_e))$ for the stored states and flux derivatives. The algorithm is the one that
 reverse-mode automatic differentiation would produce for this computation \citep{GriewankWalther2008}, but
-written out by hand it needs no AD library, ports directly to compiled code, and does not tape the Newton
-iterations. Continuous and discrete adjoints in geophysics and for differential-algebraic systems are reviewed
-by \citet{Plessix2006} and \citet{Cao2003}; we differentiate the discrete scheme, so the gradient is exact for
-the model that is actually run.
+its explicit formulation eliminates the need for an automatic differentiation library, facilitates
+implementation in compiled languages and avoids recording the Newton iterations. Reviews of continuous and
+discrete adjoint methods in geophysics and for differential-algebraic systems are provided by
+\citet{Plessix2006} and \citet{Cao2003}. Since differentiation is performed on the discretized equations, the
+gradient is exact for the numerical model used in the simulations.
 
-\paragraph{Newton iterations do not enter.} The adjoint gradient \eqref{eq:grad} uses only the converged state and $\mathbf J^j$ at
-that state; it never differentiates through the iteration count, the bisection safeguard or the starting
-guess. The same principle underlies implicit differentiation of equilibrium layers in deep learning
+\paragraph{Effect of the Newton iterations.} Evaluation of the adjoint gradient in \eqref{eq:grad} requires
+only the converged state and the corresponding value of $\mathbf J^j$. Differentiation with respect to the
+number of iterations, the bisection safeguard or the initial estimate is therefore unnecessary. The same
+principle is used in implicit differentiation of equilibrium layers in deep learning
 \citep{Bai2019}. The gradient is exact for the exact root; with a residual tolerance of $10^{-12}$ the
 difference is far below the finite-difference error of any check (\cref{sec:example}).
 
@@ -529,9 +575,11 @@ difference is far below the finite-difference error of any check (\cref{sec:exam
 % =====================================================================
 \section{Discussion}\label{sec:discussion}
 
-\paragraph{What the constraints buy.} (P1)--(P3) exclude only shapes that a storage--flux law should not have, and they are what make the step well posed (\cref{prop:wellposed}) for every weight vector. A consequence is that the
-training problem is an ordinary smooth optimization: the simulation never fails, every storage stays
-non-negative, and the water balance holds to the Newton tolerance at every iterate.
+\paragraph{Role of the constraints.} Conditions (P1)--(P3) exclude only physically inadmissible forms of the
+storage--flux relationships and ensure that the problem at each time step is well posed for any set of weights
+(\cref{prop:wellposed}). Consequently, training can be formulated as a standard smooth optimization problem.
+At each iteration the simulation proceeds without failure, the storages remain non-negative and the water
+balance is satisfied within the tolerance specified for Newton's method.
 
 \paragraph{Relation to the Mass-Conserving Perceptron.} The closest work to HERON is the Mass-Conserving Perceptron (MCP)
 of \citet{WangGupta2024a,WangGupta2024b,WangGupta2025}, which also builds catchment models from mass-conserving
@@ -541,24 +589,32 @@ fluxes of a unit are gated fractions of its current storage, $O_t=G^O_t X_t$ wit
 $0\le G^O_t\le1$ (a sigmoid or a small network of the state and, for losses, of PET; in \citet{WangGupta2025} the gates
 are non-decreasing in the state), and the state is advanced by the discrete-time update
 $X_{t+1}=X_t+U_t-O_t-L_t$ at the daily step of the data used in all of these studies. In HERON the
-learned object is a continuous-time constitutive law $f_e(S)$ with explicit shape constraints, the time
-discretization is a separate, implicit choice with the guarantees of \cref{sec:implicit}, and the gradient is the
-hand-derived discrete adjoint of \cref{sec:grad}. Because the law is a function of storage rather than of
-the step, it can be run at any step size or number of substeps and compared directly with conceptual laws.
+quantity estimated from the data is a continuous-time constitutive relationship $f_e(S)$ subject to explicit
+constraints on its shape. The time discretization is specified independently using an implicit scheme with the
+properties described in \cref{sec:implicit}. The gradient is obtained using the analytical derivation of the
+discrete adjoint presented in \cref{sec:grad}. Since the constitutive relationship depends on storage and is
+independent of the time step, it can be used with any time step size or number of substeps and compared
+directly with conceptual relationships.
 
-\paragraph{Identifiability.} Internal fluxes are never observed. In the example they are nonetheless recovered,
-because the water balance ties the ET/runoff partition to the long-term volume, the constraints exclude
-non-physical shapes, and the dynamics separate fast from slow stores. Storage levels are a different matter:
-a store that never empties is determined only up to a constant offset, because only changes in storage enter
-the balance. Where several internal arrangements explain the outlet equally well \citep{Beven2006},
-observations of storages or fluxes (soil moisture, groundwater levels, ET products) enter the objective as
-extra terms, which changes only the direct sensitivities $\bm\eta^j$ and $\ell_j$.
+\paragraph{Identifiability.} In the synthetic example, the internal fluxes are recovered without using
+observations of these fluxes in the calibration. This can be attributed to the dependence of the long-term
+volume partitioning between ET and runoff on the water balance, the exclusion of nonphysical functional forms
+by the constraints and the different time scales associated with the fast and slow reservoirs. However, since
+only changes in storage appear in the water balance, the storage in a reservoir which never empties can only
+be determined up to an additive constant. In cases where several internal configurations result in equally
+good estimates of outlet discharge \citep{Beven2006}, observations of storage or fluxes, e.g., soil moisture,
+groundwater levels or ET products, can be incorporated as additional terms in the objective function. This
+only affects the direct sensitivities $\bm\eta^j$ and $\ell_j$.
 
-\paragraph{Limitations.} The construction assumes each flux depends on a single storage. Two-way exchange is
-represented by a pair of opposite edges, each a law of its own source; an exchange driven by a difference of
-storages (a head gradient) is not of this form and would need laws of two arguments, monotone in opposite senses. Backward Euler is first order, and a learned law partly absorbs discretization error at large
-steps, which substeps control. Property (d) in \cref{prop:flux} bounds extrapolation at most linearly, which is
-conservative but may underestimate extreme events beyond the training range.
+\paragraph{Limitations.} In the present formulation each flux is assumed to depend on the storage in a single
+reservoir. Bidirectional exchange is represented by two oppositely directed fluxes, each of which depends on
+the storage in the corresponding source reservoir. Representation of exchange driven by a difference in
+storage (a hydraulic head gradient) would require a function of two variables with opposite directions of
+monotonicity. Due to the first-order accuracy of the backward Euler method, part of the discretization error
+is incorporated in the estimated storage--flux relationships when large time steps are used. This effect can
+be controlled by subdividing the time step. The restriction to at most linear growth imposed by property (d)
+in \cref{prop:flux} provides a conservative means of extrapolation but may result in underestimation of
+extreme events outside the range of the training data.
 
 \section*{Code and data availability}
 The HERON code (model, implicit solver and adjoint, in Python with an optional compiled core), the scripts that
@@ -580,7 +636,7 @@ $\partial b_{i_r}/\partial\zeta_q=b_{i_r}(\delta_{rq}-b_{i_q})$. The shares sum 
 split moves rain between stores without creating or destroying it. $\bm\zeta$ enters only through $-\Delta t\,P_j\mathbf b$ in
 $\mathbf R^j$, which gives \eqref{eq:gradrain}.
 
-\section{A worked example: one store, two steps}\label{app:example}
+\section{Illustrative example for a single reservoir and two time steps}\label{app:example}
 Take one store with a single outlet law $f(S;\theta)$, $\Delta t=1$, no ridge term, and rain $P_0,P_1$. Write $f_j$,
 $f'_j$, $f_{\theta,j}$ for $f$, $\partial f/\partial S$, $\partial f/\partial\theta$ at $S^j$. The steps are
 $S^1+f(S^1)=S^0+P_0$ and $S^2+f(S^2)=S^1+P_1$, with $\hat Q_0=f_1$, $\hat Q_1=f_2$.
