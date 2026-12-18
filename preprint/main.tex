@@ -231,42 +231,42 @@ We impose these properties exactly, by construction, rather than through penalti
 \subsection{Construction}
 Let $x=S/s_{\mathrm{ref}}$ be the storage scaled by a reference storage, and let $\splus(z)=\log(1+e^z)$
 (softplus) and $\sigma(z)=1/(1+e^{-z})$ (logistic), so that $\splus'=\sigma$. For an edge with $H$ hidden units
-and unconstrained parameters $\vth_e=(a_k,w_k,b_k)_{k=1}^H$, define
+and unconstrained parameters $\vth_e=(a_h,w_h,b_h)_{h=1}^H$, define
 \begin{equation}\label{eq:g}
-g(x;\vth_e)=\sum_{k=1}^H\alpha_k\bigl[\varphi_k(\beta_kx+b_k)-\varphi_k(b_k)\bigr],\qquad
-\alpha_k=\splus(a_k),\quad\beta_k=\splus(w_k),
+g(x;\vth_e)=\sum_{h=1}^H\alpha_h\bigl[\varphi_h(\beta_hx+b_h)-\varphi_h(b_h)\bigr],\qquad
+\alpha_h=\splus(a_h),\quad\beta_h=\splus(w_h),
 \end{equation}
-where $\varphi_k=\splus$ for $k\le\lceil H/2\rceil$ and $\varphi_k=\tanh$ otherwise. The flux laws are
+where $\varphi_h=\splus$ for $h\le\lceil H/2\rceil$ and $\varphi_h=\tanh$ otherwise. The flux laws are
 \begin{equation}\label{eq:laws}
 f_e(S)=q_{\mathrm{ref}}\,g\bigl(S/s_{\mathrm{ref}};\vth_e\bigr)\quad\text{(drainage, percolation, loss)},\qquad
 f_{\mathrm{ET}}(S,\mathrm{PET})=\mathrm{PET}\cdot\tanh\!\Bigl[g\bigl(S/s_{\mathrm{ref}};\vth_{\mathrm{ET}}\bigr)\Bigr],
 \end{equation}
-with $q_{\mathrm{ref}}$ a reference flux. The subtraction of $\varphi_k(b_k)$ anchors each unit at the
+with $q_{\mathrm{ref}}$ a reference flux. The subtraction of $\varphi_h(b_h)$ anchors each unit at the
 origin; the softplus reparameterization of the output weights and slopes makes them positive without
 bound constraints. The scales $s_{\mathrm{ref}}$ and $q_{\mathrm{ref}}$ are fixed constants chosen before fitting,
 not learned: a typical storage and a typical flux for the catchment and the time step (the values used are given
 with each application). They do not restrict the laws that can be represented, since a change of $s_{\mathrm{ref}}$
-is absorbed by the slopes $\beta_k$ and a change of $q_{\mathrm{ref}}$ by the output weights $\alpha_k$; they only
+is absorbed by the slopes $\beta_h$ and a change of $q_{\mathrm{ref}}$ by the output weights $\alpha_h$; they only
 set the scale of the starting weights and keep the weights of order one, which helps the optimizer.
 
 \begin{proposition}[Properties of the flux laws]\label{prop:flux}
 For every $\vth_e\in\R^{3H}$:
 \begin{enumerate}
-\item[(a)] $g(0)=0$, $g$ is $C^\infty$, and $g'(x)=\sum_k\alpha_k\beta_k\varphi_k'(\beta_kx+b_k)>0$. Hence
+\item[(a)] $g(0)=0$, $g$ is $C^\infty$, and $g'(x)=\sum_h\alpha_h\beta_h\varphi_h'(\beta_hx+b_h)>0$. Hence
 $f_e$ satisfies (P1)--(P3), with strict monotonicity, and $f_{\mathrm{ET}}$ satisfies them for every
 $\mathrm{PET}>0$.
-\item[(b)] $0<g'(x)\le\sum_k\alpha_k\beta_k$: $g$ is globally Lipschitz.
+\item[(b)] $0<g'(x)\le\sum_h\alpha_h\beta_h$: $g$ is globally Lipschitz.
 \item[(c)] $0\le f_{\mathrm{ET}}<\mathrm{PET}$.
-\item[(d)] As $x\to\infty$, $g(x)=\bigl(\sum_{k\le\lceil H/2\rceil}\alpha_k\beta_k\bigr)x+O(1)$: the law grows at most linearly.
+\item[(d)] As $x\to\infty$, $g(x)=\bigl(\sum_{h\le\lceil H/2\rceil}\alpha_h\beta_h\bigr)x+O(1)$: the law grows at most linearly.
 \item[(e)] At $x=0$ the derivatives of $g$ with respect to every parameter vanish, so no parameter
 change can move $f_e(0)$ away from zero.
 \end{enumerate}
 \end{proposition}
 \begin{proof}
-(a) Each bracket in \eqref{eq:g} vanishes at $x=0$. $\alpha_k,\beta_k>0$, and $\varphi_k'>0$ for both
+(a) Each bracket in \eqref{eq:g} vanishes at $x=0$. $\alpha_h,\beta_h>0$, and $\varphi_h'>0$ for both
 activations ($\sigma>0$, $1-\tanh^2>0$), so $g'>0$; then $g(x)>0$ for $x>0$. For ET, $\tanh$ is increasing and
 $\tanh(0)=0$. (b) $0<\sigma\le1$ and $0<1-\tanh^2\le1$. (c) $g\ge0$ and $0\le\tanh<1$. (d) $\splus(z)=z+O(e^{-z})$ as
-$z\to\infty$ and $\tanh$ is bounded. (e) See \eqref{eq:gth}: at $x=0$, $z_k=b_k$.
+$z\to\infty$ and $\tanh$ is bounded. (e) See \eqref{eq:gth}: at $x=0$, $z_h=b_h$.
 \end{proof}
 
 The mixture of convex (softplus) and concave, saturating ($\tanh$) units lets the sum be convex, concave or
@@ -276,12 +276,12 @@ training, a learned law continues at most linearly. Other inputs (rainfall inten
 temperature for melt) can be added to $g$ without changing anything below, provided monotonicity in $S$ is
 kept.
 
-\paragraph{Derivatives.} With $z_k=\beta_kx+b_k$, the derivatives used by the solver and the gradient are
+\paragraph{Derivatives.} With $z_h=\beta_hx+b_h$, the derivatives used by the solver and the gradient are
 \begin{equation}\label{eq:gth}
-\frac{\partial g}{\partial x}=\sum_k\alpha_k\beta_k\varphi_k'(z_k),\quad
-\frac{\partial g}{\partial a_k}=\sigma(a_k)\bigl[\varphi_k(z_k)-\varphi_k(b_k)\bigr],\quad
-\frac{\partial g}{\partial w_k}=\alpha_k\varphi_k'(z_k)\,x\,\sigma(w_k),\quad
-\frac{\partial g}{\partial b_k}=\alpha_k\bigl[\varphi_k'(z_k)-\varphi_k'(b_k)\bigr].
+\frac{\partial g}{\partial x}=\sum_h\alpha_h\beta_h\varphi_h'(z_h),\quad
+\frac{\partial g}{\partial a_h}=\sigma(a_h)\bigl[\varphi_h(z_h)-\varphi_h(b_h)\bigr],\quad
+\frac{\partial g}{\partial w_h}=\alpha_h\varphi_h'(z_h)\,x\,\sigma(w_h),\quad
+\frac{\partial g}{\partial b_h}=\alpha_h\bigl[\varphi_h'(z_h)-\varphi_h'(b_h)\bigr].
 \end{equation}
 By the chain rule, $\partial f_e/\partial S=(q_{\mathrm{ref}}/s_{\mathrm{ref}})\,\partial g/\partial x$ and
 $\partial f_e/\partial\vth_e=q_{\mathrm{ref}}\,\partial g/\partial\vth_e$; for ET, with
@@ -296,46 +296,46 @@ which the water balance requires, and the bounded ET form (c).
 \section{Implicit time stepping}\label{sec:implicit}
 
 \subsection{The backward-Euler step}
-Let $\Delta t$ be the model step and $\vS^n$ the storages at $t_n=n\Delta t$. Step $n$ uses the forcing $P_n$,
-$\mathrm{PET}_n$ over $[t_n,t_{n+1}]$ and evaluates the fluxes at the end-of-step state:
+Let $\Delta t$ be the model step and $\vS^j$ the storages at $t_j=j\Delta t$. Step $j$ uses the forcing $P_j$,
+$\mathrm{PET}_j$ over $[t_j,t_{j+1}]$ and evaluates the fluxes at the end-of-step state:
 \begin{equation}\label{eq:step}
-\mathbf R^n\equiv\vS^{n+1}-\vS^n-\Delta t\bigl[\mathbf bP_n+\vA\vF(\vS^{n+1},\mathrm{PET}_n;\vth)\bigr]=\mathbf 0,
-\qquad\hat Q_n=\mathbf c^\top\vF(\vS^{n+1},\mathrm{PET}_n;\vth).
+\mathbf R^j\equiv\vS^{j+1}-\vS^j-\Delta t\bigl[\mathbf bP_j+\vA\vF(\vS^{j+1},\mathrm{PET}_j;\vth)\bigr]=\mathbf 0,
+\qquad\hat Q_j=\mathbf c^\top\vF(\vS^{j+1},\mathrm{PET}_j;\vth).
 \end{equation}
-Because the fluxes that change the storages are the same fluxes that are reported, $\hat Q_n$ is exactly the
+Because the fluxes that change the storages are the same fluxes that are reported, $\hat Q_j$ is exactly the
 mean outflow over the step in the discrete balance, which is what a gauge reports as an interval mean.
 
 \begin{proposition}[Discrete mass conservation]\label{prop:mass}
 Any solution of \eqref{eq:step} satisfies
-$\sum_iS_i^{n+1}=\sum_iS_i^n+\Delta t\bigl(P_n-\hat Q_n-\mathrm{ET}_n-L_n\bigr)$, with all fluxes at $\vS^{n+1}$.
+$\sum_iS_i^{j+1}=\sum_iS_i^j+\Delta t\bigl(P_j-\hat Q_j-\mathrm{ET}_j-L_j\bigr)$, with all fluxes at $\vS^{j+1}$.
 \end{proposition}
 \begin{proof}
 Multiply \eqref{eq:step} by $\mathbf 1^\top$ and use $\mathbf 1^\top\mathbf b=1$ and
-$\mathbf 1^\top\vA\vF=-(\hat Q_n+\mathrm{ET}_n+L_n)$.
+$\mathbf 1^\top\vA\vF=-(\hat Q_j+\mathrm{ET}_j+L_j)$.
 \end{proof}
 
 \subsection{Well-posedness}
-The Jacobian of $\mathbf R^n$ with respect to the unknown $\vS^{n+1}$ is
+The Jacobian of $\mathbf R^j$ with respect to the unknown $\vS^{j+1}$ is
 \begin{equation}\label{eq:J}
-\mathbf J^n=\mathbf I-\Delta t\vA\mathbf D^n,\qquad D^n_{ej}=\frac{\partial F_e}{\partial S_j}\Big|_{\vS^{n+1}}=f_e'\bigl(S^{n+1}_{\src(e)}\bigr)\,\delta_{j,\src(e)} .
+\mathbf J^j=\mathbf I-\Delta t\vA\mathbf D^j,\qquad D^j_{ek}=\frac{\partial F_e}{\partial S_k}\Big|_{\vS^{j+1}}=f_e'\bigl(S^{j+1}_{\src(e)}\bigr)\,\delta_{k,\src(e)} .
 \end{equation}
-Its entries are $J_{jj}=1+\Delta t\sum_{e:\src(e)=j}f_e'$ and, for $i\ne j$,
-$J_{ij}=-\Delta t\sum_{e:\src(e)=j,\,\dst(e)=i}f_e'$. The off-diagonal entries are non-positive and every column sums to
-$1+\Delta t\sum f_e'\ge1$, the sum running over the edges that leave the network from storage $j$, so $\mathbf J^n$ is a
+Its entries are $J_{kk}=1+\Delta t\sum_{e:\src(e)=k}f_e'$ and, for $i\ne k$,
+$J_{ik}=-\Delta t\sum_{e:\src(e)=k,\,\dst(e)=i}f_e'$. The off-diagonal entries are non-positive and every column sums to
+$1+\Delta t\sum f_e'\ge1$, the sum running over the edges that leave the network from storage $k$, so $\mathbf J^j$ is a
 non-singular M-matrix \citep{BermanPlemmons1994} for any network. For the well-posedness of the nonlinear step we extend
 each law by $f_e(S)=0$ for $S<0$, which keeps (P1)--(P3), and write \eqref{eq:step} as
 \begin{equation}\label{eq:Gmap}
-\mathcal G(\vS^{n+1})=\mathbf r^n,\qquad \mathcal G(\vS)\equiv\vS-\Delta t\vA\vF(\vS,\mathrm{PET}_n;\vth),\qquad
-\mathbf r^n=\vS^n+\Delta t\mathbf bP_n .
+\mathcal G(\vS^{j+1})=\mathbf r^j,\qquad \mathcal G(\vS)\equiv\vS-\Delta t\vA\vF(\vS,\mathrm{PET}_j;\vth),\qquad
+\mathbf r^j=\vS^j+\Delta t\mathbf bP_j .
 \end{equation}
 
 \begin{proposition}[Existence, uniqueness, positivity]\label{prop:wellposed}
 Let every flux law satisfy (P1)--(P3). Then, for any network (acyclic or not) and every $\Delta t>0$:
 \begin{enumerate}
 \item[(a)] $\|\mathcal G(\vS)-\mathcal G(\vS')\|_1\ge\|\vS-\vS'\|_1$ for all $\vS,\vS'\in\R^N$;
-\item[(b)] \eqref{eq:step} has exactly one solution $\vS^{n+1}$ for every $\vS^n$ and $P_n$, and two steps from
-different data satisfy $\|\vS^{n+1}-\vS'^{\,n+1}\|_1\le\|\mathbf r^n-\mathbf r'^{\,n}\|_1$;
-\item[(c)] if $P_n\ge0$ and $\vS^n\ge\mathbf 0$, then $\vS^{n+1}\ge\mathbf 0$. By induction all storages stay
+\item[(b)] \eqref{eq:step} has exactly one solution $\vS^{j+1}$ for every $\vS^j$ and $P_j$, and two steps from
+different data satisfy $\|\vS^{j+1}-\vS'^{\,j+1}\|_1\le\|\mathbf r^j-\mathbf r'^{\,j}\|_1$;
+\item[(c)] if $P_j\ge0$ and $\vS^j\ge\mathbf 0$, then $\vS^{j+1}\ge\mathbf 0$. By induction all storages stay
 non-negative for all time, for any step size.
 \end{enumerate}
 \end{proposition}
@@ -348,10 +348,10 @@ By (P3), $\Delta F_e$ has the sign of $\delta_{\src(e)}$ or vanishes, so $\sigma
 \]
 where the term $\sigma_{\dst(e)}\Delta F_e$ is absent for an edge that leaves the network and is at most $|\Delta F_e|$
 otherwise. (b) By (a), $\mathcal G$ is injective, which gives uniqueness and the bound. $\mathcal G$ is continuous, so by
-invariance of domain $\mathcal G(\R^N)$ is open; it is also closed, because if $\mathcal G(\vS_k)\to\mathbf y$, then by (a)
-$(\vS_k)$ is a Cauchy sequence whose limit $\vS$ has $\mathcal G(\vS)=\mathbf y$. Hence $\mathcal G(\R^N)=\R^N$ and a
-solution exists. (c) Suppose $S^{n+1}_i<0$. Every edge leaving storage $i$ then carries zero flux, so the $i$-th row of
-\eqref{eq:step} reads $S^{n+1}_i=S^n_i+\Delta t\bigl[b_iP_n+\sum_{e:\dst(e)=i}F_e\bigr]\ge0$ by (P2), a contradiction.
+invariance of domain $\mathcal G(\R^N)$ is open; it is also closed, because if $\mathcal G(\vS_\nu)\to\mathbf y$, then by (a)
+$(\vS_\nu)$ is a Cauchy sequence whose limit $\vS$ has $\mathcal G(\vS)=\mathbf y$. Hence $\mathcal G(\R^N)=\R^N$ and a
+solution exists. (c) Suppose $S^{j+1}_i<0$. Every edge leaving storage $i$ then carries zero flux, so the $i$-th row of
+\eqref{eq:step} reads $S^{j+1}_i=S^j_i+\Delta t\bigl[b_iP_j+\sum_{e:\dst(e)=i}F_e\bigr]\ge0$ by (P2), a contradiction.
 \end{proof}
 
 The guarantee holds whatever the weights are, so it holds at every iterate of the optimizer: the optimizer
@@ -365,15 +365,15 @@ the rain, in total water.
 Row $i$ of \eqref{eq:step}, with the other storages held fixed, is the scalar equation
 \begin{equation}\label{eq:scalar}
 G_i(s)\equiv s+\Delta t\!\!\sum_{e:\,\src(e)=i}\!\!f_e(s)-r_i=0,\qquad
-r_i=S_i^n+\Delta t\Bigl[b_iP_n+\!\!\sum_{e:\,\dst(e)=i}\!\!f_e\bigl(S^{n+1}_{\src(e)}\bigr)\Bigr].
+r_i=S_i^j+\Delta t\Bigl[b_iP_j+\!\!\sum_{e:\,\dst(e)=i}\!\!f_e\bigl(S^{j+1}_{\src(e)}\bigr)\Bigr].
 \end{equation}
 If $r_i\ge0$, $G_i$ has exactly one root and it lies in $[0,r_i]$: $G_i$ is continuous with $G_i'\ge1$ by (P3),
 $G_i(0)=-r_i\le0$ by (P1) and $G_i(r_i)=\Delta t\sum f_e(r_i)\ge0$ by (P2). The root is increasing in $r_i$, and $r_i$ is
 increasing in the storages that feed storage $i$.
 
-\paragraph{Acyclic networks.} When every internal edge goes from a lower to a higher index, $\mathbf J^n$ is lower
+\paragraph{Acyclic networks.} When every internal edge goes from a lower to a higher index, $\mathbf J^j$ is lower
 triangular and storage $i$ receives inflow only from storages with a lower index. Solving \eqref{eq:scalar} for
-$i=0,1,\dots,N-1$ in turn, with the inflows of already-solved storages, gives $\vS^{n+1}$ in one sweep.
+$i=0,1,\dots,N-1$ in turn, with the inflows of already-solved storages, gives $\vS^{j+1}$ in one sweep.
 
 \paragraph{Two-way exchange.} With return flows some inflows come from storages that are solved later in the
 sweep. We then repeat the sweep, each time using the latest value of every storage (nonlinear Gauss--Seidel), and
@@ -381,15 +381,15 @@ start from $\vS^{(0)}=\mathbf 0$, so the return flows are zero in the first swee
 
 \begin{proposition}[Monotone convergence of the sweeps]\label{prop:gs}
 Under the conditions of \cref{prop:wellposed}(c), the sweeps satisfy
-$\mathbf 0=\vS^{(0)}\le\vS^{(1)}\le\vS^{(2)}\le\dots\le\vS^{n+1}$ and converge to $\vS^{n+1}$.
+$\mathbf 0=\vS^{(0)}\le\vS^{(1)}\le\vS^{(2)}\le\dots\le\vS^{j+1}$ and converge to $\vS^{j+1}$.
 \end{proposition}
 \begin{proof}
-Write $\vS^\star=\vS^{n+1}$; it satisfies every \eqref{eq:scalar} with the inflows evaluated at $\vS^\star$. Assume
-$\vS^{(k-1)}\le\vS^{(k)}\le\vS^\star$ (true for $k=0$ with $\vS^{(-1)}=\mathbf 0$, by \cref{prop:wellposed}(c)).
-In sweep $k+1$, storage $i$ uses storages $j<i$ from sweep $k+1$ and $j>i$ from sweep $k$. By induction on $i$
-these are at least the values used in sweep $k$ and at most $\vS^\star$, so, since the laws are non-decreasing,
-$r^{(k)}_i\le r^{(k+1)}_i\le r^\star_i$, and since the root is increasing in $r_i$,
-$S^{(k)}_i\le S^{(k+1)}_i\le S^\star_i$. A bounded non-decreasing sequence converges; by continuity its limit
+Write $\vS^\star=\vS^{j+1}$; it satisfies every \eqref{eq:scalar} with the inflows evaluated at $\vS^\star$. Assume
+$\vS^{(\nu-1)}\le\vS^{(\nu)}\le\vS^\star$ (true for $\nu=0$ with $\vS^{(-1)}=\mathbf 0$, by \cref{prop:wellposed}(c)).
+In sweep $\nu+1$, storage $i$ uses storages $k<i$ from sweep $\nu+1$ and $k>i$ from sweep $\nu$. By induction on $i$
+these are at least the values used in sweep $\nu$ and at most $\vS^\star$, so, since the laws are non-decreasing,
+$r^{(\nu)}_i\le r^{(\nu+1)}_i\le r^\star_i$, and since the root is increasing in $r_i$,
+$S^{(\nu)}_i\le S^{(\nu+1)}_i\le S^\star_i$. A bounded non-decreasing sequence converges; by continuity its limit
 satisfies every \eqref{eq:scalar}, that is \eqref{eq:step}, whose solution is unique.
 \end{proof}
 The iterates approach the solution from below, so a storage is never overestimated during the iteration, and the
@@ -407,7 +407,7 @@ $|G_i|<10^{-12}\max(1,r_i)$.
 The model step need not equal the observation interval $\Delta t_{\mathrm{obs}}$. With $m$ substeps, $\Delta t=\Delta t_{\mathrm{obs}}/m$, the
 forcing is held constant over the interval, \eqref{eq:step} is applied $m$ times, and the simulated interval
 discharge is the mean of the substep discharges,
-$\hat Q^{\mathrm{obs}}_k=\frac1m\sum_{n=km}^{km+m-1}\hat Q_n$, which is again exactly the outflow volume of the
+$\hat Q^{\mathrm{obs}}_\tau=\frac1m\sum_{j=\tau m}^{\tau m+m-1}\hat Q_j$, which is again exactly the outflow volume of the
 interval divided by $\Delta t_{\mathrm{obs}}$. Backward Euler is first-order accurate \citep{HairerWanner1996}, so substeps
 are the way to control discretization error when the observation interval is long compared with the fastest
 response; \cref{sec:example} quantifies this.
@@ -416,128 +416,128 @@ response; \cref{sec:example} quantifies this.
 \section{A blended objective in discharge and log-discharge}\label{sec:objective}
 
 Let $\mathcal T$ be the scored intervals (the training period, after a spin-up that is simulated but not
-scored) and $Q_n$ the observed discharge. For a transform $y$ of discharge define the normalized squared error
+scored) and $Q_j$ the observed discharge. For a transform $y$ of discharge define the normalized squared error
 \begin{equation}
-E_y=\frac{\sum_{n\in\mathcal T}\bigl(y(\hat Q_n)-y(Q_n)\bigr)^2}{\Sigma_y},\qquad
-\Sigma_y=\sum_{n\in\mathcal T}\bigl(y(Q_n)-\overline{y(Q)}\bigr)^2,
+E_y=\frac{\sum_{j\in\mathcal T}\bigl(y(\hat Q_j)-y(Q_j)\bigr)^2}{\Sigma_y},\qquad
+\Sigma_y=\sum_{j\in\mathcal T}\bigl(y(Q_j)-\overline{y(Q)}\bigr)^2,
 \end{equation}
 so that $E_y=1-\mathrm{NSE}$ of $y$ \citep{NashSutcliffe1970}. With $y(q)=q$ the error is dominated by high
 flows; with $y(q)=\log(q+\epsilon)$ it weights recessions and low flows \citep{Pushpalatha2012}. We use
 \begin{equation}\label{eq:loss}
 \mathcal L(\vth)=(1-\rho)\,E_Q+\rho\,E_{\log Q}+w_V\,V^2+\gamma\|\vth\|^2,\qquad
-V=\frac{\sum_{n\in\mathcal T}\hat Q_n-\sum_{n\in\mathcal T}Q_n}{\sum_{n\in\mathcal T}Q_n},
+V=\frac{\sum_{j\in\mathcal T}\hat Q_j-\sum_{j\in\mathcal T}Q_j}{\sum_{j\in\mathcal T}Q_j},
 \end{equation}
 where $\rho\in[0,1]$ sets the balance between high and low flows, $V$ is the relative volume error,
 $\epsilon=0.01\,\overline Q$ is a small flow that keeps the logarithm finite, and $\gamma$ is a small ridge
-weight. $\Sigma_y$ and $\epsilon$ depend only on observations. Since $\hat Q_n\ge0$
+weight. $\Sigma_y$ and $\epsilon$ depend only on observations. Since $\hat Q_j\ge0$
 (\cref{prop:flux}), the logarithm is always defined.
 
 The gradient needs only the sensitivity of the loss to each simulated discharge,
-$\ell_n=\partial\mathcal L/\partial\hat Q_n$, which is zero outside $\mathcal T$ and inside it is
+$\ell_j=\partial\mathcal L/\partial\hat Q_j$, which is zero outside $\mathcal T$ and inside it is
 \begin{equation}\label{eq:ell}
-\ell_n=(1-\rho)\frac{2(\hat Q_n-Q_n)}{\Sigma_Q}
-+\rho\,\frac{2\bigl[\log(\hat Q_n+\epsilon)-\log(Q_n+\epsilon)\bigr]}{\Sigma_{\log Q}\,(\hat Q_n+\epsilon)}
-+\frac{2w_V V}{\sum_{n'\in\mathcal T}Q_{n'}} .
+\ell_j=(1-\rho)\frac{2(\hat Q_j-Q_j)}{\Sigma_Q}
++\rho\,\frac{2\bigl[\log(\hat Q_j+\epsilon)-\log(Q_j+\epsilon)\bigr]}{\Sigma_{\log Q}\,(\hat Q_j+\epsilon)}
++\frac{2w_V V}{\sum_{j'\in\mathcal T}Q_{j'}} .
 \end{equation}
-The factor $1/(\hat Q_n+\epsilon)$ is why the log term emphasizes low flows: the same absolute error costs more
-when the flow is small. With substeps, each substep discharge has sensitivity $\ell^{\mathrm{obs}}_k/m$. Any other
+The factor $1/(\hat Q_j+\epsilon)$ is why the log term emphasizes low flows: the same absolute error costs more
+when the flow is small. With substeps, each substep discharge has sensitivity $\ell^{\mathrm{obs}}_\tau/m$. Any other
 differentiable objective in $\hat Q$ (Kling--Gupta efficiency \citep{Gupta2009}, a Box--Cox transform, a term
 on an observed storage) changes only \eqref{eq:ell}; nothing in \cref{sec:grad} depends on the choice.
 
 % =====================================================================
 \section{Exact gradients}\label{sec:grad}
 
-Write $\mathbf F^n_\theta=\partial\vF/\partial\vth$ at $\vS^{n+1}$ for fixed state (block diagonal: edge $e$
+Write $\mathbf F^j_\theta=\partial\vF/\partial\vth$ at $\vS^{j+1}$ for fixed state (block diagonal: edge $e$
 depends only on $\vth_e$), and $\mathbf b_\theta=\partial\mathbf b/\partial\vth$ (non-zero only when rain is split
 between stores with learned shares; \cref{app:rain}). The loss depends on $\vth$ directly, through the flux
 laws, and indirectly, through every earlier state:
 \begin{equation}\label{eq:total}
-\frac{\dd\mathcal L}{\dd\vth}=\sum_{n=0}^{T-1}\ell_n\,\mathbf c^\top\Bigl(\mathbf F^n_\theta+\mathbf D^n\frac{\dd\vS^{n+1}}{\dd\vth}\Bigr)+2\gamma\vth .
+\frac{\dd\mathcal L}{\dd\vth}=\sum_{j=0}^{T-1}\ell_j\,\mathbf c^\top\Bigl(\mathbf F^j_\theta+\mathbf D^j\frac{\dd\vS^{j+1}}{\dd\vth}\Bigr)+2\gamma\vth .
 \end{equation}
 The state sensitivities are the difficulty. They can be carried forward in time or eliminated by an adjoint.
 
 \subsection{Forward sensitivities}
-Since $\mathbf R^n(\vS^{n+1},\vS^n,\vth)=\mathbf 0$ along the solution and $\mathbf J^n$ is invertible, the implicit
-function theorem gives, for $\mathbf Z^n=\dd\vS^n/\dd\vth$ with $\mathbf Z^0=\mathbf 0$,
+Since $\mathbf R^j(\vS^{j+1},\vS^j,\vth)=\mathbf 0$ along the solution and $\mathbf J^j$ is invertible, the implicit
+function theorem gives, for $\mathbf Z^j=\dd\vS^j/\dd\vth$ with $\mathbf Z^0=\mathbf 0$,
 \begin{equation}\label{eq:fwd}
-\mathbf J^n\mathbf Z^{n+1}=\mathbf Z^n+\Delta t\bigl(\vA\mathbf F^n_\theta+P_n\mathbf b_\theta\bigr),
+\mathbf J^j\mathbf Z^{j+1}=\mathbf Z^j+\Delta t\bigl(\vA\mathbf F^j_\theta+P_j\mathbf b_\theta\bigr),
 \end{equation}
-a solve with the M-matrix $\mathbf J^n$ and $p$ right-hand sides per step (a triangular one for an acyclic network). The cost is $O(TNp)$ for $p$ parameters, which
+a solve with the M-matrix $\mathbf J^j$ and $p$ right-hand sides per step (a triangular one for an acyclic network). The cost is $O(TNp)$ for $p$ parameters, which
 makes it a useful check but an expensive training gradient.
 
 \subsection{Discrete adjoint}
 \begin{theorem}[Adjoint gradient]\label{thm:adj}
-Define $\vlam^T=\mathbf 0$ and, for $n=T-1,\dots,0$,
+Define $\vlam^T=\mathbf 0$ and, for $j=T-1,\dots,0$,
 \begin{equation}\label{eq:adj}
-(\mathbf J^n)^\top\vlam^n=\bm\eta^n+\vlam^{n+1},\qquad\bm\eta^n=\ell_n(\mathbf D^n)^\top\mathbf c .
+(\mathbf J^j)^\top\vlam^j=\bm\eta^j+\vlam^{j+1},\qquad\bm\eta^j=\ell_j(\mathbf D^j)^\top\mathbf c .
 \end{equation}
 Then, for every edge $e$,
 \begin{equation}\label{eq:grad}
-\frac{\dd\mathcal L}{\dd\vth_e}=\sum_{n=0}^{T-1}\omega^n_e\,\frac{\partial F^n_e}{\partial\vth_e}+2\gamma\vth_e,\qquad
-\omega^n_e=\ell_n c_e+\Delta t\bigl(\lambda^n_{\dst(e)}-\lambda^n_{\src(e)}\bigr),
+\frac{\dd\mathcal L}{\dd\vth_e}=\sum_{j=0}^{T-1}\omega^j_e\,\frac{\partial F^j_e}{\partial\vth_e}+2\gamma\vth_e,\qquad
+\omega^j_e=\ell_j c_e+\Delta t\bigl(\lambda^j_{\dst(e)}-\lambda^j_{\src(e)}\bigr),
 \end{equation}
 with $\lambda_{\dst(e)}\equiv0$ for edges leaving the network, and the rain-share logits have
-$\dd\mathcal L/\dd\bm\zeta=\sum_n\Delta t\,P_n\,\mathbf b_\zeta^\top\vlam^n$.
+$\dd\mathcal L/\dd\bm\zeta=\sum_j\Delta t\,P_j\,\mathbf b_\zeta^\top\vlam^j$.
 \end{theorem}
 \begin{proof}
-Form the Lagrangian $\mathcal J=\mathcal L-\sum_{n=0}^{T-1}(\vlam^n)^\top\mathbf R^n$. Along the solution
+Form the Lagrangian $\mathcal J=\mathcal L-\sum_{j=0}^{T-1}(\vlam^j)^\top\mathbf R^j$. Along the solution
 $\mathcal J=\mathcal L$ for any $\vlam$, and
-$\dd\mathcal L/\dd\vth=\partial\mathcal J/\partial\vth+\sum_{k=1}^T(\partial\mathcal J/\partial\vS^k)\mathbf Z^k$.
-The state $\vS^k$ appears in $\hat Q_{k-1}$ (contributing $(\bm\eta^{k-1})^\top$), in $\mathbf R^{k-1}$ as the unknown
-(contributing $-(\vlam^{k-1})^\top\mathbf J^{k-1}$) and in $\mathbf R^k$ as the starting state (contributing
-$+(\vlam^k)^\top$, absent for $k=T$). Choosing $\vlam$ by \eqref{eq:adj} makes every
-$\partial\mathcal J/\partial\vS^k$ vanish. What remains is
+$\dd\mathcal L/\dd\vth=\partial\mathcal J/\partial\vth+\sum_{j=1}^T(\partial\mathcal J/\partial\vS^j)\mathbf Z^j$.
+The state $\vS^j$ appears in $\hat Q_{j-1}$ (contributing $(\bm\eta^{j-1})^\top$), in $\mathbf R^{j-1}$ as the unknown
+(contributing $-(\vlam^{j-1})^\top\mathbf J^{j-1}$) and in $\mathbf R^j$ as the starting state (contributing
+$+(\vlam^j)^\top$, absent for $j=T$). Choosing $\vlam$ by \eqref{eq:adj} makes every
+$\partial\mathcal J/\partial\vS^j$ vanish. What remains is
 \[
-\frac{\partial\mathcal J}{\partial\vth}=\sum_n\Bigl[\ell_n\mathbf c^\top\mathbf F^n_\theta+\Delta t(\vlam^n)^\top\bigl(\vA\mathbf F^n_\theta+P_n\mathbf b_\theta\bigr)\Bigr]+2\gamma\vth .
+\frac{\partial\mathcal J}{\partial\vth}=\sum_j\Bigl[\ell_j\mathbf c^\top\mathbf F^j_\theta+\Delta t(\vlam^j)^\top\bigl(\vA\mathbf F^j_\theta+P_j\mathbf b_\theta\bigr)\Bigr]+2\gamma\vth .
 \]
-For $\vth_e$ only row $e$ of $\mathbf F^n_\theta$ is non-zero, and column $e$ of $\vA$ gives
-$(\vlam^n)^\top\vA_{:,e}=\lambda^n_{\dst(e)}-\lambda^n_{\src(e)}$, which is \eqref{eq:grad}.
+For $\vth_e$ only row $e$ of $\mathbf F^j_\theta$ is non-zero, and column $e$ of $\vA$ gives
+$(\vlam^j)^\top\vA_{:,e}=\lambda^j_{\dst(e)}-\lambda^j_{\src(e)}$, which is \eqref{eq:grad}.
 \end{proof}
 
 \begin{corollary}[Agreement with forward sensitivities]\label{cor:equal}
 The gradients from \eqref{eq:fwd} and \cref{thm:adj} are identical.
 \end{corollary}
 \begin{proof}
-Let $\mathbf G^n=\Delta t(\vA\mathbf F^n_\theta+P_n\mathbf b_\theta)$. The indirect part of \eqref{eq:total} is
-$\sum_n(\bm\eta^n)^\top\mathbf Z^{n+1}$. Substituting $(\bm\eta^n)^\top=(\vlam^n)^\top\mathbf J^n-(\vlam^{n+1})^\top$ and
-$\mathbf J^n\mathbf Z^{n+1}=\mathbf Z^n+\mathbf G^n$, the sum telescopes to
-$\sum_n(\vlam^n)^\top\mathbf G^n+(\vlam^0)^\top\mathbf Z^0-(\vlam^T)^\top\mathbf Z^T=\sum_n(\vlam^n)^\top\mathbf G^n$.
+Let $\mathbf G^j=\Delta t(\vA\mathbf F^j_\theta+P_j\mathbf b_\theta)$. The indirect part of \eqref{eq:total} is
+$\sum_j(\bm\eta^j)^\top\mathbf Z^{j+1}$. Substituting $(\bm\eta^j)^\top=(\vlam^j)^\top\mathbf J^j-(\vlam^{j+1})^\top$ and
+$\mathbf J^j\mathbf Z^{j+1}=\mathbf Z^j+\mathbf G^j$, the sum telescopes to
+$\sum_j(\vlam^j)^\top\mathbf G^j+(\vlam^0)^\top\mathbf Z^0-(\vlam^T)^\top\mathbf Z^T=\sum_j(\vlam^j)^\top\mathbf G^j$.
 \end{proof}
 
-\paragraph{Solving the adjoint system.} For an acyclic network $\mathbf J^n$ is lower triangular, $(\mathbf J^n)^\top$ is upper triangular, and
+\paragraph{Solving the adjoint system.} For an acyclic network $\mathbf J^j$ is lower triangular, $(\mathbf J^j)^\top$ is upper triangular, and
 \eqref{eq:adj} is solved storage by storage in \emph{decreasing} index order:
 \begin{equation}\label{eq:backsub}
-\lambda^n_i=\frac{\eta^n_i+\lambda^{n+1}_i+\Delta t\sum_{e:\,\src(e)=i,\ \text{internal}}f_e'\,\lambda^n_{\dst(e)}}{1+\Delta t\sum_{e:\,\src(e)=i}f_e'},
+\lambda^j_i=\frac{\eta^j_i+\lambda^{j+1}_i+\Delta t\sum_{e:\,\src(e)=i,\ \text{internal}}f_e'\,\lambda^j_{\dst(e)}}{1+\Delta t\sum_{e:\,\src(e)=i}f_e'},
 \end{equation}
-where every $\lambda^n_{\dst(e)}$ on the right has a higher index and is already known. The denominator is at least one.
+where every $\lambda^j_{\dst(e)}$ on the right has a higher index and is already known. The denominator is at least one.
 
 With two-way exchange, number the storages so that those joined by a cycle are consecutive (always possible: order
-the graph in which each cycle is merged into one node). $(\mathbf J^n)^\top$ is then block upper triangular, and the
+the graph in which each cycle is merged into one node). $(\mathbf J^j)^\top$ is then block upper triangular, and the
 back substitution runs over blocks in decreasing order. A storage outside any cycle is still given by
-\eqref{eq:backsub}. A two-way pair $(i,j)$ is solved jointly, in closed form. Let
-$\varphi_{ij}=\sum_{e:\,\src(e)=i,\,\dst(e)=j}f_e'$ be the derivative of the flux from $i$ to $j$ (and $\varphi_{ji}$ the
+\eqref{eq:backsub}. A two-way pair $(i,k)$ is solved jointly, in closed form. Let
+$\varphi_{ik}=\sum_{e:\,\src(e)=i,\,\dst(e)=k}f_e'$ be the derivative of the flux from $i$ to $k$ (and $\varphi_{ki}$ the
 reverse), $a_i=1+\Delta t\sum_{e:\,\src(e)=i}f_e'$ the diagonal of \eqref{eq:backsub}, and $\rho_i$ the numerator of
-\eqref{eq:backsub} without the term of the edges into $j$, which involves only known multipliers (and likewise $a_j$,
-$\rho_j$). Rows $i$ and $j$ of \eqref{eq:adj} are
+\eqref{eq:backsub} without the term of the edges into $k$, which involves only known multipliers (and likewise $a_k$,
+$\rho_k$). Rows $i$ and $k$ of \eqref{eq:adj} are
 \begin{equation}\label{eq:pair}
-\begin{pmatrix}a_i&-\Delta t\varphi_{ij}\\-\Delta t\varphi_{ji}&a_j\end{pmatrix}
-\begin{pmatrix}\lambda^n_i\\\lambda^n_j\end{pmatrix}=\begin{pmatrix}\rho_i\\\rho_j\end{pmatrix},
+\begin{pmatrix}a_i&-\Delta t\varphi_{ik}\\-\Delta t\varphi_{ki}&a_k\end{pmatrix}
+\begin{pmatrix}\lambda^j_i\\\lambda^j_k\end{pmatrix}=\begin{pmatrix}\rho_i\\\rho_k\end{pmatrix},
 \qquad
-\lambda^n_i=\frac{a_j\rho_i+\Delta t\varphi_{ij}\rho_j}{d_{ij}},\quad
-\lambda^n_j=\frac{a_i\rho_j+\Delta t\varphi_{ji}\rho_i}{d_{ij}},
+\lambda^j_i=\frac{a_k\rho_i+\Delta t\varphi_{ik}\rho_k}{d_{ik}},\quad
+\lambda^j_k=\frac{a_i\rho_k+\Delta t\varphi_{ki}\rho_i}{d_{ik}},
 \end{equation}
-with $d_{ij}=a_ia_j-(\Delta t)^2\varphi_{ij}\varphi_{ji}$. Since $a_i\ge1+\Delta t\varphi_{ij}$ and $a_j\ge1+\Delta t\varphi_{ji}$,
-$d_{ij}\ge(1+\Delta t\varphi_{ij})(1+\Delta t\varphi_{ji})-(\Delta t)^2\varphi_{ij}\varphi_{ji}=1+\Delta t(\varphi_{ij}+\varphi_{ji})\ge1$, so the
-division is always safe; this is the M-matrix property of $\mathbf J^n$ for the pair. A longer cycle gives a larger
-block, solved by Gaussian elimination without pivoting, which is stable because the rows of $(\mathbf J^n)^\top$ are
+with $d_{ik}=a_ia_k-(\Delta t)^2\varphi_{ik}\varphi_{ki}$. Since $a_i\ge1+\Delta t\varphi_{ik}$ and $a_k\ge1+\Delta t\varphi_{ki}$,
+$d_{ik}\ge(1+\Delta t\varphi_{ik})(1+\Delta t\varphi_{ki})-(\Delta t)^2\varphi_{ik}\varphi_{ki}=1+\Delta t(\varphi_{ik}+\varphi_{ki})\ge1$, so the
+division is always safe; this is the M-matrix property of $\mathbf J^j$ for the pair. A longer cycle gives a larger
+block, solved by Gaussian elimination without pivoting, which is stable because the rows of $(\mathbf J^j)^\top$ are
 diagonally dominant. Either way the adjoint step is a direct solve with no iteration, and \cref{thm:adj,cor:equal} hold
-unchanged: their proofs use only the invertibility of $\mathbf J^n$.
+unchanged: their proofs use only the invertibility of $\mathbf J^j$.
 
-\paragraph{Interpretation.} $\lambda^n_i$ is the sensitivity of the loss to a unit of water added to storage
-$i$ during step $n$. The weight $\omega^n_e$ is then the marginal value of sending one more unit of water
-along edge $e$ during step $n$: its immediate effect on the outlet ($\ell_nc_e$), plus the change in future
+\paragraph{Interpretation.} $\lambda^j_i$ is the sensitivity of the loss to a unit of water added to storage
+$i$ during step $j$. The weight $\omega^j_e$ is then the marginal value of sending one more unit of water
+along edge $e$ during step $j$: its immediate effect on the outlet ($\ell_jc_e$), plus the change in future
 loss from removing water from the source and adding it to the destination. For a single store with one
-outlet law, $\omega^n=\ell_n-\Delta t\lambda^n$: raising the outflow raises the present discharge but drains the
+outlet law, $\omega^j=\ell_j-\Delta t\lambda^j$: raising the outflow raises the present discharge but drains the
 store and lowers all later discharge (\cref{app:example} works this case out by hand).
 
 \paragraph{Cost.} One forward simulation, one backward sweep of $O(N+E)$ operations per step for an acyclic network
@@ -550,7 +550,7 @@ iterations. Continuous and discrete adjoints in geophysics and for differential-
 by \citet{Plessix2006} and \citet{Cao2003}; we differentiate the discrete scheme, so the gradient is exact for
 the model that is actually run.
 
-\paragraph{Newton iterations do not enter.} \Cref{thm:adj} uses only the converged state and $\mathbf J^n$ at
+\paragraph{Newton iterations do not enter.} \Cref{thm:adj} uses only the converged state and $\mathbf J^j$ at
 that state; it never differentiates through the iteration count, the bisection safeguard or the starting
 guess. The same principle underlies implicit differentiation of equilibrium layers in deep learning
 \citep{Bai2019}. The gradient is exact for the exact root; with a residual tolerance of $10^{-12}$ the
@@ -589,7 +589,7 @@ non-physical shapes, and the dynamics separate fast from slow stores. Storage le
 a store that never empties is determined only up to a constant offset, because only changes in storage enter
 the balance. Where several internal arrangements explain the outlet equally well \citep{Beven2006},
 observations of storages or fluxes (soil moisture, groundwater levels, ET products) enter the objective as
-extra terms, which changes only the direct sensitivities $\bm\eta^n$ and $\ell_n$.
+extra terms, which changes only the direct sensitivities $\bm\eta^j$ and $\ell_j$.
 
 \paragraph{Limitations.} The construction assumes each flux depends on a single storage. Two-way exchange is
 represented by a pair of opposite edges, each a law of its own source; an exchange driven by a difference of
@@ -611,18 +611,18 @@ conservative but may underestimate extreme events beyond the training range.
 When rain is split between storages $i_0,\dots,i_{R-1}$, the shares are a softmax over
 $(0,\zeta_1,\dots,\zeta_{R-1})$, $b_{i_r}=e^{\zeta_r}/\sum_se^{\zeta_s}$ with $\zeta_0\equiv0$, and
 $\partial b_{i_r}/\partial\zeta_q=b_{i_r}(\delta_{rq}-b_{i_q})$. The shares sum to one for every $\bm\zeta$, so the
-split moves rain between stores without creating or destroying it. $\bm\zeta$ enters only through $-\Delta t\,P_n\mathbf b$ in
-$\mathbf R^n$, which gives the last statement of \cref{thm:adj}.
+split moves rain between stores without creating or destroying it. $\bm\zeta$ enters only through $-\Delta t\,P_j\mathbf b$ in
+$\mathbf R^j$, which gives the last statement of \cref{thm:adj}.
 
 \section{A worked example: one store, two steps}\label{app:example}
-Take one store with a single outlet law $f(S;\theta)$, $\Delta t=1$, no ridge term, and rain $P_0,P_1$. Write $f_k$,
-$f'_k$, $f_{\theta,k}$ for $f$, $\partial f/\partial S$, $\partial f/\partial\theta$ at $S^k$. The steps are
+Take one store with a single outlet law $f(S;\theta)$, $\Delta t=1$, no ridge term, and rain $P_0,P_1$. Write $f_j$,
+$f'_j$, $f_{\theta,j}$ for $f$, $\partial f/\partial S$, $\partial f/\partial\theta$ at $S^j$. The steps are
 $S^1+f(S^1)=S^0+P_0$ and $S^2+f(S^2)=S^1+P_1$, with $\hat Q_0=f_1$, $\hat Q_1=f_2$.
 
 \emph{Direct differentiation.} $Z^1=-f_{\theta,1}/(1+f'_1)$, $Z^2=(Z^1-f_{\theta,2})/(1+f'_2)$, and
 $\dd\mathcal L/\dd\theta=\ell_0(f_{\theta,1}+f'_1Z^1)+\ell_1(f_{\theta,2}+f'_2Z^2)$.
 
-\emph{Adjoint.} $J^n=1+f'_{n+1}$ and $\eta^n=\ell_nf'_{n+1}$, so
+\emph{Adjoint.} $J^j=1+f'_{j+1}$ and $\eta^j=\ell_jf'_{j+1}$, so
 $\lambda^1=\ell_1f'_2/(1+f'_2)$, $\lambda^0=(\ell_0f'_1+\lambda^1)/(1+f'_1)$, and \eqref{eq:grad} gives
 $\dd\mathcal L/\dd\theta=(\ell_0-\lambda^0)f_{\theta,1}+(\ell_1-\lambda^1)f_{\theta,2}$.
 
@@ -633,24 +633,24 @@ The two agree term by term.
 \section{Algorithm}\label{app:algo}
 \begin{algorithm}[h]
 \caption{Loss and gradient by the discrete adjoint}
-\KwIn{$\vth$; forcing $P_n,\mathrm{PET}_n$; observations; scored set $\mathcal T$}
+\KwIn{$\vth$; forcing $P_j,\mathrm{PET}_j$; observations; scored set $\mathcal T$}
 \tcp{forward}
-\For{$n=0,\dots,T-1$}{
+\For{$j=0,\dots,T-1$}{
   \For{$i=0,\dots,N-1$}{
-    $r_i\leftarrow S^n_i+\Delta t[b_iP_n+\sum_{e:\dst(e)=i}F^n_e]$; solve $G_i(s)=0$ on $[0,r_i]$ by safeguarded Newton; $S^{n+1}_i\leftarrow s$\;
+    $r_i\leftarrow S^j_i+\Delta t[b_iP_j+\sum_{e:\dst(e)=i}F^j_e]$; solve $G_i(s)=0$ on $[0,r_i]$ by safeguarded Newton; $S^{j+1}_i\leftarrow s$\;
   }
   \tcp{one sweep for an acyclic network; with return flows, repeat the sweep (from $\vS=\mathbf 0$) until no storage changes}
 }
-evaluate (vectorized over $n$) $F^n_e$, $f'_e$ and $\partial F^n_e/\partial\vth_e$ by \eqref{eq:gth}; $\hat Q_n\leftarrow\mathbf c^\top\vF^n$\;
-compute $\mathcal L$ \eqref{eq:loss} and $\ell_n$ \eqref{eq:ell}; $\eta^n_i\leftarrow\ell_n\sum_{e:\src(e)=i}c_ef'_e$\;
+evaluate (vectorized over $j$) $F^j_e$, $f'_e$ and $\partial F^j_e/\partial\vth_e$ by \eqref{eq:gth}; $\hat Q_j\leftarrow\mathbf c^\top\vF^j$\;
+compute $\mathcal L$ \eqref{eq:loss} and $\ell_j$ \eqref{eq:ell}; $\eta^j_i\leftarrow\ell_j\sum_{e:\src(e)=i}c_ef'_e$\;
 \tcp{backward}
 $\vlam^T\leftarrow\mathbf 0$\;
-\For{$n=T-1,\dots,0$}{
-  \For{$i=N-1,\dots,0$}{$\lambda^n_i\leftarrow$ \eqref{eq:backsub}\;}
+\For{$j=T-1,\dots,0$}{
+  \For{$i=N-1,\dots,0$}{$\lambda^j_i\leftarrow$ \eqref{eq:backsub}\;}
   \tcp{blocks in decreasing order: \eqref{eq:backsub} for a single storage, \eqref{eq:pair} for a two-way pair}
 }
-$\omega^n_e\leftarrow\ell_nc_e+\Delta t(\lambda^n_{\dst(e)}-\lambda^n_{\src(e)})$;\quad
-$\dd\mathcal L/\dd\vth_e\leftarrow\sum_n\omega^n_e\,\partial F^n_e/\partial\vth_e+2\gamma\vth_e$\;
+$\omega^j_e\leftarrow\ell_jc_e+\Delta t(\lambda^j_{\dst(e)}-\lambda^j_{\src(e)})$;\quad
+$\dd\mathcal L/\dd\vth_e\leftarrow\sum_j\omega^j_e\,\partial F^j_e/\partial\vth_e+2\gamma\vth_e$\;
 \end{algorithm}
 
 \end{document}
