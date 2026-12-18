@@ -63,38 +63,25 @@ with Implicit Time Stepping and Exact Adjoint Gradients}
 \maketitle
 
 \begin{abstract}
-While conservation of mass is inherent in conceptual rainfall--runoff models, the functional forms of the
-relationships between storage and flux are specified a priori. Neural networks provide a means of determining
-these relationships from data. However, depending on the manner in which the networks are incorporated in the
-numerical solution of the governing equations, the water balance may be violated, negative values of storage
-may be obtained, and the evaluation of the gradient may be computationally expensive or inaccurate. In this
-paper, we present the mathematical formulation of HERON (Hydrologic Evolving Reservoir Operator Network), in
-which a watershed is represented by a directed network of reservoirs allowing for bidirectional exchange of
-water. The water balance is satisfied exactly. The flux from one reservoir to another is expressed as a
-function of the storage in the former using a small neural network. Irrespective of the values of the weights,
-the resulting function is non-negative, increases strictly with storage (for ET, whenever potential
-evapotranspiration is positive) and is equal to zero at zero storage.
-It is shown that discretization of the governing equations using the implicit Euler method results in a unique
-solution at each time step, preserves non-negativity of the storages for any time step size and conserves mass
-exactly. For an acyclic network, the solution involves one monotone scalar equation per reservoir. In the case
-of bidirectional exchange, a monotonically convergent Gauss--Seidel procedure is used. A discrete adjoint
-approach is developed to obtain the exact gradient of an objective function combining the normalized squared
-errors in discharge and log-discharge and a volume term with respect to all the weights. This involves the
-solution, in reverse chronological order, of small systems of linear equations which are triangular for an
-acyclic network. The dimension of these systems is equal to the number of reservoirs and is independent of
-the number of weights. The accumulation of the derivatives with respect to the weights scales linearly with the
-number of weights, as does the simulation itself, so that the total cost of the gradient is comparable to that
-of one simulation. Neither automatic differentiation nor differentiation of the Newton iterations is required.
-The gradient is verified against finite differences and forward sensitivities for a network of four
-reservoirs and ten fluxes with 121 parameters. The recovery of the storage--flux relationships is evaluated
-for a synthetic watershed consisting of two reservoirs with known relationships and bidirectional exchange
-between soil and groundwater. Using only outlet discharge for calibration, evapotranspiration (ET), quickflow and net
-soil--groundwater exchange are recovered. When log-discharge is included in the objective function, more than
-96\% of the days on which the direction of exchange is reversed are identified. With discharge alone, fewer
-than half of these days are identified.
-However, the two components of the exchange cannot be identified individually. Application of the model to
-Sligo Creek, a small suburban watershed in Maryland, using hourly data and calibration based on log-discharge,
-resulted in a log-NSE of 0.87 for the test year with no negative values of storage.
+In conceptual rainfall--runoff models, mass is conserved but the relationships between storage and flux are
+specified a priori. Neural networks can determine these relationships from data, but depending on how they are
+incorporated in the numerical solution, the water balance may be violated, storages may become negative, and
+gradients may be expensive or inaccurate. We present the mathematical formulation of HERON (Hydrologic
+Evolving Reservoir Operator Network), in which a watershed is represented by a directed network of reservoirs,
+allowing for bidirectional exchange, with an exact water balance. Each flux is a small neural network of the
+storage in its source reservoir, constructed to be non-negative, monotone and zero at zero storage for any
+weights. Discretization by the implicit Euler method is shown to yield a unique, non-negative,
+mass-conserving solution at each time step for any time step size. The exact gradient of an objective
+combining errors in discharge and log-discharge is obtained by a discrete adjoint whose linear systems have
+the dimension of the number of reservoirs, so that the gradient costs about as much as one simulation, without
+automatic differentiation. The gradient is verified against finite differences and forward sensitivities for
+a network of four reservoirs with 121 parameters. In a synthetic two-reservoir watershed with bidirectional
+soil--groundwater exchange, calibration on outlet discharge alone recovers evapotranspiration, quickflow and
+the net exchange, but not its two opposing components or the absolute groundwater storage. With log-discharge
+in the objective, more than 96\% of the days on which the exchange reverses direction are identified,
+compared with fewer than half with discharge alone. Applied to Sligo Creek, a small suburban watershed in
+Maryland, with hourly data and calibration on log-discharge, the model gives a test-year log-NSE of 0.87 with
+no negative storages.
 \end{abstract}
 
 \keywords{rainfall--runoff modeling \and physics-informed machine learning \and monotone neural networks \and implicit Euler \and discrete adjoint \and mass conservation}
