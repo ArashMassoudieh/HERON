@@ -80,8 +80,10 @@ of bidirectional exchange, a monotonically convergent Gauss--Seidel procedure is
 approach is developed to obtain the exact gradient of an objective function combining the normalized squared
 errors in discharge and log-discharge and a volume term with respect to all the weights. This involves the
 solution, in reverse chronological order, of small systems of linear equations which are triangular for an
-acyclic network. The computational cost is approximately that of one simulation and is independent of the
-number of weights. Neither automatic differentiation nor differentiation of the Newton iterations is required.
+acyclic network. The dimension of these systems is equal to the number of reservoirs and is independent of
+the number of weights. The accumulation of the derivatives with respect to the weights scales linearly with the
+number of weights, as does the simulation itself, so that the total cost of the gradient is comparable to that
+of one simulation. Neither automatic differentiation nor differentiation of the Newton iterations is required.
 The gradient is verified using finite differences and forward sensitivities for a synthetic watershed
 consisting of two reservoirs with known storage--flux relationships and bidirectional exchange between soil
 and groundwater. Using only outlet discharge for calibration, evapotranspiration (ET), quickflow and net
@@ -543,10 +545,20 @@ during the current time step and a reduction in storage and hence in all subsequ
 for this case is presented in \cref{app:example}.
 
 \paragraph{Computational cost.} Evaluation of the gradient requires one forward simulation, one backward
-solution and a weighted summation of $\partial F_e/\partial\vth_e$ over time. The backward solution requires
-$O(N+E)$ operations per time step for an acyclic network and at most $O(N^3)$ operations in the presence of
-bidirectional exchange, where $N$ is typically small in conceptual models. The additional computational effort
-is approximately equivalent to one simulation and is independent of $p$.
+solution of \eqref{eq:adj} and the weighted summation \eqref{eq:grad} of $\partial F_e/\partial\vth_e$ over
+time. These two costs should be distinguished. Let $p_e=3H$ denote the number of weights of edge $e$ and
+$p=\sum_ep_e$ the total number of weights. The adjoint system has dimension $N$ at every time step, regardless
+of $p$, and its solution requires $O(N+E)$ operations per time step for an acyclic network and at most $O(N^3)$
+operations in the presence of bidirectional exchange, where $N$ is typically small in conceptual models. The
+cost of the backward solution is therefore independent of the number of weights. The evaluation of
+$\partial F^j_e/\partial\vth_e$ and its accumulation in \eqref{eq:grad}, on the other hand, require $O(p_e)$
+operations per edge and time step, i.e., $O(Tp)$ operations in total, which grow linearly with the number of
+weights. The total cost of the gradient is thus $O\bigl(T(N+E+p)\bigr)$ for an acyclic network, with $N+E$
+replaced by $N^3$ for bidirectional exchange. The forward simulation has the same dependence on $p$, since each
+Newton iteration evaluates every flux and its derivative with respect to storage at a cost of $O(p_e)$ per edge.
+The cost of the gradient is therefore a small multiple of the cost of one simulation for any number of weights.
+In contrast, the forward sensitivities of \eqref{eq:fwd} require $O(TNp)$ operations, since the linear solve
+has $p$ right-hand sides.
 Memory is $O(T(N+E+Ep_e))$ for the stored states and flux derivatives. The algorithm is the one that
 reverse-mode automatic differentiation would produce for this computation \citep{GriewankWalther2008}, but
 its explicit formulation eliminates the need for an automatic differentiation library, facilitates
