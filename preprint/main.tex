@@ -37,12 +37,12 @@
 \newcommand{\dst}{\mathrm{dst}}
 \newcommand{\todo}[1]{\textcolor{red}{[#1]}}
 
-\title{Monotone Neural Storage--Flux Laws for Mass-Conserving Reservoir Networks:
-Implicit Time Stepping and Exact Adjoint Gradients}
+\title{HERON: Monotone Neural Storage--Flux Laws for Mass-Conserving Reservoir Networks,
+with Implicit Time Stepping and Exact Adjoint Gradients}
 
 \renewcommand{\headeright}{Preprint draft}
 \renewcommand{\undertitle}{Preprint draft --- not for circulation}
-\renewcommand{\shorttitle}{Monotone neural flux laws with exact adjoint gradients}
+\renewcommand{\shorttitle}{HERON: monotone neural flux laws with exact adjoint gradients}
 
 % Author list deliberately left as a placeholder: authorship of this preprint is not settled.
 \author{%
@@ -54,7 +54,7 @@ Implicit Time Stepping and Exact Adjoint Gradients}
 \date{}
 
 \hypersetup{
-  pdftitle={Monotone Neural Storage-Flux Laws for Mass-Conserving Reservoir Networks},
+  pdftitle={HERON: Monotone Neural Storage-Flux Laws for Mass-Conserving Reservoir Networks},
   pdfauthor={},
   pdfkeywords={hydrology, rainfall-runoff, physics-informed machine learning, adjoint, monotone neural networks, implicit Euler},
 }
@@ -66,7 +66,7 @@ Implicit Time Stepping and Exact Adjoint Gradients}
 Conceptual rainfall--runoff models conserve water by construction, but their storage--flux laws are
 fixed functional forms chosen in advance. Neural networks can learn those laws from data, but if
 they are placed inside a time-stepping loop without care they can create or destroy water, drive
-storages negative, or produce gradients that are expensive or inaccurate. We give a formulation in
+storages negative, or produce gradients that are expensive or inaccurate. We present the mathematical core of HERON (Hydrologic Evolving Reservoir Operator Network), a formulation in
 which a watershed is a directed acyclic network of storages that obeys an exact water balance, and
 every flux between storages is a small neural network of the storage it drains. The networks are
 built so that each law is exactly zero at an empty store, non-negative and strictly increasing
@@ -109,7 +109,10 @@ daily step, which distorts calibrated parameters \citep{ClarkKavetski2010,Kavets
 When the flux laws are learned, these problems become worse, because the optimiser can exploit a
 poorly behaved discretisation.
 
-We make three contributions.
+We call the approach HERON, for \emph{Hydrologic Evolving Reservoir Operator Network}: the catchment is a
+network of reservoirs, each learned flux law is an operator that moves water between them, and the network
+structure can evolve, by adding stores, connections and losses, as the data warrant. This paper develops the
+mathematics of a HERON model with a given structure and makes three contributions.
 \begin{enumerate}
 \item \textbf{Constrained neural flux laws} (\cref{sec:flux}). Each flux is a one-hidden-layer
 network of the storage it drains, constructed so that it is zero at an empty store, non-negative, strictly
@@ -126,13 +129,13 @@ form. The adjoint recursion is a backward sweep of triangular solves. The gradie
 direct reading as the marginal value of routing one more unit of water along that edge.
 \end{enumerate}
 \Cref{sec:example} verifies the derivation and shows recovery of known laws in a synthetic catchment.
-The question of \emph{which} network of storages to use, and applications to gauged basins, are
-treated in a companion paper; here the network structure is given.
+How the structure evolves, that is, \emph{which} network of storages to use, and applications to gauged basins
+are treated in a companion paper; here the network structure is given.
 
 % =====================================================================
 \section{Mass-conserving reservoir networks}\label{sec:model}
 
-A catchment is represented by $N$ storages $S_i(t)\ge 0$ (mm) connected by $E$ fluxes, or edges, $F_e$
+In HERON, a catchment is represented by $N$ storages $S_i(t)\ge 0$ (mm) connected by $E$ fluxes, or edges, $F_e$
 (mm\,d$^{-1}$). Edge $e$ drains storage $\src(e)$ and either feeds another storage $\dst(e)$, leaves
 to the outlet, leaves as evapotranspiration (ET), or leaves as a deep loss. The structure is encoded by
 the incidence matrix $\vA\in\R^{N\times E}$,
@@ -459,11 +462,11 @@ difference is far below the finite-difference error of any check (\cref{sec:exam
 training problem is an ordinary smooth optimisation: the simulation never fails, every storage stays
 non-negative, and the water balance holds to the Newton tolerance at every iterate.
 
-\paragraph{Relation to the Mass-Conserving Perceptron.} The closest work is the Mass-Conserving Perceptron (MCP)
+\paragraph{Relation to the Mass-Conserving Perceptron.} The closest work to HERON is the Mass-Conserving Perceptron (MCP)
 of \citet{WangGupta2024a,WangGupta2024b,WangGupta2025}, which also builds catchment models from mass-conserving
 storage units with learned fluxes and also aims at physically interpretable, parsimonious representations.
 \todo{Authors to check this characterisation against the MCP papers before circulation.} In the MCP, the
-fluxes of a unit are gated fractions of its current storage, and the update is a discrete-time recurrence. Here the
+fluxes of a unit are gated fractions of its current storage, and the update is a discrete-time recurrence. In HERON the
 learned object is a continuous-time constitutive law $f_e(S)$ with explicit shape constraints, the time
 discretisation is a separate, implicit choice with the guarantees of \cref{sec:implicit}, and the gradient is the
 hand-derived discrete adjoint of \cref{sec:grad}. Because the law is a function of storage rather than of

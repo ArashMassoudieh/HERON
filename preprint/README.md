@@ -1,4 +1,4 @@
-# Preprint draft: monotone neural flux laws, implicit stepping, exact adjoint gradients
+# HERON preprint draft: monotone neural flux laws, implicit stepping, exact adjoint gradients
 
 First draft of an arXiv preprint covering only the mathematics of the reservoir-network method
 (learned monotone, zero-at-empty flux laws; backward Euler + safeguarded Newton; discrete adjoint
