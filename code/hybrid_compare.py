@@ -27,8 +27,7 @@ for spec in argv[2:]:
                  objective=a.get("objective", "nse"), log_weight=a.get("log_weight", 0.5))
     fin = res["final"]
     met, Q, S, F = evaluate(fin["structure"], cfg, data, fin["theta"])
-    runs.append(dict(w=w, met=met, Q=Q, st=fin["structure"], p=ReservoirNet(fin["structure"], cfg).n_params,
-                     expl=js["scheme_comparison"]["explicit"]["metrics"]["test"]["nse"]))
+    runs.append(dict(w=w, met=met, Q=Q, st=fin["structure"], p=ReservoirNet(fin["structure"], cfg).n_params))
 runs.sort(key=lambda r: r["w"])
 Qo_all = data["Qobs"]
 
@@ -167,7 +166,7 @@ L.append("HYBTEXT\n")
 txt = os.path.join(os.path.dirname(LX.rstrip("/")), "results", "hybrid_text.tex")
 out = "".join(L).replace("HYBTEXT\n", open(txt).read() if os.path.exists(txt) else "")
 open(os.path.join(LX, "hybrid_section.tex"), "w").write(out)
-print(json.dumps([dict(w=r["w"], p=r["p"], structure=r["st"].describe(), explicit_test_nse=r["expl"],
+print(json.dumps([dict(w=r["w"], p=r["p"], structure=r["st"].describe(),
                        **{f"{k}_{x}": round(r["met"][k][x], 3) for k in ["train", "val", "test"] for x in ["nse", "lognse", "kge", "pbias"]},
                        **{f"{k}_{x}": round(r["flows"][k][x], 2) for k in ["train", "val", "test"] for x in ["fhv", "flv", "peak_ratio"]})
                   for r in runs], indent=1))

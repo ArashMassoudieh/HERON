@@ -286,7 +286,8 @@ $J_{ij}\ne0$ only for $i\ge j$: $\mathbf J$ is lower triangular, its diagonal is
 \mathbf Z^{n+1}_{i,:}=\frac{1}{J_{ii}}\Bigl[\mathbf Z^n_{i,:}+h\bigl(\vA\mathbf F^n_\theta\bigr)_{i,:}+hP_n\bigl(\mathbf b_\theta\bigr)_{i,:}-\sum_{j<i}J_{ij}\mathbf Z^{n+1}_{j,:}\Bigr].
 \end{equation}
 
-\paragraph{Explicit scheme.} Here $\bm\xi^n=\vS^n$ and \eqref{app:step} reads
+\paragraph{Explicit scheme (reference only).} The model is always run with the implicit scheme; the
+explicit adjoint is given for completeness, since it was used in the scheme comparison. Here $\bm\xi^n=\vS^n$ and \eqref{app:step} reads
 $\vS^{n+1}=\vS^n+h[\mathbf bP_n+\vA\vF(\vS^n;\vth)]$. Differentiating directly,
 \begin{equation}\label{app:Zexp}
 \mathbf Z^{n+1}=\bigl(\mathbf I+h\vA\mathbf D^n\bigr)\mathbf Z^n+h\bigl(\vA\mathbf F^n_\theta+P_n\mathbf b_\theta\bigr).

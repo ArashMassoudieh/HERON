@@ -30,6 +30,7 @@ ap.add_argument("--q-ref", type=float, default=1.0)
 ap.add_argument("--objective", default="nse", choices=["nse", "lognse", "hybrid"], help="fit and select on NSE of Q, of log Q, or a weighted blend")
 ap.add_argument("--log-weight", type=float, default=0.5, help="hybrid: weight on the log-Q term (0 = Q only, 1 = log Q only)")
 ap.add_argument("--procs", type=int, default=32)
+ap.add_argument("--compare-explicit", action="store_true", help="also refit the selected structure with the explicit scheme (reference only; the model always runs implicitly)")
 args = ap.parse_args()
 os.makedirs(args.outdir, exist_ok=True)
 
@@ -102,9 +103,9 @@ while True:
 final = current
 print("FINAL:", final["name"], flush=True)
 
-# ---- implicit vs explicit on the selected structure (same starts, dt = 1 day)
+# ---- cold-start refit of the selected structure; the explicit refit is a reference only (--compare-explicit)
 cmp = {}
-for scheme in ["implicit", "explicit"]:
+for scheme in (["implicit", "explicit"] if args.compare_explicit else ["implicit"]):
     c2 = Config(scheme=scheme, substeps=args.substeps, s_ref=args.s_ref, q_ref=args.q_ref, objective=args.objective, log_weight=args.log_weight)
     mm = ReservoirNet(final["structure"], c2)
     r2 = np.random.default_rng(7)

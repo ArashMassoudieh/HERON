@@ -29,9 +29,9 @@ We describe a rainfall--runoff model in which the watershed is a directed networ
 that obey an exact water balance, and in which every flux between storages is a small
 neural network of the storage that feeds it. The networks are not trained on fluxes, which
 are never observed; they are inferred from the outlet hydrograph by differentiating the
-entire simulation. We give the continuous model, an explicit and an implicit (backward Euler)
-discretisation, closed-form gradients by forward sensitivities and by a discrete adjoint for
-both schemes, and a greedy growth procedure that adds one storage or connection at a time and
+entire simulation. We give the continuous model, its implicit (backward Euler) discretisation, which
+is the scheme used throughout, closed-form gradients by forward sensitivities and by a discrete
+adjoint, and a greedy growth procedure that adds one storage or connection at a time and
 stops when the skill on unseen data no longer improves. A synthetic test with a known
 two-reservoir truth checks the gradients against finite differences, the recovery of the flux
 laws, and the stopping rule.
@@ -193,8 +193,8 @@ state $\bm{\xi}^{n+1}$:
 \hat Q^{n+1}=\mathbf{c}^\top\vF(\bm{\xi}^{n+1}),
 \end{equation}
 \begin{itemize}
-\item explicit (forward) Euler: $\bm\xi^{n+1}=\vS^n$;
-\item implicit (backward) Euler: $\bm\xi^{n+1}=\vS^{n+1}$.
+\item implicit (backward) Euler: $\bm\xi^{n+1}=\vS^{n+1}$, the scheme used for every fit in this report;
+\item explicit (forward) Euler: $\bm\xi^{n+1}=\vS^n$, included only as a reference, to show why it is not used.
 \end{itemize}
 In both cases \eqref{eq:step} conserves mass exactly at the discrete level, and
 $\hat Q^{n+1}$ is exactly the mean outflow over the interval in the discrete balance, which is
@@ -231,7 +231,8 @@ $G_i(r_i)=\Delta t\sum f_e(r_i)\ge0$ by (ii).
 The root is found with Newton's method safeguarded by bisection on the bracket $[0,r_i]$, which
 converges in a few iterations. The explicit scheme has no such guarantee: it is stable only for
 $\Delta t\, f'_e \lesssim 2$, and with fast reservoirs at a daily or coarser step it overshoots
-and can drive storages negative.
+and can drive storages negative. For these reasons the model is always run implicitly; the
+explicit scheme appears below only in the comparison of Section~\ref{sec:scheme} on the synthetic case.
 
 \subsection{Substeps}
 The model step $h$ need not equal the observation interval $\Delta t$. With $m$ substeps,

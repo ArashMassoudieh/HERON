@@ -37,12 +37,7 @@ step & model / candidate & train & val & test & test NSE & decision\\\midrule
 3 & add deep loss from R0 & 0.825 & 0.705 & 0.851 & 0.611 & \\
 \bottomrule\end{tabular}\caption{Growth path on Sligo Creek, fitted and selected on log-NSE (hourly).}\label{tab:sligo-growth}\end{table}
 The selected structure is \emph{2 reservoir(s): ET(R0), R0$\to$outlet, R1$\to$outlet, R1$\to$deep loss; rain split to R0/R1} (49 parameters). Rain shares: $S_0$ 48\%, $S_1$ 52\%. Mean annual fluxes over 2015--2018
-(mm\,yr$^{-1}$): ET(R0) 385, R0$\to$outlet 194, R1$\to$outlet 231, R1$\to$deep loss 408. Fitting the same structure from cold starts gives test NSE 0.642 with the implicit scheme
-and 0.428 with the explicit scheme (both $\Delta t=1$\,h). The explicit fit of this structure keeps every storage
-non-negative (0 negative storage-steps), so its lower skill here comes from the one-step lag of the explicit
-update, not from negative storage. Whether the explicit scheme also drives storages negative depends on the
-fit: the explicit refit of the $Q$-objective structure has 27\,236 negative storage-steps, and that of the
-$w=0.7$ structure 16\,532 (Section~\ref{sec:sligo-hybrid}). The implicit scheme has none in any fit.
+(mm\,yr$^{-1}$): ET(R0) 385, R0$\to$outlet 194, R1$\to$outlet 231, R1$\to$deep loss 408. All fits use the implicit scheme with $\Delta t=1$\,h, and no storage goes negative.
 \begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/sligo_hydrograph.pdf}
 \caption{Sligo Creek, test year 2018. Top: daily means of the hourly simulation. Bottom: the largest event,
 hourly, on a log scale. Teal: the model fitted on $\log Q$ (selected); red: the model fitted on $Q$ (Section~\ref{sec:sligo-obj}).}

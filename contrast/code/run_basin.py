@@ -104,9 +104,9 @@ while True:
 final = current
 print("FINAL:", final["name"], flush=True)
 
-# ---- implicit vs explicit on the selected structure (same starts, dt = 1 day)
+# ---- cold-start refit of the selected structure (implicit only)
 cmp = {}
-for scheme in ["implicit", "explicit"]:
+for scheme in ["implicit"]:  # the model always runs implicitly
     c2 = Config(scheme=scheme, substeps=args.substeps, s_ref=args.s_ref, q_ref=args.q_ref, objective=args.objective)
     mm = ReservoirNet(final["structure"], c2)
     r2 = np.random.default_rng(7)

@@ -157,17 +157,10 @@ for h in hist[1:]:
 L[-1] = ""
 L.append(r"""\bottomrule\end{tabular}\caption{Growth path on Sligo Creek, fitted and selected on log-NSE (hourly).}\label{tab:sligo-growth}\end{table}
 The selected structure is \emph{%s} (%d parameters). Rain shares: %s. Mean annual fluxes over 2015--2018
-(mm\,yr$^{-1}$): %s. Fitting the same structure from cold starts gives test NSE %s with the implicit scheme
-and %s with the explicit scheme (both $\Delta t=1$\,h). The explicit fit of this structure keeps every storage
-non-negative (%d negative storage-steps), so its lower skill here comes from the one-step lag of the explicit
-update, not from negative storage. Whether the explicit scheme also drives storages negative depends on the
-fit: the explicit refit of the $Q$-objective structure has 27\,236 negative storage-steps, and that of the
-$w=0.7$ structure 16\,532 (Section~\ref{sec:sligo-hybrid}). The implicit scheme has none in any fit.
+(mm\,yr$^{-1}$): %s. All fits use the implicit scheme with $\Delta t=1$\,h, and no storage goes negative.
 """ % (final["structure"].describe().replace("->", r"$\to$"), mp,
        ", ".join(f"$S_{i}$ {100*b:.0f}\\%" for i, b in enumerate(rain_share) if b > 0),
-       ", ".join(f"{k.replace('->', '$\\to$')} {v:.0f}" for k, v in ann.items()),
-       f3(js["scheme_comparison"]["implicit"]["metrics"]["test"]["nse"]), f3(js["scheme_comparison"]["explicit"]["metrics"]["test"]["nse"]),
-       js["scheme_comparison"]["explicit"]["metrics"]["n_negative_storage"]))
+       ", ".join(f"{k.replace('->', '$\\to$')} {v:.0f}" for k, v in ann.items())))
 L.append(r"""\begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/sligo_hydrograph.pdf}
 \caption{Sligo Creek, test year 2018. Top: daily means of the hourly simulation. Bottom: the largest event,
 hourly, on a log scale. Teal: the model fitted on $\log Q$ (selected); red: the model fitted on $Q$ (Section~\ref{sec:sligo-obj}).}

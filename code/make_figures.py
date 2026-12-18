@@ -209,7 +209,7 @@ which were never observed, with the true ones: %s.
        ", ".join(f"{k.replace('->', '$\\to$')}: {100*v:.1f}\\%" for k, v in flux_err.items()) or "n/a",
        "; ".join(f"{k.replace('->', '$\\to$')}: {v['nse']:.3f} ({365*v['mean_learned']:.0f} vs {365*v['mean_true']:.0f})" for k, v in flux_series.items()) or "n/a",
        "; ".join(f"$S_{k[1]}$: correlation {v['r']:.3f}, mean {v['mean_learned']:.0f} vs {v['mean_true']:.0f} mm" for k, v in storage_corr.items())))
-L.append(r"""\subsection{Implicit versus explicit stepping}
+L.append(r"""\subsection{Implicit versus explicit stepping}\label{sec:scheme}
 \paragraph{Forward accuracy with the true laws.} Table~\ref{tab:scheme} runs the \emph{true} flux laws
 with each scheme and step size and compares the daily discharge with a reference solution (480
 implicit substeps per day). The flashy variant multiplies the quickflow coefficient by ten.
