@@ -533,8 +533,11 @@ non-negative, and the water balance holds to the Newton tolerance at every itera
 \paragraph{Relation to the Mass-Conserving Perceptron.} The closest work to HERON is the Mass-Conserving Perceptron (MCP)
 of \citet{WangGupta2024a,WangGupta2024b,WangGupta2025}, which also builds catchment models from mass-conserving
 storage units with learned fluxes and also aims at physically interpretable, parsimonious representations.
-\todo{Authors to check this characterization against the MCP papers before circulation.} In the MCP, the
-fluxes of a unit are gated fractions of its current storage, and the update is a discrete-time recurrence. In HERON the
+In the MCP, the
+fluxes of a unit are gated fractions of its current storage, $O_t=G^O_t X_t$ with a learned ``conductivity'' gate
+$0\le G^O_t\le1$ (a sigmoid or a small network of the state and, for losses, of PET; in \citet{WangGupta2025} the gates
+are non-decreasing in the state), and the state is advanced by the discrete-time update
+$X_{t+1}=X_t+U_t-O_t-L_t$ at the daily step of the data used in all of these studies. In HERON the
 learned object is a continuous-time constitutive law $f_e(S)$ with explicit shape constraints, the time
 discretization is a separate, implicit choice with the guarantees of \cref{sec:implicit}, and the gradient is the
 hand-derived discrete adjoint of \cref{sec:grad}. Because the law is a function of storage rather than of
