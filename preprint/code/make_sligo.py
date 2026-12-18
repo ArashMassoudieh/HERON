@@ -46,30 +46,38 @@ plt.rcParams.update({"font.size": 8.5, "axes.spines.top": False, "axes.spines.ri
                      "axes.edgecolor": "#666666", "xtick.color": "#444444", "ytick.color": "#444444"})
 OBS, MOD = "#191919", "#257de0"
 
-fig = plt.figure(figsize=(7.2, 4.9))
-gs = fig.add_gridspec(2, 4, height_ratios=[1.25, 1])
-ax = fig.add_subplot(gs[0, :3])
-win = (t >= np.datetime64("2018-01-01")) & (t < np.datetime64("2019-01-01"))
+fig = plt.figure(figsize=(7.2, 5.2))
+gs = fig.add_gridspec(2, 5, height_ratios=[1.3, 1])
+ax = fig.add_subplot(gs[0, :])
+win = (t >= np.datetime64("2015-01-01")) & (t < np.datetime64("2019-01-01"))
 ii = np.where(win)[0]; nd = len(ii) // 24
 dd = t[ii[:nd * 24]].reshape(nd, 24)[:, 0].astype("datetime64[D]")
-ax.plot(dd, np.nanmean(Qo[ii[:nd * 24]].reshape(nd, 24), 1), color=OBS, lw=0.9, label="measured")
-ax.plot(dd, Q[ii[:nd * 24]].reshape(nd, 24).mean(1), color=MOD, lw=0.9, label="HERON, fitted on log Q")
+qo_d = np.nanmean(Qo[ii[:nd * 24]].reshape(nd, 24), 1)
+ax.plot(dd, qo_d, color=OBS, lw=0.7, label="measured")
+ax.plot(dd, Q[ii[:nd * 24]].reshape(nd, 24).mean(1), color=MOD, lw=0.7, label=r"HERON, fitted on $\log Q$")
 ax.set_yscale("log"); ax.set_ylabel("daily mean Q (mm h$^{-1}$)")
-loc = mdates.AutoDateLocator(maxticks=8); ax.xaxis.set_major_locator(loc); ax.xaxis.set_major_formatter(mdates.ConciseDateFormatter(loc))
-ax.set_title("(a) test year 2018, daily means of the hourly series", fontsize=8.5, loc="left")
-ax.legend(frameon=False, fontsize=7.5, loc="upper right")
-ax.grid(axis="y", color="#e6e6e6", lw=0.6)
-ax = fig.add_subplot(gs[0, 3])
+PER = [("calibration", "2015-01-01", "2017-01-01", "#ffffff"), ("validation", "2017-01-01", "2018-01-01", "#ececec"),
+       ("test", "2018-01-01", "2019-01-01", "#d9d9d9")]
+top = np.nanmax(qo_d) * 3
+for name, t0, t1, col in PER:
+    ax.axvspan(np.datetime64(t0), np.datetime64(t1), color=col, lw=0, zorder=0)
+    ax.text(np.datetime64(t0) + (np.datetime64(t1) - np.datetime64(t0)) // 2, top, name, ha="center", va="top", fontsize=8, color="#444444")
+ax.set_ylim(top=top * 1.6)
+ax.set_xlim(np.datetime64("2015-01-01"), np.datetime64("2019-01-01"))
+loc = mdates.YearLocator(); ax.xaxis.set_major_locator(loc); ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
+ax.set_title("(a) daily means of the hourly series", fontsize=8.5, loc="left")
+ax.legend(frameon=False, fontsize=7.5, loc="lower right", bbox_to_anchor=(1.0, 0.98), ncol=2)
+ax = fig.add_subplot(gs[1, 0])
 ok = data["masks"]["test"] & np.isfinite(Qo)
 ex = 100 * (np.arange(1, ok.sum() + 1) - 0.5) / ok.sum()
 ax.semilogy(ex, np.sort(Qo[ok])[::-1], color=OBS, lw=1.0)
 ax.semilogy(ex, np.sort(Q[ok])[::-1], color=MOD, lw=1.0)
 ax.set_xlabel("% of hours exceeded"); ax.set_ylabel("hourly Q (mm h$^{-1}$)")
-ax.set_title("(b) flow duration", fontsize=8.5, loc="left")
+ax.set_title("(b) duration, test", fontsize=8, loc="left")
 names = {"ET(R0)": "ET per unit PET", "R0->outlet": r"$S_0\to$ outlet", "R1->outlet": r"$S_1\to$ outlet",
          "R1->deep loss": r"$S_1\to$ deep loss"}
 for j, e in enumerate(st.edges):
-    ax = fig.add_subplot(gs[1, j])
+    ax = fig.add_subplot(gs[1, j + 1])
     lo, hi = np.percentile(S[after, e.src], [0.5, 99.5])
     s = np.linspace(0, hi * 1.1, 300)
     f = edge_flux(th[j], e.kind, s, np.ones_like(s), cfg)[0]
@@ -78,6 +86,7 @@ for j, e in enumerate(st.edges):
     ax.set_title(("(c) " if j == 0 else "") + names.get(e.label(), e.label()), fontsize=8, loc="left")
     ax.set_xlabel(f"$S_{e.src}$ (mm)")
     if j == 0: ax.set_ylabel("flux (mm h$^{-1}$)")
+    ax.tick_params(labelsize=7)
 fig.tight_layout(); fig.savefig(os.path.join(FIG, "sligo.pdf")); plt.close(fig)
 
 PRETTY = {"ET(R0)": "ET", "R0->outlet": r"$S_0\to$ outlet", "R1->outlet": r"$S_1\to$ outlet", "R1->deep loss": r"$S_1\to$ deep loss"}
@@ -113,7 +122,8 @@ period & log-NSE & NSE & KGE & PBIAS (\%)\\\midrule
 \caption{{Sligo Creek, hourly scores of the model fitted on $\log Q$ ($\rho=1$).}}\label{{tab:sligo}}\end{{table}}
 
 \begin{{figure}}[t]\centering\includegraphics[width=\linewidth]{{figures/sligo.pdf}}
-\caption{{Sligo Creek. (a) Measured and simulated discharge in the test year (daily means of the hourly series, log scale).
+\caption{{Sligo Creek. (a) Measured and simulated discharge over the calibration (2015--2016), validation (2017) and
+test (2018) periods, shaded (daily means of the hourly series, log scale).
 (b) Hourly flow-duration curves in the test year. (c) The learned laws; shading marks the range of storage visited in
 2015--2018.}}\label{{fig:sligo}}\end{{figure}}
 
