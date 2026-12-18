@@ -157,8 +157,19 @@ and parameters $\vth$, the model is
 \frac{\dd\vS}{\dd t}=\mathbf b\,P(t)+\vA\,\vF\bigl(\vS,\mathrm{PET}(t);\vth\bigr),\qquad
 Q(t)=\mathbf c^\top\vF\bigl(\vS,\mathrm{PET}(t);\vth\bigr).
 \end{equation}
+Written out for storage $i$, \eqref{eq:ode} is
+\begin{equation}\label{eq:storage}
+\frac{\dd S_i}{\dd t}=b_iP(t)+\underbrace{\sum_{e:\,\dst(e)=i}F_e\;-\sum_{e:\,\src(e)=i}F_e}_{(\vA\vF)_i}.
+\end{equation}
+Every edge flux is non-negative and runs in the direction of its edge (\cref{sec:flux}), but the net
+exchange $(\vA\vF)_i$ of a storage with the rest of the network can have either sign: it is positive when the
+inflow from upstream storages exceeds what the storage releases to downstream storages, the outlet, ET and
+deep loss, and negative otherwise. A storage can receive water from several storages and pass water on to
+several others. The discharge $Q$, a sum of outlet edges, is non-negative. A flux whose direction reverses
+with the state, such as a stream--aquifer exchange, would need a pair of opposite edges between the same two
+storages, which the acyclic ordering below excludes.
 Every column of $\vA$ sums to zero for an internal edge and to $-1$ for an edge that leaves the
-network, so $\mathbf 1^\top\vA\vF=-(Q+\mathrm{ET}+L)$, where $L$ is the deep loss, and
+network, so internal edges cancel when the storages are summed, $\mathbf 1^\top\vA\vF=-(Q+\mathrm{ET}+L)$, where $L$ is the deep loss, and
 \begin{equation}\label{eq:balance}
 \frac{\dd}{\dd t}\sum_iS_i=P-Q-\mathrm{ET}-L
 \end{equation}
