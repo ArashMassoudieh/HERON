@@ -1,0 +1,111 @@
+\subsection{Set-up}
+The true catchment has the structure of \cref{fig:net}: a soil store $S_0$ with
+$\mathrm{ET}=\mathrm{PET}\,(1-e^{-S_0/30})$, quickflow $50\,(S_0/200)^3$ and percolation $0.02\,S_0$, and a
+groundwater store $S_1$ with baseflow $0.5\,(S_1/100)^{1.5}$ (mm and mm\,d$^{-1}$). Fourteen years of daily
+rainfall (stochastic occurrence and gamma-distributed depths, about 1140\,mm\,yr$^{-1}$) and seasonal PET (about
+950\,mm\,yr$^{-1}$) drive the truth, which is integrated with 48 implicit substeps per day so that it is
+effectively the continuous solution. Daily mean discharge is corrupted with 10\% multiplicative log-normal noise.
+Year~1 is spin-up (repeated twice more before the record), years 2--8 are used for training, 9--11 for
+validation and 12--14 for testing. Only outlet discharge is used for fitting; the internal fluxes and storages
+are kept for evaluation.
+
+The model has the true structure (the structure is given, not searched for) and four learned laws with $H=4$ units
+each (48 weights), $s_{\mathrm{ref}}=100$\,mm, $q_{\mathrm{ref}}=1$\,mm\,d$^{-1}$, $m=4$ substeps per day,
+$w_V=0.1$ and $\gamma=10^{-6}$. Weights are fitted by L-BFGS-B \citep{Byrd1995} with the adjoint gradient,
+from 8 random starts per objective; the start with the lowest \emph{training} loss is kept, so validation
+data play no part in the fit. We fit with $\rho=0$ (discharge only), $\rho=0.5$ and $\rho=1$ (log-discharge only).
+\subsection{Gradient verification}
+\Cref{tab:grad} checks \cref{thm:adj} on a larger network than the example: four storages and eight edges
+(three stores in series with a deep loss, plus a parallel fast store taking a learned share of rain; 97 parameters)
+on three years of daily forcing at random weights. The adjoint is compared with the forward-sensitivity gradient on
+all parameters and with central finite differences, step $10^{-6}\max(1,|\theta_k|)$, on 16 parameters that always
+include the rain logit.
+\begin{table}[h]\centering\small
+\begin{tabular}{ccccc}\toprule
+substeps $m$ & $\rho$ & adjoint vs FD, max rel. & adjoint vs FD, median rel. & adjoint vs forward\\\midrule
+1 & 0 & $2.9\times10^{-6}$ & $2.2\times10^{-8}$ & $1.8\times10^{-15}$\\
+1 & 0.5 & $9.8\times10^{-8}$ & $4.4\times10^{-9}$ & $1.3\times10^{-15}$\\
+1 & 1 & $7.1\times10^{-8}$ & $3.2\times10^{-9}$ & $8.8\times10^{-16}$\\
+4 & 0 & $3.4\times10^{-6}$ & $8.8\times10^{-8}$ & $2.4\times10^{-15}$\\
+4 & 0.5 & $6.2\times10^{-8}$ & $6.8\times10^{-9}$ & $5.4\times10^{-15}$\\
+4 & 1 & $4.5\times10^{-8}$ & $5.7\times10^{-9}$ & $3.9\times10^{-15}$\\
+\bottomrule\end{tabular}
+\caption{Adjoint gradient against central finite differences (FD) and against forward sensitivities. The last
+column is $\max_k|g^{\mathrm{adj}}_k-g^{\mathrm{fwd}}_k|/\max_k|g^{\mathrm{adj}}_k|$ over all 97 parameters.}
+\label{tab:grad}\end{table}
+The adjoint and forward-sensitivity gradients agree to round-off, as \cref{cor:equal} requires; the agreement with
+finite differences is at the level of the truncation and round-off error of the difference quotient.
+\subsection{Discretisation error of the implicit step}
+\Cref{tab:scheme} runs the \emph{true} laws with the implicit scheme at three step sizes and compares the daily
+discharge with a reference solution (480 implicit substeps per day). A ``flashy'' variant multiplies the quickflow
+coefficient by ten. No step produces a negative storage, as \cref{prop:wellposed} guarantees; the error at a daily step
+is the first-order error of backward Euler, and it is removed by substeps.
+\begin{table}[h]\centering\small
+\begin{tabular}{llcc}\toprule
+case & step $h$ & NSE vs reference & volume error (\%)\\\midrule
+synthetic catchment & 1 day & 0.944 & -0.11\\
+synthetic catchment & 6 h & 0.996 & -0.06\\
+synthetic catchment & 1 h & 1.000 & -0.01\\
+\midrule
+flashy ($10\times$ quickflow) & 1 day & 0.857 & -0.22\\
+flashy ($10\times$ quickflow) & 6 h & 0.987 & -0.13\\
+flashy ($10\times$ quickflow) & 1 h & 1.000 & -0.02\\
+\bottomrule\end{tabular}\caption{Forward error of the implicit scheme with the true laws.}\label{tab:scheme}\end{table}
+\subsection{Fit and recovery}
+\Cref{tab:fit} reports skill on the noisy observations. Because of the noise, no model can reach NSE~1; the
+true discharge itself scores 0.970 (validation) and 0.977 (test) in NSE, and 0.976 and 0.974 in log-NSE. These are the ceilings.
+\begin{table}[h]\centering\small
+\begin{tabular}{lcccccc}\toprule
+& \multicolumn{2}{c}{train} & \multicolumn{2}{c}{validation} & \multicolumn{2}{c}{test}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+objective & NSE & log-NSE & NSE & log-NSE & NSE & log-NSE\\\midrule
+$\rho=0$ & 0.977 & 0.975 & 0.968 & 0.974 & 0.974 & 0.972\\
+$\rho=0.5$ & 0.976 & 0.975 & 0.968 & 0.975 & 0.974 & 0.972\\
+$\rho=1$ & 0.976 & 0.975 & 0.968 & 0.975 & 0.974 & 0.973\\
+\midrule true discharge (ceiling) & 0.977 & 0.976 & 0.970 & 0.976 & 0.977 & 0.974\\
+\bottomrule\end{tabular}
+\caption{Skill of the fitted model against the noisy observations, for three weights $\rho$ of the log-discharge term.}
+\label{tab:fit}\end{table}
+All three weights come within a few thousandths of the ceiling in both measures, so in this synthetic case, whose
+noise is multiplicative and homogeneous, the choice of $\rho$ hardly matters for skill; its effect on real records,
+where errors are not of one kind, is left to the application paper. The weight does shift the recovered laws
+slightly (below).
+
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{figures/hydrograph.pdf}
+\caption{First test year: rainfall, noisy observations, true discharge and the three fits (log scale).}
+\label{fig:hydro}\end{figure}
+
+\Cref{tab:recovery} compares the \emph{internal} fluxes, which were never observed, with the truth over the whole
+record after spin-up, and the simulated storages with the true storages.
+\begin{table}[h]\centering\small
+\begin{tabular}{lccc}\toprule
+ & $\rho=0$ & $\rho=0.5$ & $\rho=1$\\\midrule
+\multicolumn{4}{l}{\emph{NSE of the daily flux series against the true internal flux (learned / true mean, mm\,yr$^{-1}$)}}\\
+evapotranspiration & 0.995 (534 / 537) & 0.996 (535 / 537) & 0.997 (537 / 537)\\
+quickflow & 0.988 (333 / 318) & 0.988 (331 / 318) & 0.989 (328 / 318)\\
+percolation & 0.986 (278 / 292) & 0.988 (279 / 292) & 0.987 (280 / 292)\\
+baseflow & 0.854 (276 / 294) & 0.858 (277 / 294) & 0.866 (278 / 294)\\
+\multicolumn{4}{l}{\emph{Storages: correlation with the truth (learned / true mean, mm)}}\\
+$S_0$ (soil) & 0.999 (44 / 40) & 0.999 (42 / 40) & 0.999 (41 / 40)\\
+$S_1$ (groundwater) & 0.960 (68 / 137) & 0.959 (88 / 137) & 0.959 (98 / 137)\\
+\bottomrule\end{tabular}
+\caption{Recovery of unobserved internal fluxes and storages from outlet discharge alone.}
+\label{tab:recovery}\end{table}
+
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{figures/flux_laws.pdf}
+\caption{Learned laws (solid) and true laws (dashed). Each learned law is plotted against true storage, i.e.\ shifted by
+the difference between the mean simulated and mean true storage of its store (see text). The shaded band is the range of
+storage the true system visits (0.5--99.5 percentiles); outside it the data say nothing about the curve.}
+\label{fig:laws}\end{figure}
+\Cref{fig:laws} overlays the learned and the true laws. Within the visited range, the root-mean-square difference
+between learned and true law, relative to the range of the true flux, is $\rho=0$: 7\%, 2\%, 2\%, 7\%; $\rho=0.5$: 6\%, 1\%, 2\%, 6\%; $\rho=1$: 4\%, 1\%, 3\%, 6\% (ET, quickflow, percolation, baseflow).
+
+Two points stand out. First, the internal fluxes are recovered although only their sum at the outlet was fitted: ET, quickflow and
+percolation closely, baseflow less so. The ET/runoff partition is pinned by the water balance and the fast/slow
+split by the recession dynamics; the slow store, whose response is smooth and partly confounded with the tail of
+quickflow, is the hardest to separate.
+Second, the groundwater \emph{level} is not identified: the simulated $S_1$ tracks the true one in time (correlation about 0.96)
+but with half its mean. Only changes of storage enter the balance, so a store that never empties is
+determined only up to a constant ``dead'' storage below the range it visits, and the learned law is correspondingly
+shifted along the storage axis. This is a property of the problem, not of the method, and it is why the comparison
+of laws is made after the shift. The flux series, which do not depend on the offset, are the identifiable quantity.

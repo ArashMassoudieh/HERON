@@ -1,0 +1,540 @@
+\documentclass{article}
+
+% arXiv preprint style (arxiv.sty, https://github.com/kourgeorge/arxiv-style, MIT licence)
+\usepackage{arxiv}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,bm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{cleveref}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\vth}{\bm{\theta}}
+\newcommand{\vS}{\mathbf{S}}
+\newcommand{\vF}{\mathbf{F}}
+\newcommand{\vA}{\mathbf{A}}
+\newcommand{\vlam}{\bm{\lambda}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\splus}{\operatorname{sp}}
+\newcommand{\src}{\mathrm{src}}
+\newcommand{\dst}{\mathrm{dst}}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+
+\title{Monotone Neural Storage--Flux Laws for Mass-Conserving Reservoir Networks:
+Implicit Time Stepping and Exact Adjoint Gradients}
+
+\renewcommand{\headeright}{Preprint draft}
+\renewcommand{\undertitle}{Preprint draft --- not for circulation}
+\renewcommand{\shorttitle}{Monotone neural flux laws with exact adjoint gradients}
+
+% Author list deliberately left as a placeholder: authorship of this preprint is not settled.
+\author{%
+  \todo{Author list to be decided}\\
+  \todo{Affiliations}\\
+  \texttt{\todo{corresponding e-mail}}
+}
+
+\date{}
+
+\hypersetup{
+  pdftitle={Monotone Neural Storage-Flux Laws for Mass-Conserving Reservoir Networks},
+  pdfauthor={},
+  pdfkeywords={hydrology, rainfall-runoff, physics-informed machine learning, adjoint, monotone neural networks, implicit Euler},
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Conceptual rainfall--runoff models conserve water by construction, but their storage--flux laws are
+fixed functional forms chosen in advance. Neural networks can learn those laws from data, but if
+they are placed inside a time-stepping loop without care they can create or destroy water, drive
+storages negative, or produce gradients that are expensive or inaccurate. We give a formulation in
+which a watershed is a directed acyclic network of storages that obeys an exact water balance, and
+every flux between storages is a small neural network of the storage it drains. The networks are
+built so that each law is exactly zero at an empty store, non-negative and strictly increasing
+in storage, for any value of the weights. The model is stepped with backward (implicit) Euler; we show that the
+step decouples into one scalar monotone equation per storage, that each has a unique root that keeps
+storages non-negative for any step size, and that the discrete scheme conserves mass exactly. We
+derive the exact gradient of a blended objective (normalised squared error in discharge and in
+log-discharge, plus a volume term) with respect to all network weights by a discrete adjoint: one
+backward sweep of triangular solves, at a cost about equal to one simulation and independent of the
+number of weights, with no automatic differentiation. The gradient does not differentiate through
+the Newton iterations. A synthetic two-storage catchment with known flux laws confirms the gradient against finite
+differences and forward sensitivities, and shows that the learned laws and the unobserved internal
+fluxes are recovered from outlet discharge alone.
+\end{abstract}
+
+\keywords{rainfall--runoff modelling \and physics-informed machine learning \and monotone neural networks \and implicit Euler \and discrete adjoint \and mass conservation}
+
+% =====================================================================
+\section{Introduction}\label{sec:intro}
+
+Deep learning models of the rainfall--runoff relation, most prominently long short-term memory
+networks, now match or exceed calibrated conceptual models in predictive skill
+\citep{Kratzert2018,Kratzert2019}. Their internal states, however, are not storages, and nothing
+forces them to respect the water balance. Several lines of work put the balance back. Mass-conserving
+recurrent cells redistribute a conserved quantity through gates \citep{Hoedt2021}; the
+Mass-Conserving Perceptron of \citet{WangGupta2024a} builds catchment models from gated,
+mass-conserving units and has been used to construct interpretable conceptual models
+\citep{WangGupta2024b} and to search for parsimonious representations of catchment dynamics
+\citep{WangGupta2025}. Differentiable process-based models embed neural networks inside an
+existing conceptual model, usually to predict its parameters
+\citep{Jiang2020,Feng2022,Shen2023}, and neural ordinary differential equations replace some or all
+of a model's right-hand side by a network \citep{Chen2018,Rackauckas2020,Hoge2022}.
+
+This paper concerns a narrower question that all of these face once fluxes are learned inside a
+storage model: \emph{what mathematical form should a learned storage--flux law take, how should the
+resulting model be stepped in time, and how should its gradient be computed?} The answers matter
+because conceptual hydrological models are stiff and nonlinear, and because the time-stepping
+scheme is part of the model: explicit schemes can produce negative storages and large errors at the
+daily step, which distorts calibrated parameters \citep{ClarkKavetski2010,KavetskiClark2010}.
+When the flux laws are learned, these problems become worse, because the optimiser can exploit a
+poorly behaved discretisation.
+
+We make three contributions.
+\begin{enumerate}
+\item \textbf{Constrained neural flux laws} (\cref{sec:flux}). Each flux is a one-hidden-layer
+network of the storage it drains, constructed so that it is zero at an empty store, non-negative, strictly
+increasing and Lipschitz, for every value of its weights. Mixing softplus and $\tanh$ units allows convex,
+concave and S-shaped laws. An evapotranspiration law with the same properties is bounded by potential
+evapotranspiration.
+\item \textbf{An implicit scheme with guaranteed well-posedness} (\cref{sec:implicit}). With storages
+ordered along the network, the backward-Euler step reduces to a sequence of scalar, strictly monotone
+equations. We prove that each has exactly one root, that it keeps storages non-negative for any step size,
+and that the discrete scheme conserves water exactly.
+\item \textbf{Exact gradients by a discrete adjoint} (\cref{sec:objective,sec:grad}). For a blended
+objective in discharge and log-discharge we derive the gradient with respect to all weights in closed
+form. The adjoint recursion is a backward sweep of triangular solves. The gradient of each edge has a
+direct reading as the marginal value of routing one more unit of water along that edge.
+\end{enumerate}
+\Cref{sec:example} verifies the derivation and shows recovery of known laws in a synthetic catchment.
+The question of \emph{which} network of storages to use, and applications to gauged basins, are
+treated in a companion paper; here the network structure is given.
+
+% =====================================================================
+\section{Mass-conserving reservoir networks}\label{sec:model}
+
+A catchment is represented by $N$ storages $S_i(t)\ge 0$ (mm) connected by $E$ fluxes, or edges, $F_e$
+(mm\,d$^{-1}$). Edge $e$ drains storage $\src(e)$ and either feeds another storage $\dst(e)$, leaves
+to the outlet, leaves as evapotranspiration (ET), or leaves as a deep loss. The structure is encoded by
+the incidence matrix $\vA\in\R^{N\times E}$,
+\begin{equation}
+A_{ie}=\begin{cases}-1 & i=\src(e),\\ +1 & i=\dst(e),\\ 0&\text{otherwise,}\end{cases}
+\end{equation}
+the outlet selector $\mathbf c\in\{0,1\}^E$ ($c_e=1$ when edge $e$ reaches the outlet), and the
+rain-routing vector $\mathbf b\in\R^N$, $b_i\ge0$, $\sum_ib_i=1$ (the share of rain falling on each storage;
+usually $\mathbf b=\mathbf e_0$). With rainfall $P(t)$, potential evapotranspiration $\mathrm{PET}(t)$
+and parameters $\vth$, the model is
+\begin{equation}\label{eq:ode}
+\frac{\dd\vS}{\dd t}=\mathbf b\,P(t)+\vA\,\vF\bigl(\vS,\mathrm{PET}(t);\vth\bigr),\qquad
+Q(t)=\mathbf c^\top\vF\bigl(\vS,\mathrm{PET}(t);\vth\bigr).
+\end{equation}
+Every column of $\vA$ sums to zero for an internal edge and to $-1$ for an edge that leaves the
+network, so $\mathbf 1^\top\vA\vF=-(Q+\mathrm{ET}+L)$, where $L$ is the deep loss, and
+\begin{equation}\label{eq:balance}
+\frac{\dd}{\dd t}\sum_iS_i=P-Q-\mathrm{ET}-L
+\end{equation}
+for every $\vth$. The catchment water balance is a property of the structure, not something the learning
+has to discover.
+
+\paragraph{Ordering.} We assume the directed graph of internal edges is acyclic and number the storages
+so that every internal edge goes from a lower to a higher index. All the conceptual structures of the
+usual kind (soil, fast and slow reservoirs in series or in parallel) satisfy this assumption.
+\Cref{fig:net} shows the two-storage network used in \cref{sec:example}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=1.4cm and 2.2cm, >=Stealth,
+  res/.style={draw, rounded corners, minimum width=2.5cm, minimum height=0.9cm, fill=blue!6},
+  sink/.style={draw, dashed, minimum width=1.6cm, minimum height=0.7cm}]
+\node (P) {$P$};
+\node[res, below=0.7cm of P] (S0) {$S_0$ (soil)};
+\node[res, below=of S0] (S1) {$S_1$ (groundwater)};
+\node[sink, right=of S0] (Q) {outlet $Q$};
+\node[sink, left=of S0] (ET) {ET};
+\draw[->] (P) -- (S0);
+\draw[->] (S0) -- node[above]{$f_{\mathrm{ET}}(S_0)$} (ET);
+\draw[->] (S0) -- node[above]{$f_{0}^{\mathrm q}(S_0)$} (Q);
+\draw[->] (S0) -- node[left]{$f_{01}(S_0)$} (S1);
+\draw[->] (S1) -| node[pos=0.25,below]{$f_{1}^{\mathrm q}(S_1)$} (Q);
+\end{tikzpicture}
+\caption{A reservoir network with two storages and four edges. Each arrow is a learned law of the
+storage it leaves (ET also depends on PET).}
+\label{fig:net}
+\end{figure}
+
+% =====================================================================
+\section{Monotone, zero-at-empty neural flux laws}\label{sec:flux}
+
+Each flux depends on the storage it drains: $F_e=f_e(S_{\src(e)};\vth_e)$, with ET also depending on
+PET. A storage--flux law should have three properties, shared by every conceptual law in common use
+(linear and power-law reservoirs, the Kirchner recession law \citep{Kirchner2009}, the flexible
+constitutive functions of \citet{Fenicia2011}):
+\begin{enumerate}
+\item[(P1)] $f_e(0)=0$: an empty store releases nothing;
+\item[(P2)] $f_e(S)\ge0$ for $S\ge0$: the flux runs in the direction of the edge;
+\item[(P3)] $f_e$ is non-decreasing in $S$: a fuller store drains at least as fast.
+\end{enumerate}
+We impose these properties exactly, by construction, rather than through penalties.
+
+\subsection{Construction}
+Let $x=S/s_{\mathrm{ref}}$ be the storage scaled by a reference storage, and let $\splus(z)=\log(1+e^z)$
+(softplus) and $\sigma(z)=1/(1+e^{-z})$ (logistic), so that $\splus'=\sigma$. For an edge with $H$ hidden units
+and unconstrained parameters $\vth_e=(a_k,w_k,b_k)_{k=1}^H$, define
+\begin{equation}\label{eq:g}
+g(x;\vth_e)=\sum_{k=1}^H\alpha_k\bigl[\varphi_k(\beta_kx+b_k)-\varphi_k(b_k)\bigr],\qquad
+\alpha_k=\splus(a_k),\quad\beta_k=\splus(w_k),
+\end{equation}
+where $\varphi_k=\splus$ for $k\le\lceil H/2\rceil$ and $\varphi_k=\tanh$ otherwise. The flux laws are
+\begin{equation}\label{eq:laws}
+f_e(S)=q_{\mathrm{ref}}\,g\bigl(S/s_{\mathrm{ref}};\vth_e\bigr)\quad\text{(drainage, percolation, loss)},\qquad
+f_{\mathrm{ET}}(S,\mathrm{PET})=\mathrm{PET}\cdot\tanh g\bigl(S/s_{\mathrm{ref}};\vth_{\mathrm{ET}}\bigr),
+\end{equation}
+with $q_{\mathrm{ref}}$ a reference flux. The subtraction of $\varphi_k(b_k)$ anchors each unit at the
+origin; the softplus reparameterisation of the output weights and slopes makes them positive without
+bound constraints.
+
+\begin{proposition}[Properties of the flux laws]\label{prop:flux}
+For every $\vth_e\in\R^{3H}$:
+\begin{enumerate}
+\item[(a)] $g(0)=0$, $g$ is $C^\infty$, and $g'(x)=\sum_k\alpha_k\beta_k\varphi_k'(\beta_kx+b_k)>0$. Hence
+$f_e$ satisfies (P1)--(P3), with strict monotonicity, and $f_{\mathrm{ET}}$ satisfies them for every
+$\mathrm{PET}>0$.
+\item[(b)] $0<g'(x)\le\sum_k\alpha_k\beta_k$: $g$ is globally Lipschitz.
+\item[(c)] $0\le f_{\mathrm{ET}}<\mathrm{PET}$.
+\item[(d)] As $x\to\infty$, $g(x)=\bigl(\sum_{k\le\lceil H/2\rceil}\alpha_k\beta_k\bigr)x+O(1)$: the law grows at most linearly.
+\item[(e)] At $x=0$ the derivatives of $g$ with respect to every parameter vanish, so no parameter
+change can move $f_e(0)$ away from zero.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) Each bracket in \eqref{eq:g} vanishes at $x=0$. $\alpha_k,\beta_k>0$, and $\varphi_k'>0$ for both
+activations ($\sigma>0$, $1-\tanh^2>0$), so $g'>0$; then $g(x)>0$ for $x>0$. For ET, $\tanh$ is increasing and
+$\tanh(0)=0$. (b) $0<\sigma\le1$ and $0<1-\tanh^2\le1$. (c) $g\ge0$ and $0\le\tanh<1$. (d) $\splus(z)=z+O(e^{-z})$ as
+$z\to\infty$ and $\tanh$ is bounded. (e) See \eqref{eq:gth}: at $x=0$, $z_k=b_k$.
+\end{proof}
+
+The mixture of convex (softplus) and concave, saturating ($\tanh$) units lets the sum be convex, concave or
+S-shaped, so threshold-like drainage, saturating percolation and near-linear baseflow are all reachable
+with a few units. Property (d) is a deliberate limit on extrapolation: outside the range of storage seen in
+training, a learned law continues at most linearly. Other inputs (rainfall intensity for infiltration excess,
+temperature for melt) can be added to $g$ without changing anything below, provided monotonicity in $S$ is
+kept.
+
+\paragraph{Derivatives.} With $z_k=\beta_kx+b_k$, the derivatives used by the solver and the gradient are
+\begin{equation}\label{eq:gth}
+\frac{\partial g}{\partial x}=\sum_k\alpha_k\beta_k\varphi_k'(z_k),\quad
+\frac{\partial g}{\partial a_k}=\sigma(a_k)\bigl[\varphi_k(z_k)-\varphi_k(b_k)\bigr],\quad
+\frac{\partial g}{\partial w_k}=\alpha_k\varphi_k'(z_k)\,x\,\sigma(w_k),\quad
+\frac{\partial g}{\partial b_k}=\alpha_k\bigl[\varphi_k'(z_k)-\varphi_k'(b_k)\bigr].
+\end{equation}
+By the chain rule, $\partial f_e/\partial S=(q_{\mathrm{ref}}/s_{\mathrm{ref}})\,\partial g/\partial x$ and
+$\partial f_e/\partial\vth_e=q_{\mathrm{ref}}\,\partial g/\partial\vth_e$; for ET, with
+$\kappa=\mathrm{PET}(1-\tanh^2g)$, $\partial f_{\mathrm{ET}}/\partial S=\kappa\,(\partial g/\partial x)/s_{\mathrm{ref}}$ and
+$\partial f_{\mathrm{ET}}/\partial\vth=\kappa\,\partial g/\partial\vth$.
+
+\paragraph{Relation to monotone networks.} Positivity of weights is the classical route to monotone neural
+networks \citep{Sill1998,Daniels2010}. What is specific here is the anchoring at the origin (P1),
+which the water balance requires, and the bounded ET form (c).
+
+% =====================================================================
+\section{Implicit time stepping}\label{sec:implicit}
+
+\subsection{The backward-Euler step}
+Let $h$ be the model step and $\vS^n$ the storages at $t_n=nh$. Step $n$ uses the forcing $P_n$,
+$\mathrm{PET}_n$ over $[t_n,t_{n+1}]$ and evaluates the fluxes at the end-of-step state:
+\begin{equation}\label{eq:step}
+\mathbf R^n\equiv\vS^{n+1}-\vS^n-h\bigl[\mathbf bP_n+\vA\vF(\vS^{n+1},\mathrm{PET}_n;\vth)\bigr]=\mathbf 0,
+\qquad\hat Q_n=\mathbf c^\top\vF(\vS^{n+1},\mathrm{PET}_n;\vth).
+\end{equation}
+Because the fluxes that change the storages are the same fluxes that are reported, $\hat Q_n$ is exactly the
+mean outflow over the step in the discrete balance, which is what a gauge reports as an interval mean.
+
+\begin{proposition}[Discrete mass conservation]\label{prop:mass}
+Any solution of \eqref{eq:step} satisfies
+$\sum_iS_i^{n+1}=\sum_iS_i^n+h\bigl(P_n-\hat Q_n-\mathrm{ET}_n-L_n\bigr)$, with all fluxes at $\vS^{n+1}$.
+\end{proposition}
+\begin{proof}
+Multiply \eqref{eq:step} by $\mathbf 1^\top$ and use $\mathbf 1^\top\mathbf b=1$ and
+$\mathbf 1^\top\vA\vF=-(\hat Q_n+\mathrm{ET}_n+L_n)$.
+\end{proof}
+
+\subsection{Decoupling and well-posedness}
+The Jacobian of $\mathbf R^n$ with respect to the unknown $\vS^{n+1}$ is
+\begin{equation}\label{eq:J}
+\mathbf J^n=\mathbf I-h\vA\mathbf D^n,\qquad D^n_{ej}=\frac{\partial F_e}{\partial S_j}\Big|_{\vS^{n+1}}=f_e'\bigl(S^{n+1}_{\src(e)}\bigr)\,\delta_{j,\src(e)} .
+\end{equation}
+Its entries are $J_{jj}=1+h\sum_{e:\src(e)=j}f_e'$ and, for $i\ne j$,
+$J_{ij}=-h\sum_{e:\src(e)=j,\,\dst(e)=i}f_e'$. Under the ordering of \cref{sec:model}, $J_{ij}\neq0$ only
+for $i\ge j$, so $\mathbf J^n$ is lower triangular with diagonal at least one. The same ordering
+decouples the nonlinear system: storage $i$ receives inflow only from storages with a lower index, which are
+already solved, so \eqref{eq:step} becomes, for $i=0,1,\dots,N-1$ in turn,
+\begin{equation}\label{eq:scalar}
+G_i(s)\equiv s+h\!\!\sum_{e:\,\src(e)=i}\!\!f_e(s)-r_i=0,\qquad
+r_i=S_i^n+h\Bigl[b_iP_n+\!\!\sum_{e:\,\dst(e)=i}\!\!f_e\bigl(S^{n+1}_{\src(e)}\bigr)\Bigr].
+\end{equation}
+
+\begin{proposition}[Existence, uniqueness, positivity]\label{prop:wellposed}
+Let every flux law satisfy (P1)--(P3), $P_n\ge0$ and $\vS^n\ge\mathbf 0$. Then for every $h>0$, each
+scalar equation \eqref{eq:scalar} has exactly one root $s^\star$, and $0\le s^\star\le r_i$. Consequently
+\eqref{eq:step} has a unique solution, $\vS^{n+1}\ge\mathbf 0$, and by induction all storages stay
+non-negative for all time, for any step size.
+\end{proposition}
+\begin{proof}
+Proceed in index order. The inflows in $r_i$ are fluxes of already-solved, non-negative storages, so by (P2)
+$r_i\ge S_i^n\ge0$. $G_i$ is continuous and, by (P3), $G_i'(s)\ge1$, so it has at most one root.
+$G_i(0)=-r_i\le0$ by (P1) and $G_i(r_i)=h\sum f_e(r_i)\ge0$ by (P2), so the root exists and lies in
+$[0,r_i]$.
+\end{proof}
+
+The guarantee holds whatever the weights are, so it holds at every iterate of the optimiser: the optimiser
+cannot reach a region of parameter space where the simulation fails or creates water. This is the main
+reason for the implicit scheme. Explicit Euler, by contrast, keeps storages non-negative only under a step
+restriction of the form $h\sum_ef_e(S)\le S$, which depends on the learned laws and therefore changes during
+training \citep{ClarkKavetski2010}.
+
+\paragraph{Solving the scalar equations.} Each root is found by Newton's method on $G_i$, safeguarded by
+bisection on the bracket $[0,r_i]$, which is updated with the sign of $G_i$ at each iterate. Because $G_i$ is
+strictly increasing and the bracket always contains the root, the iteration converges from any starting
+point; with the previous storage as the initial guess it typically takes a few iterations. We stop when
+$|G_i|<10^{-12}\max(1,r_i)$.
+
+\subsection{Substeps}
+The model step need not equal the observation interval $\Delta t$. With $m$ substeps, $h=\Delta t/m$, the
+forcing is held constant over the interval, \eqref{eq:step} is applied $m$ times, and the simulated interval
+discharge is the mean of the substep discharges,
+$\hat Q^{\mathrm{obs}}_k=\frac1m\sum_{n=km}^{km+m-1}\hat Q_n$, which is again exactly the outflow volume of the
+interval divided by $\Delta t$. Backward Euler is first-order accurate \citep{HairerWanner1996}, so substeps
+are the way to control discretisation error when the observation interval is long compared with the fastest
+response; \cref{sec:example} quantifies this.
+
+% =====================================================================
+\section{A blended objective in discharge and log-discharge}\label{sec:objective}
+
+Let $\mathcal T$ be the scored intervals (the training period, after a spin-up that is simulated but not
+scored) and $Q_n$ the observed discharge. For a transform $y$ of discharge define the normalised squared error
+\begin{equation}
+E_y=\frac{\sum_{n\in\mathcal T}\bigl(y(\hat Q_n)-y(Q_n)\bigr)^2}{\Sigma_y},\qquad
+\Sigma_y=\sum_{n\in\mathcal T}\bigl(y(Q_n)-\overline{y(Q)}\bigr)^2,
+\end{equation}
+so that $E_y=1-\mathrm{NSE}$ of $y$ \citep{NashSutcliffe1970}. With $y(q)=q$ the error is dominated by high
+flows; with $y(q)=\log(q+\epsilon)$ it weights recessions and low flows \citep{Pushpalatha2012}. We use
+\begin{equation}\label{eq:loss}
+\mathcal L(\vth)=(1-\rho)\,E_Q+\rho\,E_{\log Q}+w_V\,V^2+\gamma\|\vth\|^2,\qquad
+V=\frac{\sum_{n\in\mathcal T}\hat Q_n-\sum_{n\in\mathcal T}Q_n}{\sum_{n\in\mathcal T}Q_n},
+\end{equation}
+where $\rho\in[0,1]$ sets the balance between high and low flows, $V$ is the relative volume error,
+$\epsilon=0.01\,\overline Q$ is a small flow that keeps the logarithm finite, and $\gamma$ is a small ridge
+weight. $\Sigma_y$ and $\epsilon$ depend only on observations. Since $\hat Q_n\ge0$
+(\cref{prop:flux}), the logarithm is always defined.
+
+The gradient needs only the sensitivity of the loss to each simulated discharge,
+$\ell_n=\partial\mathcal L/\partial\hat Q_n$, which is zero outside $\mathcal T$ and inside it is
+\begin{equation}\label{eq:ell}
+\ell_n=(1-\rho)\frac{2(\hat Q_n-Q_n)}{\Sigma_Q}
++\rho\,\frac{2\bigl[\log(\hat Q_n+\epsilon)-\log(Q_n+\epsilon)\bigr]}{\Sigma_{\log Q}\,(\hat Q_n+\epsilon)}
++\frac{2w_V V}{\sum_{n'\in\mathcal T}Q_{n'}} .
+\end{equation}
+The factor $1/(\hat Q_n+\epsilon)$ is why the log term emphasises low flows: the same absolute error costs more
+when the flow is small. With substeps, each substep discharge has sensitivity $\ell^{\mathrm{obs}}_k/m$. Any other
+differentiable objective in $\hat Q$ (Kling--Gupta efficiency \citep{Gupta2009}, a Box--Cox transform, a term
+on an observed storage) changes only \eqref{eq:ell}; nothing in \cref{sec:grad} depends on the choice.
+
+% =====================================================================
+\section{Exact gradients}\label{sec:grad}
+
+Write $\mathbf F^n_\theta=\partial\vF/\partial\vth$ at $\vS^{n+1}$ for fixed state (block diagonal: edge $e$
+depends only on $\vth_e$), and $\mathbf b_\theta=\partial\mathbf b/\partial\vth$ (non-zero only when rain is split
+between stores with learned shares; \cref{app:rain}). The loss depends on $\vth$ directly, through the flux
+laws, and indirectly, through every earlier state:
+\begin{equation}\label{eq:total}
+\frac{\dd\mathcal L}{\dd\vth}=\sum_{n=0}^{T-1}\ell_n\,\mathbf c^\top\Bigl(\mathbf F^n_\theta+\mathbf D^n\frac{\dd\vS^{n+1}}{\dd\vth}\Bigr)+2\gamma\vth .
+\end{equation}
+The state sensitivities are the difficulty. They can be carried forward in time or eliminated by an adjoint.
+
+\subsection{Forward sensitivities}
+Since $\mathbf R^n(\vS^{n+1},\vS^n,\vth)=\mathbf 0$ along the solution and $\mathbf J^n$ is invertible, the implicit
+function theorem gives, for $\mathbf Z^n=\dd\vS^n/\dd\vth$ with $\mathbf Z^0=\mathbf 0$,
+\begin{equation}\label{eq:fwd}
+\mathbf J^n\mathbf Z^{n+1}=\mathbf Z^n+h\bigl(\vA\mathbf F^n_\theta+P_n\mathbf b_\theta\bigr),
+\end{equation}
+a lower-triangular solve with $p$ right-hand sides per step. The cost is $O(TNp)$ for $p$ parameters, which
+makes it a useful check but an expensive training gradient.
+
+\subsection{Discrete adjoint}
+\begin{theorem}[Adjoint gradient]\label{thm:adj}
+Define $\vlam^T=\mathbf 0$ and, for $n=T-1,\dots,0$,
+\begin{equation}\label{eq:adj}
+(\mathbf J^n)^\top\vlam^n=\bm\eta^n+\vlam^{n+1},\qquad\bm\eta^n=\ell_n(\mathbf D^n)^\top\mathbf c .
+\end{equation}
+Then, for every edge $e$,
+\begin{equation}\label{eq:grad}
+\frac{\dd\mathcal L}{\dd\vth_e}=\sum_{n=0}^{T-1}\omega^n_e\,\frac{\partial F^n_e}{\partial\vth_e}+2\gamma\vth_e,\qquad
+\omega^n_e=\ell_n c_e+h\bigl(\lambda^n_{\dst(e)}-\lambda^n_{\src(e)}\bigr),
+\end{equation}
+with $\lambda_{\dst(e)}\equiv0$ for edges leaving the network, and the rain-share logits have
+$\dd\mathcal L/\dd\bm\zeta=\sum_nhP_n\,\mathbf b_\zeta^\top\vlam^n$.
+\end{theorem}
+\begin{proof}
+Form the Lagrangian $\mathcal J=\mathcal L-\sum_{n=0}^{T-1}(\vlam^n)^\top\mathbf R^n$. Along the solution
+$\mathcal J=\mathcal L$ for any $\vlam$, and
+$\dd\mathcal L/\dd\vth=\partial\mathcal J/\partial\vth+\sum_{k=1}^T(\partial\mathcal J/\partial\vS^k)\mathbf Z^k$.
+The state $\vS^k$ appears in $\hat Q_{k-1}$ (contributing $(\bm\eta^{k-1})^\top$), in $\mathbf R^{k-1}$ as the unknown
+(contributing $-(\vlam^{k-1})^\top\mathbf J^{k-1}$) and in $\mathbf R^k$ as the starting state (contributing
+$+(\vlam^k)^\top$, absent for $k=T$). Choosing $\vlam$ by \eqref{eq:adj} makes every
+$\partial\mathcal J/\partial\vS^k$ vanish. What remains is
+\[
+\frac{\partial\mathcal J}{\partial\vth}=\sum_n\Bigl[\ell_n\mathbf c^\top\mathbf F^n_\theta+h(\vlam^n)^\top\bigl(\vA\mathbf F^n_\theta+P_n\mathbf b_\theta\bigr)\Bigr]+2\gamma\vth .
+\]
+For $\vth_e$ only row $e$ of $\mathbf F^n_\theta$ is non-zero, and column $e$ of $\vA$ gives
+$(\vlam^n)^\top\vA_{:,e}=\lambda^n_{\dst(e)}-\lambda^n_{\src(e)}$, which is \eqref{eq:grad}.
+\end{proof}
+
+\begin{corollary}[Agreement with forward sensitivities]\label{cor:equal}
+The gradients from \eqref{eq:fwd} and \cref{thm:adj} are identical.
+\end{corollary}
+\begin{proof}
+Let $\mathbf G^n=h(\vA\mathbf F^n_\theta+P_n\mathbf b_\theta)$. The indirect part of \eqref{eq:total} is
+$\sum_n(\bm\eta^n)^\top\mathbf Z^{n+1}$. Substituting $(\bm\eta^n)^\top=(\vlam^n)^\top\mathbf J^n-(\vlam^{n+1})^\top$ and
+$\mathbf J^n\mathbf Z^{n+1}=\mathbf Z^n+\mathbf G^n$, the sum telescopes to
+$\sum_n(\vlam^n)^\top\mathbf G^n+(\vlam^0)^\top\mathbf Z^0-(\vlam^T)^\top\mathbf Z^T=\sum_n(\vlam^n)^\top\mathbf G^n$.
+\end{proof}
+
+\paragraph{Back substitution.} Because $\mathbf J^n$ is lower triangular, $(\mathbf J^n)^\top$ is upper triangular, and
+\eqref{eq:adj} is solved storage by storage in \emph{decreasing} index order:
+\begin{equation}\label{eq:backsub}
+\lambda^n_i=\frac{\eta^n_i+\lambda^{n+1}_i+h\sum_{e:\,\src(e)=i,\ \text{internal}}f_e'\,\lambda^n_{\dst(e)}}{1+h\sum_{e:\,\src(e)=i}f_e'},
+\end{equation}
+where every $\lambda^n_{\dst(e)}$ on the right has a higher index and is already known. The denominator is at least one.
+
+\paragraph{Interpretation.} $\lambda^n_i$ is the sensitivity of the loss to a unit of water added to storage
+$i$ during step $n$. The weight $\omega^n_e$ is then the marginal value of sending one more unit of water
+along edge $e$ during step $n$: its immediate effect on the outlet ($\ell_nc_e$), plus the change in future
+loss from removing water from the source and adding it to the destination. For a single store with one
+outlet law, $\omega^n=\ell_n-h\lambda^n$: raising the outflow raises the present discharge but drains the
+store and lowers all later discharge (\cref{app:example} works this case out by hand).
+
+\paragraph{Cost.} One forward simulation, one backward sweep of $O(N+E)$ operations per step, and one
+weighted sum of $\partial F_e/\partial\vth_e$ over time: about one extra simulation, independent of $p$.
+Memory is $O(T(N+E+Ep_e))$ for the stored states and flux derivatives. The algorithm is the one that
+reverse-mode automatic differentiation would produce for this computation \citep{GriewankWalther2008}, but
+written out by hand it needs no AD library, ports directly to compiled code, and does not tape the Newton
+iterations. Continuous and discrete adjoints in geophysics and for differential-algebraic systems are reviewed
+by \citet{Plessix2006} and \citet{Cao2003}; we differentiate the discrete scheme, so the gradient is exact for
+the model that is actually run.
+
+\paragraph{Newton iterations do not enter.} \Cref{thm:adj} uses only the converged state and $\mathbf J^n$ at
+that state; it never differentiates through the iteration count, the bisection safeguard or the starting
+guess. The same principle underlies implicit differentiation of equilibrium layers in deep learning
+\citep{Bai2019}. The gradient is exact for the exact root; with a residual tolerance of $10^{-12}$ the
+difference is far below the finite-difference error of any check (\cref{sec:example}).
+
+% =====================================================================
+\section{Example: a synthetic catchment with known flux laws}\label{sec:example}
+
+\input{example_text.tex}
+
+% =====================================================================
+\section{Discussion}\label{sec:discussion}
+
+\paragraph{What the constraints buy.} (P1)--(P3) exclude only shapes that a storage--flux law should not have, and they are what make \cref{prop:wellposed} hold for every weight vector. A consequence is that the
+training problem is an ordinary smooth optimisation: the simulation never fails, every storage stays
+non-negative, and the water balance holds to the Newton tolerance at every iterate.
+
+\paragraph{Relation to the Mass-Conserving Perceptron.} The closest work is the Mass-Conserving Perceptron (MCP)
+of \citet{WangGupta2024a,WangGupta2024b,WangGupta2025}, which also builds catchment models from mass-conserving
+storage units with learned fluxes and also aims at physically interpretable, parsimonious representations.
+\todo{Authors to check this characterisation against the MCP papers before circulation.} In the MCP, the
+fluxes of a unit are gated fractions of its current storage, and the update is a discrete-time recurrence. Here the
+learned object is a continuous-time constitutive law $f_e(S)$ with explicit shape constraints, the time
+discretisation is a separate, implicit choice with the guarantees of \cref{sec:implicit}, and the gradient is the
+hand-derived discrete adjoint of \cref{sec:grad}. Because the law is a function of storage rather than of
+the step, it can be run at any step size or number of substeps and compared directly with conceptual laws.
+
+\paragraph{Identifiability.} Internal fluxes are never observed. In the example they are nonetheless recovered,
+because the water balance ties the ET/runoff partition to the long-term volume, the constraints exclude
+non-physical shapes, and the dynamics separate fast from slow stores. Storage levels are a different matter:
+a store that never empties is determined only up to a constant offset, because only changes in storage enter
+the balance. Where several internal arrangements explain the outlet equally well \citep{Beven2006},
+observations of storages or fluxes (soil moisture, groundwater levels, ET products) enter the objective as
+extra terms, which changes only the direct sensitivities $\bm\eta^n$ and $\ell_n$.
+
+\paragraph{Limitations.} The construction assumes each flux depends on a single storage and that internal
+edges form an acyclic graph; feedbacks (for example capillary rise) would make $\mathbf J^n$ a general sparse
+matrix, lose the scalar decoupling, and need a separate well-posedness argument. Backward Euler is first order, and a learned law partly absorbs discretisation error at large
+steps, which substeps control. Property (d) of \cref{prop:flux} bounds extrapolation at most linearly, which is
+conservative but may underestimate extreme events beyond the training range.
+
+\section*{Code and data availability}
+\todo{Repository link and licence. The synthetic data are generated by the code.}
+
+\section*{Acknowledgements}
+\todo{To be added.}
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\appendix
+\section{Rain-share logits}\label{app:rain}
+When rain is split between storages $i_0,\dots,i_{R-1}$, the shares are a softmax over
+$(0,\zeta_1,\dots,\zeta_{R-1})$, $b_{i_r}=e^{\zeta_r}/\sum_se^{\zeta_s}$ with $\zeta_0\equiv0$, and
+$\partial b_{i_r}/\partial\zeta_q=b_{i_r}(\delta_{rq}-b_{i_q})$. The shares sum to one for every $\bm\zeta$, so the
+split moves rain between stores without creating or destroying it. $\bm\zeta$ enters only through $-hP_n\mathbf b$ in
+$\mathbf R^n$, which gives the last statement of \cref{thm:adj}.
+
+\section{A worked example: one store, two steps}\label{app:example}
+Take one store with a single outlet law $f(S;\theta)$, $h=1$, no ridge term, and rain $P_0,P_1$. Write $f_k$,
+$f'_k$, $f_{\theta,k}$ for $f$, $\partial f/\partial S$, $\partial f/\partial\theta$ at $S^k$. The steps are
+$S^1+f(S^1)=S^0+P_0$ and $S^2+f(S^2)=S^1+P_1$, with $\hat Q_0=f_1$, $\hat Q_1=f_2$.
+
+\emph{Direct differentiation.} $Z^1=-f_{\theta,1}/(1+f'_1)$, $Z^2=(Z^1-f_{\theta,2})/(1+f'_2)$, and
+$\dd\mathcal L/\dd\theta=\ell_0(f_{\theta,1}+f'_1Z^1)+\ell_1(f_{\theta,2}+f'_2Z^2)$.
+
+\emph{Adjoint.} $J^n=1+f'_{n+1}$ and $\eta^n=\ell_nf'_{n+1}$, so
+$\lambda^1=\ell_1f'_2/(1+f'_2)$, $\lambda^0=(\ell_0f'_1+\lambda^1)/(1+f'_1)$, and \eqref{eq:grad} gives
+$\dd\mathcal L/\dd\theta=(\ell_0-\lambda^0)f_{\theta,1}+(\ell_1-\lambda^1)f_{\theta,2}$.
+
+\emph{Check.} $\ell_1(f_{\theta,2}+f'_2Z^2)=(\ell_1-\lambda^1)f_{\theta,2}+\lambda^1Z^1$, and
+$\ell_0(f_{\theta,1}+f'_1Z^1)+\lambda^1Z^1=\ell_0f_{\theta,1}+(\ell_0f'_1+\lambda^1)Z^1=(\ell_0-\lambda^0)f_{\theta,1}$.
+The two agree term by term.
+
+\section{Algorithm}\label{app:algo}
+\begin{algorithm}[h]
+\caption{Loss and gradient by the discrete adjoint}
+\KwIn{$\vth$; forcing $P_n,\mathrm{PET}_n$; observations; scored set $\mathcal T$}
+\tcp{forward}
+\For{$n=0,\dots,T-1$}{
+  \For{$i=0,\dots,N-1$}{
+    $r_i\leftarrow S^n_i+h[b_iP_n+\sum_{e:\dst(e)=i}F^n_e]$; solve $G_i(s)=0$ on $[0,r_i]$ by safeguarded Newton; $S^{n+1}_i\leftarrow s$\;
+  }
+}
+evaluate (vectorised over $n$) $F^n_e$, $f'_e$ and $\partial F^n_e/\partial\vth_e$ by \eqref{eq:gth}; $\hat Q_n\leftarrow\mathbf c^\top\vF^n$\;
+compute $\mathcal L$ \eqref{eq:loss} and $\ell_n$ \eqref{eq:ell}; $\eta^n_i\leftarrow\ell_n\sum_{e:\src(e)=i}c_ef'_e$\;
+\tcp{backward}
+$\vlam^T\leftarrow\mathbf 0$\;
+\For{$n=T-1,\dots,0$}{
+  \For{$i=N-1,\dots,0$}{$\lambda^n_i\leftarrow$ \eqref{eq:backsub}\;}
+}
+$\omega^n_e\leftarrow\ell_nc_e+h(\lambda^n_{\dst(e)}-\lambda^n_{\src(e)})$;\quad
+$\dd\mathcal L/\dd\vth_e\leftarrow\sum_n\omega^n_e\,\partial F^n_e/\partial\vth_e+2\gamma\vth_e$\;
+\end{algorithm}
+
+\end{document}
