@@ -110,7 +110,7 @@ data play no part in the fit. We fit with $\rho=0$ (discharge only), $\rho=0.5$ 
 """)
 
 L(r"""\subsection{Gradient verification}
-\Cref{tab:grad} checks \cref{thm:adj} on a larger network than the example: four storages and ten edges
+\Cref{tab:grad} checks the adjoint gradient \eqref{eq:grad} on a larger network than the example: four storages and ten edges
 (three stores in series with two-way exchange between neighbors and a deep loss from the last, plus a parallel fast
 store taking a learned share of rain; 121 parameters) on three years of daily forcing at random weights. The adjoint is
 compared with the forward-sensitivity gradient on all parameters and with central finite differences, step
@@ -125,14 +125,14 @@ L(r"""\bottomrule\end{tabular}
 \caption{Adjoint gradient against central finite differences (FD) and against forward sensitivities. The last
 column is $\max_k|g^{\mathrm{adj}}_k-g^{\mathrm{fwd}}_k|/\max_k|g^{\mathrm{adj}}_k|$ over all 121 parameters.}
 \label{tab:grad}\end{table}
-The adjoint and forward-sensitivity gradients agree to round-off, as \cref{cor:equal} requires; the agreement with
+The adjoint and forward-sensitivity gradients agree to round-off, as they must (\cref{cor:equal}); the agreement with
 finite differences is at the level of the truncation and round-off error of the difference quotient.
 """)
 
 L(r"""\subsection{Discretization error of the implicit step}
 \Cref{tab:scheme} runs the \emph{true} laws with the implicit scheme at three step sizes and compares the daily
 discharge with a reference solution (480 implicit substeps per day). A ``flashy'' variant multiplies the quickflow
-coefficient by ten. No step produces a negative storage, as \cref{prop:wellposed} guarantees; the error at a daily step
+coefficient by ten. No step produces a negative storage, as guaranteed (\cref{prop:wellposed}); the error at a daily step
 is the first-order error of backward Euler, and it is removed by substeps.
 \begin{table}[h]\centering\small
 \begin{tabular}{llcc}\toprule

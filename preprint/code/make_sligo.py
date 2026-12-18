@@ -123,7 +123,7 @@ well, and the flow-duration curve follows the measured one over most of its rang
 ({fm['test']['nse']:.2f} in the test year): with $\rho=1$ the objective gives little weight to the hourly storm peaks, and the
 peaks are underestimated. A smaller $\rho$ trades low-flow skill for peak skill; the choice is a modeling decision
 that the blended objective of \cref{{sec:objective}} exposes as a single number. Every storage stays non-negative over
-the whole record, as \cref{{prop:wellposed}} guarantees for any weights.
+the whole record, as guaranteed for any weights (\cref{{prop:wellposed}}).
 
 The learned laws (\cref{{fig:sligo}}c) have recognizable hydrological shapes. ET per unit PET rises quickly at low soil
 storage, levels off, and rises again near the top of the visited range. Drainage of $S_0$ is threshold-like: almost
