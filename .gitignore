@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+code/resnet/libcore.so
+contrast/cache/
+contrast/data/cache_*/
+contrast/data/fetch_*.log
+*.aux
+*.log
+!*_log.txt
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.toc
+*.bbl
+*.blg

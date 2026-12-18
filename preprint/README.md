@@ -14,7 +14,7 @@ multi-basin results are left for the main paper. Author list is a placeholder.
 | `code/gradcheck_example.py` | Adjoint vs forward sensitivities vs finite differences |
 | `results/` | JSON outputs of the two scripts |
 
-The model code is `proposals/reservoir-net-pinn/code/resnet` (build `libcore.so` there first for speed).
+The model code is `code/resnet` at the repository root (build `libcore.so` there first for speed).
 
 ```bash
 cd code

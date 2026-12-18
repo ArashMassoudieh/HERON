@@ -2,7 +2,7 @@
 
 usage (from this folder): python3 make_example.py ../results ..
 Reads results/synthetic_example.json, results/gradcheck.json and the implicit rows of
-proposals/reservoir-net-pinn/results/scheme_demo.json; writes figures/*.pdf and example_text.tex.
+results/scheme_demo.json (repository root); writes figures/*.pdf and example_text.tex.
 """
 import json, os, sys
 import numpy as np
@@ -11,7 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PROP = os.path.join(HERE, "..", "..", "..", "proposals", "reservoir-net-pinn")
+PROP = os.path.join(HERE, "..", "..")
 sys.path.insert(0, os.path.join(PROP, "code"))
 from resnet.model import Structure, Edge, Config, OUT, INT, ET, edge_flux  # noqa: E402
 from resnet.synthetic import make_dataset, TRUE_LAWS  # noqa: E402

@@ -1,6 +1,8 @@
-# ReservoirNetPINN
+# HERON: Hydrologic Evolving Reservoir Operator Network
 
 A mass-conserving reservoir-network rainfall–runoff model whose storage→flux laws are small monotone neural networks, fitted end to end to outlet discharge with hand-derived (analytic) gradients, and grown one storage or connection at a time until validation skill stops improving.
+
+This repository was split out of [HydroPINN](https://github.com/behzadshakouri/HydroPINN) (`proposals/reservoir-net-pinn/` and `preprints/neural-flux-laws/`) with its commit history kept. The Sligo Creek split and the comparison rows refer to the HydroPINN one-hour benchmark.
 
 ## Contents
 
@@ -20,6 +22,8 @@ A mass-conserving reservoir-network rainfall–runoff model whose storage→flux
 | `data/sligo_hourly.npz` | Hourly Sligo Creek arrays used in the application |
 | `code/resnet/store.py` | Saves and loads fitted models as plain JSON (`models.json`: structure edge lists and parameter vectors) |
 | `code/hybrid_compare.py`, `code/structure_weight.py` | Blended $Q$ / $\log Q$ objective: comparison of growth runs at several weights, and each selected structure refitted at each weight |
+| `preprint/` | Draft arXiv preprint on the flux-law mathematics (see `preprint/README.md`) |
+| `results/seeds_queue.sh` | Multi-seed structure-stability runs on Sligo (4 weights × seeds 1–3) into `results/seeds/` |
 | `results/` | JSON results (`results.json`), fitted models (`models.json`) and logs; `results/sligo_logq_rerun/` is a reviewer's rerun of the log-Q growth command, which selected a different structure |
 
 ## Requirements

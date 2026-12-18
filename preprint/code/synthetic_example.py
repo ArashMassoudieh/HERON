@@ -5,7 +5,7 @@ learned flux laws, internal fluxes and storages match the known truth.
 usage (from this folder):
     OMP_NUM_THREADS=1 python3 synthetic_example.py ../results [--starts 8] [--substeps 4]
 
-Uses the model code in proposals/reservoir-net-pinn/code/resnet (implicit scheme only).
+Uses the model code in code/resnet at the repository root (implicit scheme only).
 """
 import argparse, json, os, sys, time
 from multiprocessing import Pool
@@ -13,7 +13,7 @@ from multiprocessing import Pool
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "proposals", "reservoir-net-pinn", "code"))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "code"))
 
 from resnet.model import ReservoirNet, Structure, Edge, Config, OUT, INT, ET, nse, edge_flux  # noqa: E402
 from resnet.synthetic import make_dataset, TRUE_LAWS  # noqa: E402

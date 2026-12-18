@@ -8,7 +8,7 @@ import json, os, sys, time
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "proposals", "reservoir-net-pinn", "code"))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "code"))
 from resnet.model import ReservoirNet, Structure, Edge, Config, OUT, INT, ET, LOSS  # noqa: E402
 from resnet.synthetic import make_dataset  # noqa: E402
 
