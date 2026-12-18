@@ -136,7 +136,7 @@ coefficient by ten. No step produces a negative storage, as \cref{prop:wellposed
 is the first-order error of backward Euler, and it is removed by substeps.
 \begin{table}[h]\centering\small
 \begin{tabular}{llcc}\toprule
-case & step $h$ & NSE vs reference & volume error (\%)\\\midrule
+case & step $\Delta t$ & NSE vs reference & volume error (\%)\\\midrule
 """)
 for case, short in [("synthetic catchment", "synthetic catchment"),
                     ("flashy", r"flashy ($10\times$ quickflow)")]:

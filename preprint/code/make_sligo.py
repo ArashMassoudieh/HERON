@@ -95,7 +95,7 @@ rainfall is {P_ann:.0f}\,mm\,yr$^{{-1}}$, reference ET {PET_ann:.0f}\,mm\,yr$^{{
 pure simulation from rain and PET; it never sees observed discharge.
 
 We fit with $\rho=1$, i.e.\ on $\log(Q+\epsilon)$ (a log-normal error model), which suits the many orders of magnitude
-spanned by hourly flow in a flashy catchment. The step is $h=\Delta t=1$\,h with no substeps,
+spanned by hourly flow in a flashy catchment. The step is $\Delta t=\Delta t_{{\mathrm{{obs}}}}=1$\,h with no substeps,
 $s_{{\mathrm{{ref}}}}={a['s_ref']:g}$\,mm, $q_{{\mathrm{{ref}}}}={a['q_ref']:g}$\,mm\,h$^{{-1}}$, $H=4$, and weights are fitted by L-BFGS-B
 from {a['starts']} random starts, keeping the lowest training loss. The structure is
 the one selected by the structure search of the companion paper, which used the validation year; here it is
