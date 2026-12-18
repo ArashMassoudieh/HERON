@@ -608,15 +608,72 @@ discrete adjoint presented in \cref{sec:grad}. Since the constitutive relationsh
 independent of the time step, it can be used with any time step size or number of substeps and compared
 directly with conceptual relationships.
 
-\paragraph{Identifiability.} In the synthetic example, the internal fluxes are recovered without using
-observations of these fluxes in the calibration. This can be attributed to the dependence of the long-term
-volume partitioning between ET and runoff on the water balance, the exclusion of nonphysical functional forms
-by the constraints and the different time scales associated with the fast and slow reservoirs. However, since
-only changes in storage appear in the water balance, the storage in a reservoir which never empties can only
-be determined up to an additive constant. In cases where several internal configurations result in equally
-good estimates of outlet discharge \citep{Beven2006}, observations of storage or fluxes, e.g., soil moisture,
-groundwater levels or ET products, can be incorporated as additional terms in the objective function. This
-only affects the direct sensitivities $\bm\eta^j$ and $\ell_j$.
+\paragraph{Identifiability.} The synthetic example illustrates three aspects of identifiability that are
+not specific to HERON. First, an accurate reproduction of the outlet discharge does not imply that the
+internal fluxes are reproduced accurately. All three calibrated models are within 0.003 of the upper limits of
+NSE and log-NSE imposed by the noise (\cref{tab:fit}). Nevertheless, for $\rho=0$ the NSE of the simulated
+percolation and baseflow is only 0.56 and 0.55, and capillary rise is underestimated by a factor of more than
+four (\cref{tab:recovery}). Second, the net exchange between two reservoirs can be identified even when the
+two gross fluxes cannot. The NSE of the net exchange is between 0.94 and 0.99 and the days on which its
+direction is reversed are reproduced, whereas the estimated capillary rise varies between 25 and
+84\,mm\,yr$^{-1}$ depending on $\rho$, compared to the true value of 111\,mm\,yr$^{-1}$. Third, the absolute
+storage in a reservoir may remain unidentified even though its temporal variation is reproduced. The
+simulated groundwater storage is correlated with the true storage (correlation of 0.92), while its mean is
+underestimated by 27 to 50\,mm.
+
+It is useful to distinguish between structural and practical identifiability
+\citep{BellmanAstrom1970,Raue2009,Guillaume2019}. A quantity is structurally non-identifiable if different
+values of it result in exactly the same model output for perfect, continuous and noise-free data. It is
+practically non-identifiable if it is structurally identifiable but the information provided by a finite record of
+noisy data is insufficient for its estimation with acceptable precision. The two types of non-uniqueness
+call for different remedies. Structural non-identifiability can only be resolved by additional types of
+observations or by additional assumptions, whereas practical non-identifiability can in principle be reduced
+by longer or more informative records or by a different weighting of the existing data.
+
+The absolute storage in a reservoir that never empties is structurally non-identifiable. If $S_1$ is replaced
+by $S_1-d$ and each law $f(S_1)$ by $f(S_1+d)$ within the visited range, all fluxes, and therefore the outlet
+discharge, are unchanged. The laws need only be extended monotonically to zero below the visited range, which
+is possible for any $d$ up to the minimum storage. In the example the minimum groundwater storage after
+spin-up is 65\,mm, and the estimated offsets of 27 to 50\,mm are within this bound. The offset is determined in
+each calibration by the initial weights and the regularization term rather than by the data. Observations of
+the storage itself, e.g., groundwater levels or soil moisture related to storage by a known datum, are required
+to resolve it.
+
+The partition of the exchange into its gross components is partly structurally and partly practically
+non-identifiable. If a constant $c$ is added to both percolation and capillary rise within the visited range,
+the water balance of both reservoirs, and hence all storages and the outlet discharge, are unchanged, since
+the two fluxes enter the balances only through their difference. This transformation is restricted only by the
+requirement that the fluxes remain non-negative and vanish at zero storage. An increase of both fluxes by any
+amount is therefore admissible, whereas a reduction is limited by the smallest percolation flux, which occurs
+when the soil is driest (approximately 0.04\,mm\,d$^{-1}$ in the example). Within the bounds of this
+transformation the gross fluxes are structurally non-identifiable. The estimated capillary rise lies outside
+these bounds, and its departure from the true value is therefore a matter of practical identifiability. The
+true capillary rise varies only between 0.21 and 0.39\,mm\,d$^{-1}$ over the range of groundwater storage
+encountered (0.5--99.5 percentiles), so that it is nearly indistinguishable from a constant, and a nearly constant component of both
+fluxes is constrained only during the dry periods in which the soil storage approaches zero. This explains the
+improvement obtained by increasing the weight of the log-discharge term, which emphasizes the low flows of
+these periods. Since the transformation leaves the storages unchanged, observations of soil moisture or
+groundwater level do not help to separate the gross fluxes. Direct estimates of one of the fluxes, e.g.,
+recharge estimated from lysimeters or water table fluctuations, or tracer data, would be required. The
+concentration of a conservative tracer in each reservoir depends on the gross fluxes rather than their
+difference, and tracer-aided calibration \citep{BirkelSoulsby2015} combined with a reactive transport
+formulation such as that of OpenHydroQual \citep{Massoudieh2023} is a natural extension.
+
+Baseflow, which was reproduced less accurately than quickflow, is an example of practical non-identifiability
+alone. The slow recession of the groundwater reservoir is partly confounded with the tail of the quickflow
+hydrograph in a record of limited length containing noise.
+
+These considerations apply to conceptual and hybrid models in general and are not a consequence of the use of
+neural networks. Any model in which two reservoirs exchange water in both directions, or in which a reservoir
+does not empty during the calibration period, is subject to the same structural non-uniqueness, regardless of
+whether the storage--flux relationships are prescribed or learned. The flexibility of learned relationships
+makes these issues more evident, since the shape of the relationships does not constrain the solution. The
+results support the argument that agreement with the outlet hydrograph is not sufficient evidence that a model
+represents the internal processes correctly \citep{Kirchner2006,Beven2006}, and that internal fluxes should be
+interpreted only to the extent that they are identifiable from the data used. In HERON, observations of storages,
+fluxes or tracers can be incorporated as additional terms in the objective function
+\citep{SeibertMcDonnell2002}. This only affects the direct sensitivities $\bm\eta^j$ and $\ell_j$ in
+\cref{sec:grad}.
 
 \paragraph{Limitations.} In the present formulation each flux is assumed to depend on the storage in a single
 reservoir. Bidirectional exchange is represented by two oppositely directed fluxes, each of which depends on
