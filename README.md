@@ -20,7 +20,7 @@ A mass-conserving reservoir-network rainfall–runoff model whose storage→flux
 | `data/sligo_hourly.npz` | Hourly Sligo Creek arrays used in the application |
 | `code/resnet/store.py` | Saves and loads fitted models as plain JSON (`models.json`: structure edge lists and parameter vectors) |
 | `code/hybrid_compare.py`, `code/structure_weight.py` | Blended $Q$ / $\log Q$ objective: comparison of growth runs at several weights, and each selected structure refitted at each weight |
-| `results/` | JSON results (`results.json`), fitted models (`models.json`) and logs |
+| `results/` | JSON results (`results.json`), fitted models (`models.json`) and logs; `results/sligo_logq_rerun/` is a reviewer's rerun of the log-Q growth command, which selected a different structure |
 
 ## Requirements
 

@@ -46,22 +46,28 @@ structure & $w=0$ & $w=0.3$ & $w=0.7$ & $w=1$\\\midrule
 \caption{Sligo Creek, test 2018: each selected structure refitted at each weight. Test NSE / log-NSE of the
 best-training start; brackets: range of test NSE over the starts.}\label{tab:sw}\end{table}
 \paragraph{What the blend does, at a fixed structure.} Table~\ref{tab:sw} answers the question the growth runs
-cannot: the weight and the structure are separable. Within every structure, raising $w$ trades peak skill
-for low-flow skill in the expected direction. For the four-store structure, test NSE goes 0.78, 0.74, 0.70,
-0.64 and test log-NSE 0.72, 0.82, 0.87, 0.89 as $w$ goes 0, 0.3, 0.7, 1; the two-store $Q$-fit structure
-behaves the same way (NSE 0.78 to 0.64, log-NSE 0.56 to 0.89). At a fixed weight the structures differ
-less than the weights do: at $w=0$ all four reach test NSE 0.73--0.78. In particular, the four-store
-structure already gives NSE 0.78 at $w=0$, so the high NSE of the $w=0.3$ growth run in
-Table~\ref{tab:hybrid} comes from its structure and its warm-started fit, not from the weight. What a small
-weight buys is low-flow skill at a small cost in peak skill: from $w=0$ to $w=0.3$, log-NSE rises by 0.10
-(four stores) to 0.23 (two stores) while NSE falls by 0.04--0.06.
+cannot: the weight and the structure are separable. Taking the median over the 8 starts, going from $w=0$ to
+$w=1$ lowers test NSE and raises test log-NSE in all four structures (rows in table order: NSE 0.74 to 0.59,
+0.73 to 0.49, 0.74 to 0.71, 0.75 to 0.60; log-NSE 0.01 to 0.66, 0.32 to 0.83, 0.76 to 0.78, 0.56 to 0.84). The
+intermediate weights are not monotone, because of the spread between starts: for the two-store structure
+from $w=1$ the best-training start at $w=0.3$ has a higher NSE (0.78 against 0.75) and a slightly lower
+log-NSE (0.63 against 0.65) than at $w=0$, and the three-store structure barely moves for $w\le0.7$. The
+four-store structure is the cleanest case: for $w=0$, $0.3$, $0.7$, $1$ its best-training starts give test NSE
+0.78, 0.74, 0.70, 0.64 and log-NSE 0.72, 0.82, 0.87, 0.89. At a fixed weight the structures differ less than the
+weights do: at $w=0$ all four reach test NSE 0.73--0.78. In particular, the four-store structure already
+gives NSE 0.78 at $w=0$, so the high NSE of the $w=0.3$ growth run in Table~\ref{tab:hybrid} comes from its
+structure and its warm-started fit, not from the weight. What a small weight buys is low-flow skill: from
+$w=0$ to $w=0.3$ the median test log-NSE rises in all four structures (by 0.67, 0.40, 0.01 and 0.18, in table
+order) while the median NSE changes by $-0.02$ to $+0.02$.
 
 \paragraph{Run-to-run spread.} Each row of Table~\ref{tab:hybrid} is a single growth run. The bracketed
 ranges in Table~\ref{tab:sw} show how much a fit of a given structure and weight moves between random
-starts: typically 0.02--0.05 in test NSE, and much more at $w=1$, where some starts settle on fits with
-NSE as low as 0.23. The selected structure itself is not stable either: an independent repeat of the $w=1$ growth
-run, with different random starts, selected three stores (73 parameters) instead of two, and a repeat of the $w=0.7$ run
-selected a differently wired three-store network. Differences of a few hundredths between rows of
+starts: over the sixteen cells the range of test NSE has median width 0.11, from 0.01 to 0.21 for $w\le0.7$
+and 0.30 to 0.48 at $w=1$, where some starts settle on fits with NSE as low as 0.23. The selected structure
+itself is not stable either. A rerun of the $w=1$ growth command by a reviewer, with the same settings
+(archived in \texttt{results/sligo\_logq\_rerun}), selected three stores (73 parameters; test NSE 0.65,
+log-NSE 0.87) instead of two (49 parameters), and its wiring differs from that of the three-store network of the
+$w=0.7$ run, although both have three stores and six fluxes. Differences of a few hundredths between rows of
 Table~\ref{tab:hybrid} are within this spread.
 
 \paragraph{Choosing $w$.} $w$ expresses what the application needs, so the first answer is to set it from

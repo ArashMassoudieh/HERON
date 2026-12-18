@@ -2,6 +2,7 @@
 usage: python3 make_figures.py RESULTS_DIR LATEX_DIR"""
 import json, os, sys
 import numpy as np
+_tex = lambda k: k.replace("->", "$\\to$")   # LaTeX arrow; kept out of the f-strings below (Python < 3.12)
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -206,8 +207,8 @@ which were never observed, with the true ones: %s.
 \caption{Simulated internal storages of the selected model and the true storages.}
 \label{fig:storage}\end{figure}
 """ % (final["structure"].describe().replace("->", r"$\to$"),
-       ", ".join(f"{k.replace('->', '$\\to$')}: {100*v:.1f}\\%" for k, v in flux_err.items()) or "n/a",
-       "; ".join(f"{k.replace('->', '$\\to$')}: {v['nse']:.3f} ({365*v['mean_learned']:.0f} vs {365*v['mean_true']:.0f})" for k, v in flux_series.items()) or "n/a",
+       ", ".join(f"{_tex(k)}: {100*v:.1f}\\%" for k, v in flux_err.items()) or "n/a",
+       "; ".join(f"{_tex(k)}: {v['nse']:.3f} ({365*v['mean_learned']:.0f} vs {365*v['mean_true']:.0f})" for k, v in flux_series.items()) or "n/a",
        "; ".join(f"$S_{k[1]}$: correlation {v['r']:.3f}, mean {v['mean_learned']:.0f} vs {v['mean_true']:.0f} mm" for k, v in storage_corr.items())))
 L.append(r"""\subsection{Implicit versus explicit stepping}\label{sec:scheme}
 \paragraph{Forward accuracy with the true laws.} Table~\ref{tab:scheme} runs the \emph{true} flux laws

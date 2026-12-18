@@ -3,6 +3,7 @@ usage: python3 sligo_figures.py RESULTS_DIR DATA.npz LATEX_DIR [ALT_RESULTS_DIR]
 RESULTS_DIR is the main run (fitted on log Q); ALT_RESULTS_DIR, if given, is the run fitted on Q, shown for comparison."""
 import json, os, sys
 import numpy as np
+_tex = lambda k: k.replace("->", "$\\to$")   # LaTeX arrow; kept out of the f-strings below (Python < 3.12)
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -25,7 +26,12 @@ final = res["final"]; m1 = res["models"]["M1"]
 fm, Qf, Sf, Ff = evaluate(final["structure"], cfg, data, final["theta"])
 m1m, Q1, _, _ = evaluate(m1["structure"], cfg, data, m1["theta"])
 alt = None
+NEG = ""
 if ALT:
+    _e = json.load(open(os.path.join(ALT, "results.json")))["scheme_comparison"]["explicit"]["metrics"]
+    if _e["n_negative_storage"] > 0:
+        NEG = (" The explicit scheme, kept only as a reference, does go negative when the $Q$-fit structure is refitted with it"
+               " (%s storage-steps, minimum $%.2f$\\,mm)." % (f"{_e['n_negative_storage']:,}".replace(",", "{,}"), _e["min_storage"]))
     ra = load_results(ALT); ja = json.load(open(os.path.join(ALT, "results.json")))
     aa = ja["args"]
     ca = Config(scheme="implicit", substeps=aa["substeps"], s_ref=aa["s_ref"], q_ref=aa["q_ref"], objective=aa.get("objective", "nse"))
@@ -157,10 +163,10 @@ for h in hist[1:]:
 L[-1] = ""
 L.append(r"""\bottomrule\end{tabular}\caption{Growth path on Sligo Creek, fitted and selected on log-NSE (hourly).}\label{tab:sligo-growth}\end{table}
 The selected structure is \emph{%s} (%d parameters). Rain shares: %s. Mean annual fluxes over 2015--2018
-(mm\,yr$^{-1}$): %s. All fits use the implicit scheme with $\Delta t=1$\,h, and no storage goes negative.
+(mm\,yr$^{-1}$): %s. All fits use the implicit scheme with $\Delta t=1$\,h, and no storage goes negative.%s
 """ % (final["structure"].describe().replace("->", r"$\to$"), mp,
        ", ".join(f"$S_{i}$ {100*b:.0f}\\%" for i, b in enumerate(rain_share) if b > 0),
-       ", ".join(f"{k.replace('->', '$\\to$')} {v:.0f}" for k, v in ann.items())))
+       ", ".join(f"{_tex(k)} {v:.0f}" for k, v in ann.items()), NEG))
 L.append(r"""\begin{figure}[h]\centering\includegraphics[width=\linewidth]{figures/sligo_hydrograph.pdf}
 \caption{Sligo Creek, test year 2018. Top: daily means of the hourly simulation. Bottom: the largest event,
 hourly, on a log scale. Teal: the model fitted on $\log Q$ (selected); red: the model fitted on $Q$ (Section~\ref{sec:sligo-obj}).}

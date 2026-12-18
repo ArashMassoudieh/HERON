@@ -38,9 +38,6 @@ def save_results(outdir, res):
 
 
 def load_results(outdir):
-    """Load a run directory: models.json (current format), or results.pkl from older runs."""
-    p = os.path.join(outdir, "models.json")
-    if os.path.exists(p):
-        return _dec(json.load(open(p)))
-    import pickle
-    return pickle.load(open(os.path.join(outdir, "results.pkl"), "rb"))
+    """Load a run directory's fitted models from models.json. Pickle files are not read."""
+    with open(os.path.join(outdir, "models.json")) as f:
+        return _dec(json.load(f))
