@@ -1,0 +1,58 @@
+\subsection{Data and set-up}
+Sligo Creek near Takoma Park, Maryland (USGS 01650800, 16.7\,km$^2$) is a small suburban catchment with a fast,
+flashy storm response and sustained baseflow. Forcing is hourly basin-mean precipitation from the NOAA Analysis of
+Record for Calibration (AORC) and gridMET reference evapotranspiration (daily, spread evenly over the hours) as PET;
+discharge is the hourly mean of the USGS instantaneous record, converted to depth over the catchment. Over 2015--2018
+rainfall is 1218\,mm\,yr$^{-1}$, reference ET 1152\,mm\,yr$^{-1}$ and measured runoff
+506\,mm\,yr$^{-1}$. October 2012 to December 2014 is spin-up (simulated, not scored), 2015--2016 calibration,
+2017 validation and 2018 test. Hours without discharge are left out of the loss and the scores. The model runs in
+pure simulation from rain and PET; it never sees observed discharge.
+
+We fit with $\rho=1$, i.e.\ on $\log(Q+\epsilon)$ (a log-normal error model), which suits the many orders of magnitude
+spanned by hourly flow in a flashy catchment. The step is $h=\Delta t=1$\,h with no substeps,
+$s_{\mathrm{ref}}=50$\,mm, $q_{\mathrm{ref}}=0.5$\,mm\,h$^{-1}$, $H=4$, and weights are fitted by L-BFGS-B
+from 6 random starts, keeping the lowest training loss. The structure is
+the one selected by the structure search of the companion paper, which used the validation year; here it is
+taken as given. It has two stores: rain is split between a soil store $S_0$ (share 48\%), which loses
+water to ET and drains to the outlet, and a second store $S_1$ (share 52\%), which drains to the outlet and
+to a deep loss. With five rain-share and flux networks this is 49 parameters, including the rain-share logit
+of \cref{app:rain}. One evaluation of loss and gradient over the
+$\approx5.5\times10^4$ hourly steps takes a fraction of a second on one core.
+
+\subsection{Results}
+\begin{table}[h]\centering\small
+\begin{tabular}{lcccc}\toprule
+period & log-NSE & NSE & KGE & PBIAS (\%)\\\midrule
+calibration 2015--2016 & 0.824 & 0.495 & 0.452 & -14.7\\
+validation 2017 & 0.741 & 0.546 & 0.355 & -24.4\\
+test 2018 & 0.869 & 0.623 & 0.535 & -12.7\\
+\bottomrule\end{tabular}
+\caption{Sligo Creek, hourly scores of the model fitted on $\log Q$ ($\rho=1$).}\label{tab:sligo}\end{table}
+
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{figures/sligo.pdf}
+\caption{Sligo Creek. (a) Measured and simulated discharge in the test year (daily means of the hourly series, log scale).
+(b) Hourly flow-duration curves in the test year. (c) The learned laws; shading marks the range of storage visited in
+2015--2018.}\label{fig:sligo}\end{figure}
+
+\Cref{tab:sligo} and \cref{fig:sligo} summarise the fit. The log-NSE is 0.82 in calibration and
+0.87 in the test year: recessions and low flows, which the log objective weights, are reproduced
+well, and the flow-duration curve follows the measured one over most of its range. The NSE of $Q$ is lower
+(0.62 in the test year): with $\rho=1$ the objective gives little weight to the hourly storm peaks, and the
+peaks are underestimated. A smaller $\rho$ trades low-flow skill for peak skill; the choice is a modelling decision
+that the blended objective of \cref{sec:objective} exposes as a single number. Every storage stays non-negative over
+the whole record, as \cref{prop:wellposed} guarantees for any weights.
+
+The learned laws (\cref{fig:sligo}c) have recognisable hydrological shapes. ET per unit PET rises quickly at low soil
+storage, levels off, and rises again near the top of the visited range. Drainage of $S_0$ is threshold-like: almost
+nothing until the store is nearly full, then a steep rise, which is how the fast storm response is produced. Drainage of
+$S_1$ is convex and its deep loss close to linear. Mean annual fluxes over 2015--2018 are (mm\,yr$^{-1}$):
+ET 380; $S_0\to$ outlet 195; $S_1\to$ outlet 231; $S_1\to$ deep loss 407. Simulated runoff (426\,mm\,yr$^{-1}$) is below
+measured runoff (506\,mm\,yr$^{-1}$; PBIAS between -24\% and
+-13\%), because the log objective weights relative rather than
+absolute errors and the volume term is light. The deep loss is large; it should be read as the part of the water
+balance that rain, reference ET and outlet discharge cannot close (including forcing bias and water leaving the
+catchment below the gauge), not as a measured process. Separating it from ET would need an independent ET or storage
+observation, which enters the objective as an extra term (\cref{sec:discussion}).
+
+The test year was not used for fitting or for choosing the structure, but it was inspected while the method was being
+developed, so it is not a strictly untouched hold-out.

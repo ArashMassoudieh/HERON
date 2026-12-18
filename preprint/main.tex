@@ -44,18 +44,21 @@ with Implicit Time Stepping and Exact Adjoint Gradients}
 \renewcommand{\undertitle}{Preprint draft --- not for circulation}
 \renewcommand{\shorttitle}{HERON: monotone neural flux laws with exact adjoint gradients}
 
-% Author list deliberately left as a placeholder: authorship of this preprint is not settled.
 \author{%
-  \todo{Author list to be decided}\\
-  \todo{Affiliations}\\
-  \texttt{\todo{corresponding e-mail}}
+  Behzad Shakouri\\
+  \todo{Affiliation}\\
+  \texttt{behzad.shakouri92@gmail.com}
+  \And
+  Arash Massoudieh\thanks{Corresponding author.}\\
+  \todo{Affiliation}\\
+  \texttt{massoudieh@cua.edu}
 }
 
 \date{}
 
 \hypersetup{
   pdftitle={HERON: Monotone Neural Storage-Flux Laws for Mass-Conserving Reservoir Networks},
-  pdfauthor={},
+  pdfauthor={Behzad Shakouri, Arash Massoudieh},
   pdfkeywords={hydrology, rainfall-runoff, physics-informed machine learning, adjoint, monotone neural networks, implicit Euler},
 }
 
@@ -79,7 +82,8 @@ backward sweep of triangular solves, at a cost about equal to one simulation and
 number of weights, with no automatic differentiation. The gradient does not differentiate through
 the Newton iterations. A synthetic two-storage catchment with known flux laws confirms the gradient against finite
 differences and forward sensitivities, and shows that the learned laws and the unobserved internal
-fluxes are recovered from outlet discharge alone.
+fluxes are recovered from outlet discharge alone. An hourly application to Sligo Creek, a small suburban
+catchment in Maryland, fitted on log-discharge, reaches a test-year log-NSE of 0.87 with no negative storages.
 \end{abstract}
 
 \keywords{rainfall--runoff modelling \and physics-informed machine learning \and monotone neural networks \and implicit Euler \and discrete adjoint \and mass conservation}
@@ -128,7 +132,8 @@ objective in discharge and log-discharge we derive the gradient with respect to 
 form. The adjoint recursion is a backward sweep of triangular solves. The gradient of each edge has a
 direct reading as the marginal value of routing one more unit of water along that edge.
 \end{enumerate}
-\Cref{sec:example} verifies the derivation and shows recovery of known laws in a synthetic catchment.
+\Cref{sec:example} verifies the derivation and shows recovery of known laws in a synthetic catchment, and
+\cref{sec:sligo} applies the method to hourly data from a gauged suburban catchment.
 How the structure evolves, that is, \emph{which} network of storages to use, and applications to gauged basins
 are treated in a companion paper; here the network structure is given.
 
@@ -454,6 +459,11 @@ difference is far below the finite-difference error of any check (\cref{sec:exam
 \section{Example: a synthetic catchment with known flux laws}\label{sec:example}
 
 \input{example_text.tex}
+
+% =====================================================================
+\section{Application: Sligo Creek, fitted on log-discharge}\label{sec:sligo}
+
+\input{sligo_text.tex}
 
 % =====================================================================
 \section{Discussion}\label{sec:discussion}
