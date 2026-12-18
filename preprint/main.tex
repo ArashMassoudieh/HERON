@@ -72,7 +72,8 @@ paper, we present the mathematical formulation of HERON (Hydrologic Evolving Res
 which a watershed is represented by a directed network of reservoirs allowing for bidirectional exchange of
 water. The water balance is satisfied exactly. The flux from one reservoir to another is expressed as a
 function of the storage in the former using a small neural network. Irrespective of the values of the weights,
-the resulting function is non-negative, increases strictly with storage and is equal to zero at zero storage.
+the resulting function is non-negative, increases strictly with storage (for ET, whenever potential
+evapotranspiration is positive) and is equal to zero at zero storage.
 It is shown that discretization of the governing equations using the implicit Euler method results in a unique
 solution at each time step, preserves non-negativity of the storages for any time step size and conserves mass
 exactly. For an acyclic network, the solution involves one monotone scalar equation per reservoir. In the case
@@ -137,8 +138,8 @@ contributions of this work are as follows.
 in the reservoir from which it originates using a neural network with one hidden layer. For any set of
 weights, this function is non-negative, strictly increasing and Lipschitz continuous and vanishes at zero
 storage. The combined use of softplus and $\tanh$ units allows for convex, concave and S-shaped relationships.
-The expression for evapotranspiration has the same properties and is bounded from above by potential
-evapotranspiration.
+The expression for evapotranspiration has the same properties when potential evapotranspiration is positive,
+vanishes when it is zero, and is bounded from above by potential evapotranspiration.
 \item \textbf{An implicit scheme with guaranteed well-posedness} (\cref{sec:implicit}). We prove that the
 backward-Euler step has exactly one solution for any network, including two-way exchange between storages,
 that it keeps storages non-negative for any step size, and that the discrete scheme conserves water exactly.
@@ -277,15 +278,23 @@ initial weights and maintaining the weights of order unity.
 \paragraph{Properties of the flux functions.}\label{prop:flux} The following properties hold for any set of
 weights $\vth_e$.
 \begin{enumerate}
-\item[(a)] every law is zero at an empty store, non-negative and strictly increasing in storage, so (P1)--(P3) hold
-(each bracket in \eqref{eq:g} vanishes at $x=0$, and every unit has a positive weight and a positive slope);
+\item[(a)] every drainage, percolation and loss law is zero at an empty store, non-negative and strictly
+increasing in storage (each bracket in \eqref{eq:g} vanishes at $x=0$, and every unit has a positive weight
+and a positive slope). The ET law has the same properties for $\mathrm{PET}>0$. For $\mathrm{PET}=0$ it vanishes
+identically and is therefore non-decreasing but not strictly increasing. In all cases (P1)--(P3) hold;
 \item[(b)] every law is smooth with a bounded slope, $0<g'(x)\le\sum_h\alpha_h\beta_h$;
-\item[(c)] ET never exceeds its potential rate, $0\le f_{\mathrm{ET}}<\mathrm{PET}$;
+\item[(c)] ET never exceeds its potential rate: $0\le f_{\mathrm{ET}}<\mathrm{PET}$ for $\mathrm{PET}>0$, and
+$f_{\mathrm{ET}}\equiv0$ for $\mathrm{PET}=0$, so that $0\le f_{\mathrm{ET}}\le\mathrm{PET}$ in general;
 \item[(d)] a law grows at most linearly at large storage, with slope $\sum_{h\le\lceil H/2\rceil}\alpha_h\beta_h$, because
 softplus becomes linear and $\tanh$ saturates;
 \item[(e)] the flux at zero storage is independent of the weights (all the derivatives in
-\eqref{eq:gth} below vanishes at $x=0$).
+\eqref{eq:gth} below vanish at $x=0$).
 \end{enumerate}
+Only the non-strict conditions (P1)--(P3) are used in the analysis of the implicit step in
+\cref{sec:implicit}. Strict monotonicity of the scalar equations and the bound $\ge1$ on the column sums of the
+Jacobian follow from the identity term of the step and not from the slopes of the laws. The results of
+\cref{sec:implicit,sec:grad} therefore hold without modification for time steps with $\mathrm{PET}=0$, in
+which the ET edges carry no flux and have zero derivatives.
 
 The combination of convex (softplus) and concave, saturating ($\tanh$) functions allows for the representation
 of convex, concave and S-shaped relationships. Consequently, threshold behavior in drainage, saturation of the
