@@ -694,6 +694,45 @@ be controlled by subdividing the time step. The restriction to at most linear gr
 in \cref{prop:flux} provides a conservative means of extrapolation but may result in underestimation of
 extreme events outside the range of the training data.
 
+% =====================================================================
+\section{Conclusions}\label{sec:conclusions}
+
+A formulation was presented for rainfall--runoff models in which a watershed is represented by a network of
+reservoirs and the storage--flux relationships are estimated from data using small neural networks. The
+relationships are constrained by construction to vanish at zero storage, to be non-negative and to be
+non-decreasing in storage, and evapotranspiration is bounded by its potential rate. With these constraints, the
+backward Euler step was shown to have a unique, non-negative solution for any time step and any set of
+weights, including networks with bidirectional exchange between reservoirs, and to conserve mass exactly. The
+solution reduces to a sequence of monotone scalar equations for an acyclic network and to a monotonically
+convergent Gauss--Seidel procedure otherwise. The exact gradient of an objective function combining errors in
+discharge and log-discharge was obtained using a discrete adjoint. The adjoint system has the dimension of the
+number of reservoirs at each time step, and the total cost of the gradient is comparable to that of one
+simulation. Neither automatic differentiation nor differentiation of the Newton iterations is required.
+
+In the synthetic example, the adjoint gradient agreed with forward sensitivities to round-off and with finite
+differences to within the error of the difference quotient. Calibration on outlet discharge alone reproduced
+the discharge to within 0.003 of the upper limits of NSE and log-NSE imposed by the noise, and recovered ET,
+quickflow and the net soil--groundwater exchange (NSE of 0.93 to 0.99), including the days on which its
+direction is reversed. The gross exchange fluxes and the absolute groundwater storage were not identified, and
+the reasons were traced to structural and practical non-identifiability that apply to conceptual and hybrid
+models in general. In the application to Sligo Creek, using hourly data and calibration based on
+log-discharge, log-NSE values of 0.82 and 0.87 were obtained for the calibration and test periods, and all
+storages remained non-negative.
+
+The present formulation has several limitations. Each flux depends on the storage in a single reservoir, so
+that exchange driven by a difference in storage is not represented. Backward Euler is first order accurate,
+and substeps are required for rapidly responding watersheds. Internal fluxes and absolute storages are only
+partly identifiable from outlet discharge. In the Sligo Creek application, peak discharges and the runoff
+volume were underestimated when calibration was based on log-discharge, and the deep loss represents a closure
+term of the water balance rather than a measured process. The application was limited to a single watershed.
+
+Future work will address the selection and evolution of the network structure, which is the subject of the
+companion paper, and the application of the method to a larger number of watersheds with different climatic
+and physiographic characteristics. Observations of soil moisture, groundwater levels, ET and tracer
+concentrations can be incorporated as additional terms in the objective function without changes to the
+adjoint formulation, and the coupling of the learned storage--flux relationships with transport models such as
+OpenHydroQual would allow tracer data to be used to constrain the internal fluxes.
+
 \section*{Code and data availability}
 The HERON code (model, implicit solver and adjoint, in Python with an optional compiled core), the scripts that
 produce every table and figure of this paper, and their outputs are available at
