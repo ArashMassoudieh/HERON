@@ -85,9 +85,10 @@ acyclic network. The dimension of these systems is equal to the number of reserv
 the number of weights. The accumulation of the derivatives with respect to the weights scales linearly with the
 number of weights, as does the simulation itself, so that the total cost of the gradient is comparable to that
 of one simulation. Neither automatic differentiation nor differentiation of the Newton iterations is required.
-The gradient is verified using finite differences and forward sensitivities for a synthetic watershed
-consisting of two reservoirs with known storage--flux relationships and bidirectional exchange between soil
-and groundwater. Using only outlet discharge for calibration, evapotranspiration (ET), quickflow and net
+The gradient is verified against finite differences and forward sensitivities for a network of four
+reservoirs and ten fluxes with 121 parameters. The recovery of the storage--flux relationships is evaluated
+for a synthetic watershed consisting of two reservoirs with known relationships and bidirectional exchange
+between soil and groundwater. Using only outlet discharge for calibration, evapotranspiration (ET), quickflow and net
 soil--groundwater exchange are recovered. When log-discharge is included in the objective function, more than
 96\% of the days on which the direction of exchange is reversed are identified. With discharge alone, fewer
 than half of these days are identified.
@@ -364,14 +365,19 @@ each law by $f_e(S)=0$ for $S<0$, which keeps (P1)--(P3), and write \eqref{eq:st
 \mathbf r^j=\vS^j+\Delta t\mathbf bP_j .
 \end{equation}
 
-\paragraph{Existence, uniqueness and non-negativity of the solution.}\label{prop:wellposed} If every law
-satisfies
-(P1)--(P3), then for any network (with or without two-way exchange) and any $\Delta t>0$ the backward-Euler step has
-a unique solution for which all storages remain non-negative at all times. To show this, assume that the
+\paragraph{Existence, uniqueness and non-negativity of the solution.}\label{prop:wellposed} Assume that every
+law is continuous in storage and satisfies (P1)--(P3), and that the initial storages, the precipitation and the
+potential evapotranspiration are non-negative, $\vS^0\ge\mathbf 0$, $P_j\ge0$ and $\mathrm{PET}_j\ge0$. Then for
+any network (with or without two-way exchange) and any $\Delta t>0$ the backward-Euler step has a unique
+solution, and all storages remain non-negative at all times. Continuity is required for existence: a
+monotone law with a jump can satisfy (P1)--(P3) while $\mathcal G$ skips over some right-hand sides, for which the
+step then has no solution. The neural laws of \cref{sec:flux} are smooth and therefore continuous for any set of
+weights, and their extension by zero to negative storage is continuous because they vanish at zero storage. Non-negativity
+is shown by induction over time steps, starting from $\vS^0\ge\mathbf 0$. Assume that the
 storage in reservoir $i$ at the end of a time step is negative. All fluxes originating in this reservoir would
 then be zero. The corresponding row of \eqref{eq:step} would yield $S^{j+1}_i=S^j_i+\Delta
-t\bigl[b_iP_j+\sum_{e:\dst(e)=i}F_e\bigr]$, implying that the storage is non-negative, contrary to the
-assumption.
+t\bigl[b_iP_j+\sum_{e:\dst(e)=i}F_e\bigr]$, implying, since $S^j_i\ge0$, $b_i\ge0$, $P_j\ge0$ and $F_e\ge0$, that the storage is non-negative,
+contrary to the assumption.
 Existence and uniqueness follow from the monotonicity of the laws, which makes the step expansive in total water,
 \begin{equation}\label{eq:l1}
 \|\mathcal G(\vS)-\mathcal G(\vS')\|_1\ge\|\vS-\vS'\|_1 ,
@@ -718,8 +724,8 @@ discharge and log-discharge was obtained using a discrete adjoint. The adjoint s
 number of reservoirs at each time step, and the total cost of the gradient is comparable to that of one
 simulation. Neither automatic differentiation nor differentiation of the Newton iterations is required.
 
-In the synthetic example, the adjoint gradient agreed with forward sensitivities to round-off and with finite
-differences to within the error of the difference quotient. Calibration on outlet discharge alone reproduced
+For a network of four reservoirs and ten fluxes with 121 parameters, the adjoint gradient agreed with forward
+sensitivities to round-off and with finite differences to within the error of the difference quotient. Calibration on outlet discharge alone reproduced
 the discharge to within 0.003 of the upper limits of NSE and log-NSE imposed by the noise, and recovered ET,
 quickflow and the net soil--groundwater exchange (NSE of 0.93 to 0.99). The days on which the exchange is
 reversed were identified individually with a recall of 96--98\% when log-discharge was included in the
