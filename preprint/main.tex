@@ -447,7 +447,8 @@ V=\frac{\sum_{j\in\mathcal T}\hat Q_j-\sum_{j\in\mathcal T}Q_j}{\sum_{j\in\mathc
 \end{equation}
 where $\rho\in[0,1]$ sets the balance between high and low flows, $V$ is the relative volume error,
 $\epsilon=0.01\,\overline Q$ is a small flow that keeps the logarithm finite, and $\gamma$ is a small ridge
-weight. $\Sigma_y$ and $\epsilon$ depend only on observations. Since $\hat Q_j\ge0$
+weight. The parameter vector $\vth=(\vth_1,\dots,\vth_E,\bm\zeta)$ contains the weights of all edges and the
+rainfall partitioning logits, so that the ridge term applies to both. $\Sigma_y$ and $\epsilon$ depend only on observations. Since $\hat Q_j\ge0$
 (\cref{prop:flux}), the logarithm is always defined.
 
 In order to evaluate the gradient, only the sensitivity of the objective function to each simulated discharge
@@ -501,7 +502,7 @@ The gradient with respect to the weights of edge $e$ is then
 \end{equation}
 with $\lambda_{\dst(e)}\equiv0$ for edges leaving the network, and the gradient with respect to the rain-share logits is
 \begin{equation}\label{eq:gradrain}
-\frac{\dd\mathcal L}{\dd\bm\zeta}=\sum_j\Delta t\,P_j\,\mathbf b_\zeta^\top\vlam^j .
+\frac{\dd\mathcal L}{\dd\bm\zeta}=\sum_j\Delta t\,P_j\,\mathbf b_\zeta^\top\vlam^j+2\gamma\bm\zeta .
 \end{equation}
 To derive this, form the Lagrangian $\mathcal J=\mathcal L-\sum_{j=0}^{T-1}(\vlam^j)^\top\mathbf R^j$. Along the solution
 $\mathcal J=\mathcal L$ for any $\vlam$, and
@@ -787,7 +788,8 @@ $\vlam^T\leftarrow\mathbf 0$\;
   \tcp{blocks in decreasing order: \eqref{eq:backsub} for a single storage, \eqref{eq:pair} for a two-way pair}
 }
 $\omega^j_e\leftarrow\ell_jc_e+\Delta t(\lambda^j_{\dst(e)}-\lambda^j_{\src(e)})$;\quad
-$\dd\mathcal L/\dd\vth_e\leftarrow\sum_j\omega^j_e\,\partial F^j_e/\partial\vth_e+2\gamma\vth_e$\;
+$\dd\mathcal L/\dd\vth_e\leftarrow\sum_j\omega^j_e\,\partial F^j_e/\partial\vth_e+2\gamma\vth_e$;\quad
+$\dd\mathcal L/\dd\bm\zeta\leftarrow\sum_j\Delta t\,P_j\,\mathbf b_\zeta^\top\vlam^j+2\gamma\bm\zeta$\;
 \end{algorithm}
 
 \end{document}
