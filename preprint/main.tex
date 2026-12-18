@@ -113,7 +113,10 @@ poorly behaved discretization.
 
 We call the approach HERON, for \emph{Hydrologic Evolving Reservoir Operator Network}: the catchment is a
 network of reservoirs, each learned flux law is an operator that moves water between them, and the network
-structure can evolve, by adding stores, connections and losses, as the data warrant. This paper develops the
+structure can evolve, by adding stores, connections and losses, as the data warrant. Building on graph-based, implicitly solved compartment models such as OpenHydroQual
+\citep{Massoudieh2023}, in which a water system is a user-defined network of storage blocks joined by flux links and
+each time step is solved by Newton's method, HERON replaces the prescribed flux expressions of such models with learned
+monotone laws and adds exact gradients for fitting them. This paper develops the
 mathematics of a HERON model with a given structure and makes three contributions.
 \begin{enumerate}
 \item \textbf{Constrained neural flux laws} (\cref{sec:flux}). Each flux is a one-hidden-layer
