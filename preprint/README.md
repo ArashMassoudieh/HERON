@@ -3,7 +3,7 @@
 First draft of an arXiv preprint covering only the mathematics of the reservoir-network method
 (learned monotone, zero-at-empty flux laws; backward Euler + safeguarded Newton; discrete adjoint
 gradients; blended Q / log-Q objective) with one synthetic example and one Sligo Creek case (log-Q fit). Structure growth and the
-multi-basin results are left for the main paper. Author list is a placeholder.
+multi-basin results are left for the main paper. Authors: Behzad Shakouri, Arash Massoudieh (corresponding); affiliations still to fill in.
 
 | File | What it is |
 |---|---|
