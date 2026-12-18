@@ -34,7 +34,7 @@ $T$, $h$ & number of model steps, step length ($h=\Delta t/m$) & --, h\\
 $\Delta t$, $m$ & observation interval, substeps per interval & h, --\\
 $\vS^n$, $S^n_i$ & storages at the start of step $n$ & $N$, mm\\
 $\bm\xi^n$ & \emph{evaluation state} of step $n$: the storages at which its fluxes are computed;
-$\bm\xi^n=\vS^{n+1}$ (implicit) or $\vS^n$ (explicit) & $N$, mm\\
+$\bm\xi^n=\vS^{n+1}$ & $N$, mm\\
 $P_n$, $\mathrm{PET}_n$ & rain and potential ET during step $n$ & mm\,h$^{-1}$\\
 $\vF^n$, $F^n_e$ & \emph{fluxes} of step $n$: the vector of all edge flows, $F^n_e=f_e(\xi^n_{\mathrm{src}(e)})$ & $E$, mm\,h$^{-1}$\\
 $f_e(s)$, $f'_e$ & flux law of edge $e$ as a function of its source storage $s$, and $\dd f_e/\dd s$ & mm\,h$^{-1}$, h$^{-1}$\\
@@ -64,7 +64,6 @@ $\mathbf b_\theta$ & $\partial\mathbf b/\partial\vth$ (non-zero only for $\bm\ze
 $\mathbf J^n$ & Jacobian of the implicit step, $\partial\mathbf R^n/\partial\vS^{n+1}=\mathbf I-h\vA\mathbf D^n$ & $N\times N$\\
 $\mathbf Z^n$ & forward sensitivity $\dd\vS^n/\dd\vth$; $\mathbf Z_\xi^n$ the same for $\bm\xi^n$ & $N\times p$\\
 $\vlam^n$ & adjoint vector (Lagrange multiplier) of step $n$: the sensitivity of $\mathcal L$ to water added to each storage in step $n$ & $N$, mm$^{-1}$\\
-$\bm\mu^n$ & explicit-scheme adjoint, $\dd\mathcal L/\dd\vS^n$ & $N$, mm$^{-1}$\\
 $\bm\eta^n$ & direct sensitivity of the loss to the evaluation state, $\ell_n(\mathbf D^n)^\top\mathbf c$ & $N$, mm$^{-1}$\\
 $\omega^n_e$ & weight of $\partial F^n_e/\partial\vth_e$ in the gradient \eqref{app:gradedge} & h\,mm$^{-1}$\\
 $\mathcal J$ & Lagrangian, $\mathcal L-\sum_n(\vlam^n)^\top\mathbf R^n$ & --\\
@@ -93,7 +92,7 @@ observation interval, $h=\Delta t/m$; Section~\ref{app:substeps}; until then tak
 \item $\vS^0$ is given (fixed initial state). Step $n=0,\dots,T-1$ maps $\vS^n$ to $\vS^{n+1}$ using the
 forcing $P_n$, $\mathrm{PET}_n$ of that step.
 \item The fluxes of step $n$ are evaluated at the \emph{evaluation state} $\bm\xi^n$:
-$\bm\xi^n=\vS^{n+1}$ for the implicit scheme, $\bm\xi^n=\vS^n$ for the explicit scheme.
+$\bm\xi^n=\vS^{n+1}$ (implicit, backward Euler; the only scheme used).
 \item $\vF^n=\vF(\bm\xi^n,\mathrm{PET}_n;\vth)\in\R^E$ and $\hat Q_n=\mathbf c^\top\vF^n$.
 \end{itemize}
 Three fixed vectors and matrices describe the network (they are not trained):
@@ -112,8 +111,7 @@ The step equation is therefore
 \mathbf R^n \equiv \vS^{n+1}-\vS^n-h\bigl[\mathbf b(\bm\zeta)P_n+\vA\vF(\bm\xi^n;\vth)\bigr]=\mathbf 0,
 \qquad n=0,\dots,T-1 .
 \end{equation}
-For the explicit scheme \eqref{app:step} is an explicit update; for the implicit scheme it is an
-equation for $\vS^{n+1}$, solved by the safeguarded Newton iteration of the main text.
+It is an equation for $\vS^{n+1}$, solved by the safeguarded Newton iteration of the main text.
 
 \paragraph{Parameters.} The parameter vector is
 $\vth=(\vth_1,\dots,\vth_E,\bm\zeta)$. Each edge has its own network with $H$ hidden units and
@@ -286,15 +284,7 @@ $J_{ij}\ne0$ only for $i\ge j$: $\mathbf J$ is lower triangular, its diagonal is
 \mathbf Z^{n+1}_{i,:}=\frac{1}{J_{ii}}\Bigl[\mathbf Z^n_{i,:}+h\bigl(\vA\mathbf F^n_\theta\bigr)_{i,:}+hP_n\bigl(\mathbf b_\theta\bigr)_{i,:}-\sum_{j<i}J_{ij}\mathbf Z^{n+1}_{j,:}\Bigr].
 \end{equation}
 
-\paragraph{Explicit scheme (reference only).} The model is always run with the implicit scheme; the
-explicit adjoint is given for completeness, since it was used in the scheme comparison. Here $\bm\xi^n=\vS^n$ and \eqref{app:step} reads
-$\vS^{n+1}=\vS^n+h[\mathbf bP_n+\vA\vF(\vS^n;\vth)]$. Differentiating directly,
-\begin{equation}\label{app:Zexp}
-\mathbf Z^{n+1}=\bigl(\mathbf I+h\vA\mathbf D^n\bigr)\mathbf Z^n+h\bigl(\vA\mathbf F^n_\theta+P_n\mathbf b_\theta\bigr).
-\end{equation}
-
-\paragraph{Gradient.} With $\dd\bm\xi^n/\dd\vth=\mathbf Z^{n+1}$ (implicit) or $\mathbf Z^n$
-(explicit), \eqref{app:total} becomes
+\paragraph{Gradient.} With $\dd\bm\xi^n/\dd\vth=\mathbf Z^{n+1}$, \eqref{app:total} becomes
 \begin{equation}\label{app:gradfwd}
 \frac{\dd\mathcal L}{\dd\vth}=\sum_{n=0}^{T-1}\ell_n\,\mathbf c^\top\bigl(\mathbf F^n_\theta+\mathbf D^n\mathbf Z_\xi^n\bigr)+2\gamma\vth .
 \end{equation}
@@ -371,23 +361,8 @@ and adding it to the destination ($\vlam^n$ is the sensitivity of the loss to a 
 added to each storage in step $n$). In code this is one weighted sum,
 \texttt{einsum("te,tep->ep", w, dFdth)}.
 
-\paragraph{Explicit scheme.} Now $\bm\xi^n=\vS^n$, so $\vS^k$ ($1\le k\le T-1$) appears in
-$\hat Q_k$, in $\mathbf R^{k-1}$ (as $\vS^{k}$, derivative $\mathbf I$) and in $\mathbf R^{k}$
-(as $\vS^k$ and inside $\vF(\vS^k)$, derivative $-\mathbf I-h\vA\mathbf D^k$). Setting
-$\partial\mathcal J/\partial\vS^k=\mathbf 0$ gives
-$\vlam^{k-1}=\bm\eta^k+(\mathbf I+h\vA\mathbf D^k)^\top\vlam^k$, with $\vlam^{T-1}=\mathbf 0$ (the
-last state $\vS^T$ enters no loss term and no later constraint). Writing
-$\bm\mu^{k}\equiv\vlam^{k-1}$, which is the total derivative $\dd\mathcal L/\dd\vS^k$,
-\begin{equation}\label{app:adjexp}
-\bm\mu^k=\bm\eta^k+\bm\mu^{k+1}+h\,(\mathbf D^k)^\top\vA^\top\bm\mu^{k+1},\qquad \bm\mu^T=\mathbf 0,
-\end{equation}
-which in components is
-$\mu^k_i=\eta^k_i+\mu^{k+1}_i+h\sum_{e:\,\mathrm{src}(e)=i}f'_e\,(\mu^{k+1}_{\mathrm{dst}(e)}-\mu^{k+1}_i)$.
-No linear solve is needed. The gradient is \eqref{app:gradedge} with $\lambda^n$ replaced by
-$\bm\mu^{n+1}$, the adjoint of the state that step $n$ produces.
-
 \subsection{Why the forward and adjoint gradients are identical}\label{app:equiv}
-For the implicit scheme, insert \eqref{app:Zimp} into \eqref{app:gradfwd} and use \eqref{app:adjimp}.
+Insert \eqref{app:Zimp} into \eqref{app:gradfwd} and use \eqref{app:adjimp}.
 Write $\mathbf G^n\equiv h(\vA\mathbf F^n_\theta+P_n\mathbf b_\theta)$, so
 $\mathbf Z^{n+1}=(\mathbf J^n)^{-1}(\mathbf Z^n+\mathbf G^n)$. The indirect part of
 \eqref{app:gradfwd} is $\sum_n(\bm\eta^n)^\top\mathbf Z^{n+1}$. Using
@@ -398,8 +373,7 @@ $(\bm\eta^n)^\top=(\vlam^n)^\top\mathbf J^n-(\vlam^{n+1})^\top$,
 =\sum_{n=0}^{T-1}(\vlam^n)^\top\mathbf G^n+(\vlam^0)^\top\mathbf Z^0-(\vlam^T)^\top\mathbf Z^T .
 \]
 The sum telescopes; $\mathbf Z^0=\mathbf 0$ and $\vlam^T=\mathbf 0$ remove the end terms, and what
-remains is exactly the adjoint term of \eqref{app:gradedge}. The explicit case is identical with
-$\mathbf I+h\vA\mathbf D$ in place of $(\mathbf J)^{-1}$. The code checks the agreement to about
+remains is exactly the adjoint term of \eqref{app:gradedge}. The code checks the agreement to about
 $10^{-15}$ (Table~\ref{tab:app-check}).
 
 \subsection{Rain-share logits}\label{app:rain}
@@ -417,7 +391,7 @@ Lagrangian argument
 \frac{\dd\mathcal L}{\dd\zeta_q}=\sum_{n=0}^{T-1}h\,P_n\,(\vlam^n)^\top\frac{\partial\mathbf b}{\partial\zeta_q}
 =\sum_{n=0}^{T-1}h\,P_n\sum_r b_{i_r}\bigl(\delta_{rq}-b_{i_q}\bigr)\lambda^n_{i_r}
 \end{equation}
-($\bm\mu^{n+1}$ in place of $\vlam^n$ for the explicit scheme). In code:
+In code:
 \texttt{dt * (P @ lam) @ db}.
 
 \subsection{Substeps}\label{app:substeps}
@@ -512,14 +486,12 @@ also compares the adjoint with the forward-sensitivity gradient on all 97 parame
 compiled loops with the pure-Python loops (Table~\ref{tab:app-check}).
 \begin{table}[h]\centering\small
 \begin{tabular}{llccc}\toprule
-scheme, substeps & objective & adjoint vs FD (max rel.) & adjoint vs forward & compiled vs Python\\\midrule
-implicit, 1 & NSE & $6.0\times10^{-7}$ & $1.8\times10^{-15}$ & $1.0\times10^{-15}$\\
-explicit, 1 & NSE & $8.4\times10^{-7}$ & $2.8\times10^{-15}$ & $8.9\times10^{-15}$\\
-implicit, 4 & NSE & $5.7\times10^{-7}$ & $2.4\times10^{-15}$ & $4.0\times10^{-16}$\\
-explicit, 4 & NSE & $3.0\times10^{-6}$ & $3.9\times10^{-15}$ & $2.6\times10^{-15}$\\
-implicit, 1 & log-NSE & $3.9\times10^{-8}$ & $1.2\times10^{-15}$ & $2.2\times10^{-16}$\\
-implicit, 4 & log-NSE & $1.1\times10^{-7}$ & $6.6\times10^{-15}$ & $1.5\times10^{-16}$\\
-explicit, 4 & log-NSE & $7.4\times10^{-8}$ & $3.2\times10^{-15}$ & $1.3\times10^{-15}$\\
+substeps & objective & adjoint vs FD (max rel.) & adjoint vs forward & compiled vs Python\\\midrule
+1 & NSE & $6.0\times10^{-7}$ & $1.8\times10^{-15}$ & $1.0\times10^{-15}$\\
+4 & NSE & $5.7\times10^{-7}$ & $2.4\times10^{-15}$ & $4.0\times10^{-16}$\\
+1 & log-NSE & $3.9\times10^{-8}$ & $8.8\times10^{-16}$ & $2.9\times10^{-16}$\\
+4 & log-NSE & $1.1\times10^{-7}$ & $6.9\times10^{-15}$ & $5.8\times10^{-16}$\\
+1 & blend, $\rho=0.3$ & $6.5\times10^{-8}$ & $3.1\times10^{-15}$ & $1.0\times10^{-15}$\\
 \bottomrule\end{tabular}
 \caption{Gradient checks (\texttt{results/gradcheck.json}). The finite-difference column is limited by the
 round-off of the difference quotient; the other two agree to machine precision.}

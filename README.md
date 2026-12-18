@@ -6,12 +6,12 @@ A mass-conserving reservoir-network rainfall–runoff model whose storage→flux
 
 | Path | What it is |
 |---|---|
-| `latex/methodology.tex`, `latex/methodology.pdf` | Formulation, the implicit scheme (explicit shown only for comparison), forward-sensitivity and adjoint gradients, growth procedure, synthetic results |
+| `latex/methodology.tex`, `latex/methodology.pdf` | Formulation, the implicit scheme, forward-sensitivity and adjoint gradients, growth procedure, synthetic results |
 | `code/resnet/model.py` | The model: network structure, monotone flux networks, implicit step (backward Euler + safeguarded Newton; an explicit step is kept for the comparison only), substeps, adjoint and forward-sensitivity gradients |
 | `code/resnet/synthetic.py` | Known two-storage "true" watershed and data generator |
 | `code/resnet/growth.py` | L-BFGS fitting, candidate expansions, warm starts, evaluation |
 | `code/test_gradients.py` | Adjoint vs forward sensitivity vs central finite differences |
-| `code/scheme_demo.py` | Forward error of explicit vs implicit stepping with the true laws |
+| `code/scheme_demo.py` | Forward discretisation error of the implicit step with the true laws (also computes the explicit step for reference; only implicit rows are reported) |
 | `code/run_synthetic.py` | The growth experiment (always implicit; `--compare-explicit` adds the reference explicit refit) |
 | `code/make_figures.py` | Figures and `latex/results_section.tex` from the results |
 | `code/resnet/core.c` | Compiled forward and adjoint loops (same results as the pure-Python path, about 12× faster) |
@@ -33,8 +33,8 @@ cd code
 gcc -O3 -shared -fPIC -o resnet/libcore.so resnet/core.c -lm   # optional; without it the pure-Python loops are used
 python3 test_gradients.py ../results/gradcheck.json
 python3 scheme_demo.py ../results/scheme_demo.json
-OMP_NUM_THREADS=1 python3 run_synthetic.py ../results/synthetic_sub4 --substeps 4 --compare-explicit
-OMP_NUM_THREADS=1 python3 run_synthetic.py ../results/synthetic --compare-explicit   # 1-day step
+OMP_NUM_THREADS=1 python3 run_synthetic.py ../results/synthetic_sub4 --substeps 4
+OMP_NUM_THREADS=1 python3 run_synthetic.py ../results/synthetic   # 1-day step
 python3 make_figures.py ../results ../latex synthetic_sub4
 python3 sligo_data.py "<Sligo Creek OHQ model folder>" ../data/sligo_hourly.npz
 OMP_NUM_THREADS=1 python3 run_synthetic.py ../results/sligo --data ../data/sligo_hourly.npz --s-ref 50 --q-ref 0.5 --starts 6

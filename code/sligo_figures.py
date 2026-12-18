@@ -30,7 +30,7 @@ NEG = ""
 if ALT:
     _e = json.load(open(os.path.join(ALT, "results.json")))["scheme_comparison"]["explicit"]["metrics"]
     if _e["n_negative_storage"] > 0:
-        NEG = (" The explicit scheme, kept only as a reference, does go negative when the $Q$-fit structure is refitted with it"
+        NEG = (" The explicit (forward Euler) alternative is not used because it does not have this property: refitting the $Q$-fit structure with it drives storages negative"
                " (%s storage-steps, minimum $%.2f$\\,mm)." % (f"{_e['n_negative_storage']:,}".replace(",", "{,}"), _e["min_storage"]))
     ra = load_results(ALT); ja = json.load(open(os.path.join(ALT, "results.json")))
     aa = ja["args"]
