@@ -17,13 +17,13 @@ watershed, calibration was performed using $\rho=1$, i.e., based on $\log(Q+\eps
 log-normal error model. The time step was taken as $\Delta t=\Delta t_{\mathrm{obs}}=1$\,h with no substeps,
 $s_{\mathrm{ref}}=50$\,mm, $q_{\mathrm{ref}}=0.5$\,mm\,h$^{-1}$ and $H=4$. The L-BFGS-B algorithm was applied
 using 6 random sets of initial weights and the solution with the lowest training loss was retained. The
-structure determined in the companion paper using the validation year in the structure search was assumed to
-be given here. The watershed is represented by two reservoirs. A fraction of the precipitation is assigned to
+structure determined in the companion paper \citep{HERONcompanion} using the validation year in the structure
+search was assumed to be given here; the structure and its fitted weights are available in the repository
+(\texttt{results/sligo\_logq}). The watershed is represented by two reservoirs. A fraction of the precipitation is assigned to
 the soil reservoir $S_0$ (48\%), which loses
 water through ET and discharge to the outlet. The remaining precipitation is assigned to a second reservoir
-$S_1$ (52\%), which discharges to the outlet and is subject to deep loss. The five networks describing
-rainfall partitioning and fluxes involve 49 parameters, including the rain-share logit
-of \cref{sec:model}. One evaluation of loss and gradient over the
+$S_1$ (52\%), which discharges to the outlet and is subject to deep loss. The model has 49 parameters: four flux networks with 12 weights each and one rain-share
+logit (\cref{sec:model}). One evaluation of loss and gradient over the
 $\approx5.5\times10^4$ hourly steps takes a fraction of a second on one core.
 
 \subsection{Results}
@@ -61,7 +61,9 @@ exhibits a threshold behavior. The drainage rate is negligible until the reservo
 point it increases rapidly, giving rise to the rapid response of the watershed to storm events. The
 relationship between drainage and storage for $S_1$ is convex, whereas the deep loss varies almost linearly
 with storage. The mean annual fluxes for 2015--2018 were as follows (mm\,yr$^{-1}$).
-ET 380; $S_0\to$ outlet 195; $S_1\to$ outlet 231; $S_1\to$ deep loss 407. Simulated runoff (426\,mm\,yr$^{-1}$) is below
+ET 380; $S_0\to$ outlet 195; $S_1\to$ outlet 231; $S_1\to$ deep loss 407. These outflows sum to
+1213\,mm\,yr$^{-1}$, against 1218\,mm\,yr$^{-1}$ of precipitation; the difference of about 5\,mm\,yr$^{-1}$ is the
+net increase of storage over the four years (about 19\,mm in total). Simulated runoff (426\,mm\,yr$^{-1}$) is below
 measured runoff (506\,mm\,yr$^{-1}$; PBIAS between -24\% and
 -13\%). This underestimation can be attributed to the emphasis placed on relative errors as opposed to
 absolute errors by the logarithmic objective function and the small weight assigned to the volume term. The
@@ -74,4 +76,7 @@ or storage would have to be incorporated in the objective function as an additio
 
 Although the data for the test year were used neither for calibration nor for selection of the model
 structure, they were examined during the development of the method. Consequently, this period cannot be
-considered a strictly independent test period.
+considered a strictly independent test period. In addition, no baseline model (e.g., a conventional
+conceptual model calibrated on the same data) was run for this application, so the test scores (NSE 0.62,
+KGE 0.54) are not placed in the context of other models here. Such comparisons are left to the companion
+paper.

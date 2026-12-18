@@ -35,8 +35,8 @@
 \title{HERON: Monotone Neural Storage--Flux Laws for Mass-Conserving Reservoir Networks,
 with Implicit Time Stepping and Exact Adjoint Gradients}
 
-\renewcommand{\headeright}{Preprint draft}
-\renewcommand{\undertitle}{Preprint draft --- not for circulation}
+\renewcommand{\headeright}{Preprint}
+\renewcommand{\undertitle}{Preprint}
 \renewcommand{\shorttitle}{HERON: monotone neural flux laws with exact adjoint gradients}
 
 \author{%
@@ -71,7 +71,7 @@ Evolving Reservoir Operator Network), in which a watershed is represented by a d
 allowing for bidirectional exchange, with an exact water balance. Each flux is a small neural network of the
 storage in its source reservoir, constructed to be non-negative, monotone and zero at zero storage for any
 weights. Discretization by the implicit Euler method is shown to yield a unique, non-negative,
-mass-conserving solution at each time step for any time step size. The exact gradient of an objective
+mass-conserving solution (to the solver tolerance) at each time step for any time step size. The exact gradient of an objective
 combining errors in discharge and log-discharge is obtained by a discrete adjoint whose linear systems have
 the dimension of the number of reservoirs, so that the gradient costs about as much as one simulation, without
 automatic differentiation. The gradient is verified against finite differences and forward sensitivities for
@@ -132,7 +132,8 @@ The expression for evapotranspiration has the same properties when potential eva
 vanishes when it is zero, and is bounded from above by potential evapotranspiration.
 \item \textbf{An implicit scheme with guaranteed well-posedness} (\cref{sec:implicit}). We prove that the
 backward-Euler step has exactly one solution for any network, including two-way exchange between storages,
-that it keeps storages non-negative for any step size, and that the discrete scheme conserves water exactly.
+that it keeps storages non-negative for any step size, and that the discrete scheme conserves water exactly for the exact root, and in practice to the
+solver tolerance.
 For an acyclic network, appropriate ordering of the reservoirs results in a series of strictly monotone scalar
 equations. In the presence of bidirectional exchange, successive solutions of the same set of scalar equations
 converge monotonically to the solution of the system.
@@ -145,8 +146,8 @@ the marginal value of transferring an additional unit of water along the edge.
 \Cref{sec:example} verifies the derivation and shows recovery of known laws in a synthetic catchment, and
 \cref{sec:sligo} applies the method to hourly data from a gauged suburban catchment.
 The evolution of the network structure, i.e., the selection of the reservoirs and their interconnections, and
-applications to gauged watersheds are addressed in a companion paper. Here the structure is assumed to be
-known.
+applications to gauged watersheds are addressed in a companion paper \citep{HERONcompanion}. Here the
+structure is assumed to be known.
 
 % =====================================================================
 \section{Mass-conserving reservoir networks}\label{sec:model}
@@ -330,7 +331,7 @@ represents exactly the average outflow over the time interval in the discrete wa
 the interval average reported at a gauging station.
 
 \paragraph{Exact mass conservation.}\label{prop:mass} The discrete step conserves water exactly, for any $\Delta t$ and any
-weights: every solution of \eqref{eq:step} satisfies
+weights: every exact solution of \eqref{eq:step} satisfies
 \begin{equation}\label{eq:mass}
 \sum_iS_i^{j+1}=\sum_iS_i^j+\Delta t\bigl(P_j-\hat Q_j-\mathrm{ET}_j-L_j\bigr),
 \end{equation}
@@ -413,6 +414,12 @@ bisection on the bracket $[0,r_i]$, which is updated with the sign of $G_i$ at e
 strictly increasing and the bracket always contains the root, the iteration converges from any starting
 point; with the previous storage as the initial guess it typically takes a few iterations. We stop when
 $|G_i|<10^{-12}\max(1,r_i)$.
+
+\paragraph{Water balance in practice.} Since the iterations are stopped at a finite tolerance, \eqref{eq:mass} holds
+to the solver tolerance rather than exactly, i.e., the storage change in each step differs from the net flux by
+a residual of the order of $10^{-12}$ relative to the storage. In the Sligo Creek application (\cref{sec:sligo}),
+the largest closure residual over the $\approx5.5\times10^4$ hourly steps of the record is
+$1.2\times10^{-10}$\,mm, and the residuals summed over the whole record amount to $1.1\times10^{-8}$\,mm.
 
 \subsection{Substeps}
 The model step need not equal the observation interval $\Delta t_{\mathrm{obs}}$. With $m$ substeps, $\Delta t=\Delta t_{\mathrm{obs}}/m$, the
@@ -716,7 +723,7 @@ For a network of four reservoirs and ten fluxes with 121 parameters, the adjoint
 sensitivities to round-off and with finite differences to within the error of the difference quotient. Calibration on outlet discharge alone reproduced
 the discharge to within about 0.003 in NSE and log-NSE of the noise-based reference performance obtained
 with the true discharge, and recovered ET,
-quickflow and the net soil--groundwater exchange (NSE of 0.93 to 0.99). The days on which the exchange is
+quickflow and the net soil--groundwater exchange (NSE of 0.94 to 0.99). The days on which the exchange is
 reversed were identified individually with a recall of 96--98\% when log-discharge was included in the
 objective function, but only 47.5\% with discharge alone. The gross exchange fluxes and the absolute groundwater storage were not identified, and
 the reasons were traced to structural and practical non-identifiability that apply to conceptual and hybrid
@@ -732,7 +739,7 @@ volume were underestimated when calibration was based on log-discharge, and the 
 term of the water balance rather than a measured process. The application was limited to a single watershed.
 
 Future work will address the selection and evolution of the network structure, which is the subject of the
-companion paper, and the application of the method to a larger number of watersheds with different climatic
+companion paper \citep{HERONcompanion}, and the application of the method to a larger number of watersheds with different climatic
 and physiographic characteristics. Observations of soil moisture, groundwater levels, ET and tracer
 concentrations can be incorporated as additional terms in the objective function without changes to the
 adjoint formulation, and the coupling of the learned storage--flux relationships with transport models such as
@@ -742,7 +749,8 @@ OpenHydroQual would allow tracer data to be used to constrain the internal fluxe
 The HERON code (model, implicit solver and adjoint, in Python with an optional compiled core), the scripts that
 produce every table and figure of this paper, and their outputs are available at
 \url{https://github.com/ArashMassoudieh/HERON}; the paper's scripts are in \texttt{preprint/code}. The synthetic data
-are generated by the code. The hourly Sligo Creek series used in \cref{sec:sligo} is included in the repository
+are generated by the code. The structure used for Sligo Creek, with its fitted weights, is in
+\texttt{results/sligo\_logq}. The code is distributed under the MIT license. The hourly Sligo Creek series used in \cref{sec:sligo} is included in the repository
 (\texttt{data/sligo\_hourly.npz}). It was built from USGS instantaneous discharge at gauge 01650800 (Sligo Creek near
 Takoma Park, Maryland; USGS National Water Information System), hourly precipitation from the NOAA Analysis of Record
 for Calibration (AORC), and daily gridMET reference evapotranspiration, each averaged over the catchment.

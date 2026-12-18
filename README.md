@@ -61,3 +61,7 @@ catchment models from mass-conserving units with learned (gated) fluxes:
 - Wang, Y., and Gupta, H. V. (2024). Towards interpretable physical-conceptual catchment-scale hydrological modeling using the Mass-Conserving-Perceptron. *Water Resources Research*, 60. https://doi.org/10.1029/2024WR037224
 - Wang, Y., and Gupta, H. V. (2025). Using machine learning to discover parsimonious and physically-interpretable representations of catchment-scale rainfall-runoff dynamics. *Water Resources Research*, 61. https://doi.org/10.1029/2025WR040178
 
+
+## License
+
+MIT (see `LICENSE`).
