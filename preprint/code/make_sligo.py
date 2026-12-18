@@ -117,15 +117,15 @@ period & log-NSE & NSE & KGE & PBIAS (\%)\\\midrule
 (b) Hourly flow-duration curves in the test year. (c) The learned laws; shading marks the range of storage visited in
 2015--2018.}}\label{{fig:sligo}}\end{{figure}}
 
-\Cref{{tab:sligo}} and \cref{{fig:sligo}} summarise the fit. The log-NSE is {fm['train']['lognse']:.2f} in calibration and
+\Cref{{tab:sligo}} and \cref{{fig:sligo}} summarize the fit. The log-NSE is {fm['train']['lognse']:.2f} in calibration and
 {fm['test']['lognse']:.2f} in the test year: recessions and low flows, which the log objective weights, are reproduced
 well, and the flow-duration curve follows the measured one over most of its range. The NSE of $Q$ is lower
 ({fm['test']['nse']:.2f} in the test year): with $\rho=1$ the objective gives little weight to the hourly storm peaks, and the
-peaks are underestimated. A smaller $\rho$ trades low-flow skill for peak skill; the choice is a modelling decision
+peaks are underestimated. A smaller $\rho$ trades low-flow skill for peak skill; the choice is a modeling decision
 that the blended objective of \cref{{sec:objective}} exposes as a single number. Every storage stays non-negative over
 the whole record, as \cref{{prop:wellposed}} guarantees for any weights.
 
-The learned laws (\cref{{fig:sligo}}c) have recognisable hydrological shapes. ET per unit PET rises quickly at low soil
+The learned laws (\cref{{fig:sligo}}c) have recognizable hydrological shapes. ET per unit PET rises quickly at low soil
 storage, levels off, and rises again near the top of the visited range. Drainage of $S_0$ is threshold-like: almost
 nothing until the store is nearly full, then a steep rise, which is how the fast storm response is produced. Drainage of
 $S_1$ is convex and its deep loss close to linear. Mean annual fluxes over 2015--2018 are (mm\,yr$^{{-1}}$):

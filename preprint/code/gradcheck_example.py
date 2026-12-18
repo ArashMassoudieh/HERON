@@ -18,7 +18,7 @@ T = 3 * 365
 P, PET, Qo = d["P"][:T], d["PET"][:T], d["Qobs"][:T]
 mask = np.arange(T) >= 200
 # four storages, ten fluxes: three in series with a deep loss, two-way exchange between each
-# neighbouring pair of the series (return flows 1->0 and 2->1), plus a parallel fast store taking a share of rain
+# neighboring pair of the series (return flows 1->0 and 2->1), plus a parallel fast store taking a share of rain
 st = Structure(4, (Edge(0, ET), Edge(0, OUT), Edge(0, INT, 1), Edge(1, OUT), Edge(1, INT, 0), Edge(1, INT, 2),
                    Edge(2, OUT), Edge(2, INT, 1), Edge(2, LOSS), Edge(3, OUT)), (0, 3))
 BACK = [j for j, e in enumerate(st.edges) if e.kind == INT and e.dst < e.src]

@@ -1,6 +1,6 @@
 \documentclass{article}
 
-% arXiv preprint style (arxiv.sty, https://github.com/kourgeorge/arxiv-style, MIT licence)
+% arXiv preprint style (arxiv.sty, https://github.com/kourgeorge/arxiv-style, MIT license)
 \usepackage{arxiv}
 
 \usepackage[utf8]{inputenc}
@@ -79,7 +79,7 @@ in storage, for any value of the weights. The model is stepped with backward (im
 step has exactly one solution, that it keeps storages non-negative for any step size, and that the discrete
 scheme conserves mass exactly. The step reduces to one scalar monotone equation per storage when the network is
 acyclic, and to a monotonically convergent Gauss--Seidel iteration when storages exchange water both ways. We
-derive the exact gradient of a blended objective (normalised squared error in discharge and in
+derive the exact gradient of a blended objective (normalized squared error in discharge and in
 log-discharge, plus a volume term) with respect to all network weights by a discrete adjoint: one
 backward sweep of small linear solves (triangular for an acyclic network), at a cost about equal to one simulation and independent of the
 number of weights, with no automatic differentiation. The gradient does not differentiate through
@@ -89,7 +89,7 @@ exchange, including the days on which it reverses, while the two opposite gross 
 catchment in Maryland, fitted on log-discharge, reaches a test-year log-NSE of 0.87 with no negative storages.
 \end{abstract}
 
-\keywords{rainfall--runoff modelling \and physics-informed machine learning \and monotone neural networks \and implicit Euler \and discrete adjoint \and mass conservation}
+\keywords{rainfall--runoff modeling \and physics-informed machine learning \and monotone neural networks \and implicit Euler \and discrete adjoint \and mass conservation}
 
 % =====================================================================
 \section{Introduction}\label{sec:intro}
@@ -113,8 +113,8 @@ resulting model be stepped in time, and how should its gradient be computed?} Th
 because conceptual hydrological models are stiff and nonlinear, and because the time-stepping
 scheme is part of the model: explicit schemes can produce negative storages and large errors at the
 daily step, which distorts calibrated parameters \citep{ClarkKavetski2010,KavetskiClark2010}.
-When the flux laws are learned, these problems become worse, because the optimiser can exploit a
-poorly behaved discretisation.
+When the flux laws are learned, these problems become worse, because the optimizer can exploit a
+poorly behaved discretization.
 
 We call the approach HERON, for \emph{Hydrologic Evolving Reservoir Operator Network}: the catchment is a
 network of reservoirs, each learned flux law is an operator that moves water between them, and the network
@@ -242,12 +242,12 @@ f_e(S)=q_{\mathrm{ref}}\,g\bigl(S/s_{\mathrm{ref}};\vth_e\bigr)\quad\text{(drain
 f_{\mathrm{ET}}(S,\mathrm{PET})=\mathrm{PET}\cdot\tanh\!\Bigl[g\bigl(S/s_{\mathrm{ref}};\vth_{\mathrm{ET}}\bigr)\Bigr],
 \end{equation}
 with $q_{\mathrm{ref}}$ a reference flux. The subtraction of $\varphi_k(b_k)$ anchors each unit at the
-origin; the softplus reparameterisation of the output weights and slopes makes them positive without
+origin; the softplus reparameterization of the output weights and slopes makes them positive without
 bound constraints. The scales $s_{\mathrm{ref}}$ and $q_{\mathrm{ref}}$ are fixed constants chosen before fitting,
 not learned: a typical storage and a typical flux for the catchment and the time step (the values used are given
 with each application). They do not restrict the laws that can be represented, since a change of $s_{\mathrm{ref}}$
 is absorbed by the slopes $\beta_k$ and a change of $q_{\mathrm{ref}}$ by the output weights $\alpha_k$; they only
-set the scale of the starting weights and keep the weights of order one, which helps the optimiser.
+set the scale of the starting weights and keep the weights of order one, which helps the optimizer.
 
 \begin{proposition}[Properties of the flux laws]\label{prop:flux}
 For every $\vth_e\in\R^{3H}$:
@@ -354,7 +354,7 @@ solution exists. (c) Suppose $S^{n+1}_i<0$. Every edge leaving storage $i$ then 
 \eqref{eq:step} reads $S^{n+1}_i=S^n_i+h\bigl[b_iP_n+\sum_{e:\dst(e)=i}F_e\bigr]\ge0$ by (P2), a contradiction.
 \end{proof}
 
-The guarantee holds whatever the weights are, so it holds at every iterate of the optimiser: the optimiser
+The guarantee holds whatever the weights are, so it holds at every iterate of the optimizer: the optimizer
 cannot reach a region of parameter space where the simulation fails or creates water. This is the main
 reason for the implicit scheme. Explicit Euler, by contrast, keeps storages non-negative only under a step
 restriction of the form $h\sum_ef_e(S)\le S$, which depends on the learned laws and therefore changes during
@@ -409,14 +409,14 @@ forcing is held constant over the interval, \eqref{eq:step} is applied $m$ times
 discharge is the mean of the substep discharges,
 $\hat Q^{\mathrm{obs}}_k=\frac1m\sum_{n=km}^{km+m-1}\hat Q_n$, which is again exactly the outflow volume of the
 interval divided by $\Delta t$. Backward Euler is first-order accurate \citep{HairerWanner1996}, so substeps
-are the way to control discretisation error when the observation interval is long compared with the fastest
+are the way to control discretization error when the observation interval is long compared with the fastest
 response; \cref{sec:example} quantifies this.
 
 % =====================================================================
 \section{A blended objective in discharge and log-discharge}\label{sec:objective}
 
 Let $\mathcal T$ be the scored intervals (the training period, after a spin-up that is simulated but not
-scored) and $Q_n$ the observed discharge. For a transform $y$ of discharge define the normalised squared error
+scored) and $Q_n$ the observed discharge. For a transform $y$ of discharge define the normalized squared error
 \begin{equation}
 E_y=\frac{\sum_{n\in\mathcal T}\bigl(y(\hat Q_n)-y(Q_n)\bigr)^2}{\Sigma_y},\qquad
 \Sigma_y=\sum_{n\in\mathcal T}\bigl(y(Q_n)-\overline{y(Q)}\bigr)^2,
@@ -439,7 +439,7 @@ $\ell_n=\partial\mathcal L/\partial\hat Q_n$, which is zero outside $\mathcal T$
 +\rho\,\frac{2\bigl[\log(\hat Q_n+\epsilon)-\log(Q_n+\epsilon)\bigr]}{\Sigma_{\log Q}\,(\hat Q_n+\epsilon)}
 +\frac{2w_V V}{\sum_{n'\in\mathcal T}Q_{n'}} .
 \end{equation}
-The factor $1/(\hat Q_n+\epsilon)$ is why the log term emphasises low flows: the same absolute error costs more
+The factor $1/(\hat Q_n+\epsilon)$ is why the log term emphasizes low flows: the same absolute error costs more
 when the flow is small. With substeps, each substep discharge has sensitivity $\ell^{\mathrm{obs}}_k/m$. Any other
 differentiable objective in $\hat Q$ (Kling--Gupta efficiency \citep{Gupta2009}, a Box--Cox transform, a term
 on an observed storage) changes only \eqref{eq:ell}; nothing in \cref{sec:grad} depends on the choice.
@@ -570,16 +570,16 @@ difference is far below the finite-difference error of any check (\cref{sec:exam
 \section{Discussion}\label{sec:discussion}
 
 \paragraph{What the constraints buy.} (P1)--(P3) exclude only shapes that a storage--flux law should not have, and they are what make \cref{prop:wellposed} hold for every weight vector. A consequence is that the
-training problem is an ordinary smooth optimisation: the simulation never fails, every storage stays
+training problem is an ordinary smooth optimization: the simulation never fails, every storage stays
 non-negative, and the water balance holds to the Newton tolerance at every iterate.
 
 \paragraph{Relation to the Mass-Conserving Perceptron.} The closest work to HERON is the Mass-Conserving Perceptron (MCP)
 of \citet{WangGupta2024a,WangGupta2024b,WangGupta2025}, which also builds catchment models from mass-conserving
 storage units with learned fluxes and also aims at physically interpretable, parsimonious representations.
-\todo{Authors to check this characterisation against the MCP papers before circulation.} In the MCP, the
+\todo{Authors to check this characterization against the MCP papers before circulation.} In the MCP, the
 fluxes of a unit are gated fractions of its current storage, and the update is a discrete-time recurrence. In HERON the
 learned object is a continuous-time constitutive law $f_e(S)$ with explicit shape constraints, the time
-discretisation is a separate, implicit choice with the guarantees of \cref{sec:implicit}, and the gradient is the
+discretization is a separate, implicit choice with the guarantees of \cref{sec:implicit}, and the gradient is the
 hand-derived discrete adjoint of \cref{sec:grad}. Because the law is a function of storage rather than of
 the step, it can be run at any step size or number of substeps and compared directly with conceptual laws.
 
@@ -593,12 +593,12 @@ extra terms, which changes only the direct sensitivities $\bm\eta^n$ and $\ell_n
 
 \paragraph{Limitations.} The construction assumes each flux depends on a single storage. Two-way exchange is
 represented by a pair of opposite edges, each a law of its own source; an exchange driven by a difference of
-storages (a head gradient) is not of this form and would need laws of two arguments, monotone in opposite senses. Backward Euler is first order, and a learned law partly absorbs discretisation error at large
+storages (a head gradient) is not of this form and would need laws of two arguments, monotone in opposite senses. Backward Euler is first order, and a learned law partly absorbs discretization error at large
 steps, which substeps control. Property (d) of \cref{prop:flux} bounds extrapolation at most linearly, which is
 conservative but may underestimate extreme events beyond the training range.
 
 \section*{Code and data availability}
-\todo{Repository link and licence. The synthetic data are generated by the code.}
+\todo{Repository link and license. The synthetic data are generated by the code.}
 
 \section*{Acknowledgements}
 \todo{To be added.}
@@ -641,7 +641,7 @@ The two agree term by term.
   }
   \tcp{one sweep for an acyclic network; with return flows, repeat the sweep (from $\vS=\mathbf 0$) until no storage changes}
 }
-evaluate (vectorised over $n$) $F^n_e$, $f'_e$ and $\partial F^n_e/\partial\vth_e$ by \eqref{eq:gth}; $\hat Q_n\leftarrow\mathbf c^\top\vF^n$\;
+evaluate (vectorized over $n$) $F^n_e$, $f'_e$ and $\partial F^n_e/\partial\vth_e$ by \eqref{eq:gth}; $\hat Q_n\leftarrow\mathbf c^\top\vF^n$\;
 compute $\mathcal L$ \eqref{eq:loss} and $\ell_n$ \eqref{eq:ell}; $\eta^n_i\leftarrow\ell_n\sum_{e:\src(e)=i}c_ef'_e$\;
 \tcp{backward}
 $\vlam^T\leftarrow\mathbf 0$\;

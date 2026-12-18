@@ -1,4 +1,4 @@
-"""Forward discretisation error of the implicit step with the TRUE laws of the synthetic
+"""Forward discretization error of the implicit step with the TRUE laws of the synthetic
 example (two-way soil/groundwater exchange), and of a 'flashy' variant with 10x quickflow.
 Each step size is compared with a reference of 480 implicit substeps per day.
 
