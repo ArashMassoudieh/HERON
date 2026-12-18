@@ -159,17 +159,23 @@ Q(t)=\mathbf c^\top\vF\bigl(\vS,\mathrm{PET}(t);\vth\bigr).
 \end{equation}
 Written out for storage $i$, \eqref{eq:ode} is
 \begin{equation}\label{eq:storage}
-\frac{\dd S_i}{\dd t}=b_iP(t)+\underbrace{\sum_{e:\,\dst(e)=i}F_e\;-\sum_{e:\,\src(e)=i}F_e}_{(\vA\vF)_i}.
+\frac{\dd S_i}{\dd t}=b_iP(t)
++\underbrace{\sum_{e\in\mathcal I:\,\dst(e)=i}F_e\;-\sum_{e\in\mathcal I:\,\src(e)=i}F_e}_{\text{exchange with other storages}}
+-\,Q_i-\mathrm{ET}_i-L_i ,
 \end{equation}
-Every edge flux is non-negative and runs in the direction of its edge (\cref{sec:flux}), but the net
-exchange $(\vA\vF)_i$ of a storage with the rest of the network can have either sign: it is positive when the
-inflow from upstream storages exceeds what the storage releases to downstream storages, the outlet, ET and
-deep loss, and negative otherwise. A storage can receive water from several storages and pass water on to
-several others. The discharge $Q$, a sum of outlet edges, is non-negative. A flux whose direction reverses
-with the state, such as a stream--aquifer exchange, would need a pair of opposite edges between the same two
-storages, which the acyclic ordering below excludes.
-Every column of $\vA$ sums to zero for an internal edge and to $-1$ for an edge that leaves the
-network, so internal edges cancel when the storages are summed, $\mathbf 1^\top\vA\vF=-(Q+\mathrm{ET}+L)$, where $L$ is the deep loss, and
+where $\mathcal I$ is the set of internal edges (those with a target storage) and $Q_i$, $\mathrm{ET}_i$ and
+$L_i$ are the sums of $F_e$ over the edges that leave storage $i$ to the outlet, as ET and as deep loss. The
+catchment totals are the sums over storages: $Q=\sum_iQ_i=\mathbf c^\top\vF$, the discharge of
+\eqref{eq:ode}, $\mathrm{ET}=\sum_i\mathrm{ET}_i$ and $L=\sum_iL_i$.
+Every edge flux is non-negative and runs in the direction of its edge (\cref{sec:flux}), so $Q_i$,
+$\mathrm{ET}_i$, $L_i$ and $Q$ are non-negative. The exchange of a storage with the other storages, however,
+can have either sign: it is positive when the inflow from upstream storages exceeds the outflow to downstream
+storages, and negative otherwise. A storage can receive water from several storages and pass water on to
+several others. A flux whose direction reverses with the state, such as a stream--aquifer exchange, would
+need a pair of opposite edges between the same two storages, which the acyclic ordering below excludes.
+Summed over storages, each internal edge appears once with each sign and cancels (in matrix form, every
+column of $\vA$ sums to zero for an internal edge and to $-1$ for an edge that leaves the network, so
+$\mathbf 1^\top\vA\vF=-(Q+\mathrm{ET}+L)$), and
 \begin{equation}\label{eq:balance}
 \frac{\dd}{\dd t}\sum_iS_i=P-Q-\mathrm{ET}-L
 \end{equation}
