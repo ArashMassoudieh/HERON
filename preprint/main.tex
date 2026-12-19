@@ -162,37 +162,41 @@ A_{ie}=\begin{cases}-1 & i=\src(e),\\ +1 & i=\dst(e),\\ 0&\text{otherwise,}\end{
 \end{equation}
 the outlet selector $\mathbf c\in\{0,1\}^E$ ($c_e=1$ when edge $e$ reaches the outlet), and the
 rain-routing vector $\mathbf b\in\R^N$, $b_i\ge0$, $\sum_ib_i=1$ (the share of rain falling on each storage;
-usually $\mathbf b=\mathbf e_0$). When the rainfall is divided between reservoirs $i_0,\dots,i_{R-1}$, the
-fractions are estimated during calibration. They are expressed as a softmax function of the logits
-$(0,\zeta_1,\dots,\zeta_{R-1})$, i.e., $b_{i_r}=e^{\zeta_r}/\sum_se^{\zeta_s}$ with $\zeta_0\equiv0$. The fractions
+usually $\mathbf b=\mathbf e_0$, where $\mathbf e_i$ denotes the $i$-th unit vector). When the rainfall is divided
+between $N_r$ reservoirs $i_0,\dots,i_{N_r-1}$, the fractions are estimated during calibration. They are expressed as
+a softmax function of the logits $\bm\zeta=(\zeta_1,\dots,\zeta_{N_r-1})$, i.e.,
+$b_{i_u}=e^{\zeta_u}/\sum_{u'=0}^{N_r-1}e^{\zeta_{u'}}$ for $u=0,\dots,N_r-1$, with $\zeta_0\equiv0$. The fractions
 therefore sum to one for any value of $\bm\zeta$, and the division of rainfall transfers water between
 reservoirs without creating or destroying it. With rainfall $P(t)$, potential evapotranspiration $\mathrm{PET}(t)$
-and parameters $\vth$, the model is
+and the parameter vector $\vth$, which contains the weights of all flux networks (\cref{sec:flux}) and the logits
+$\bm\zeta$, the model is
 \begin{equation}\label{eq:ode}
 \frac{\dd\vS}{\dd t}=\mathbf b\,P(t)+\vA\,\vF\bigl(\vS,\mathrm{PET}(t);\vth\bigr),\qquad
-Q(t)=\mathbf c^\top\vF\bigl(\vS,\mathrm{PET}(t);\vth\bigr).
+Q(t)=\mathbf c^\top\vF\bigl(\vS,\mathrm{PET}(t);\vth\bigr),
 \end{equation}
+where $\vS=(S_0,\dots,S_{N-1})$, $\vF=(F_1,\dots,F_E)$ and $Q$ is the simulated discharge at the outlet.
 The water balance equation for reservoir $i$ can be written in component form using \eqref{eq:ode} as
 \begin{equation}\label{eq:storage}
 \frac{\dd S_i}{\dd t}=b_iP(t)
 +\underbrace{\sum_{e\in\mathcal I:\,\dst(e)=i}F_e\;-\sum_{e\in\mathcal I:\,\src(e)=i}F_e}_{\text{exchange with other storages}}
--\,Q_i-\mathrm{ET}_i-L_i ,
+-\,Q_{(i)}-\mathrm{ET}_{(i)}-L_{(i)} ,
 \end{equation}
-where $\mathcal I$ is the set of internal edges (those with a target storage) and $Q_i$, $\mathrm{ET}_i$ and
-$L_i$ are the sums of $F_e$ over the edges that leave storage $i$ to the outlet, as ET and as deep loss. The
-catchment totals are the sums over storages: $Q=\sum_iQ_i=\mathbf c^\top\vF$, the discharge of
-\eqref{eq:ode}, $\mathrm{ET}=\sum_i\mathrm{ET}_i$ and $L=\sum_iL_i$.
-Every edge flux is non-negative and runs in the direction of its edge (\cref{sec:flux}), so $Q_i$,
-$\mathrm{ET}_i$, $L_i$ and $Q$ are non-negative. The exchange of a storage with the other storages, however,
+where $\mathcal I$ is the set of internal edges (those with a target storage) and $Q_{(i)}$, $\mathrm{ET}_{(i)}$ and
+$L_{(i)}$ are the sums of $F_e$ over the edges that leave storage $i$ to the outlet, as ET and as deep loss. The
+catchment totals are the sums over storages: $Q=\sum_iQ_{(i)}=\mathbf c^\top\vF$, the discharge of
+\eqref{eq:ode}, the evapotranspiration $\mathrm{ET}=\sum_i\mathrm{ET}_{(i)}$ and the deep loss $L=\sum_iL_{(i)}$.
+Every edge flux is non-negative and runs in the direction of its edge (\cref{sec:flux}), so $Q_{(i)}$,
+$\mathrm{ET}_{(i)}$, $L_{(i)}$ and $Q$ are non-negative. The exchange of a storage with the other storages, however,
 can be either positive or negative. It is positive when the inflow from upstream reservoirs exceeds the
 outflow to downstream reservoirs and negative otherwise. A reservoir may receive water from and discharge
 water to several other reservoirs. Bidirectional exchange, as in the case of percolation from the soil to
 groundwater and capillary rise from groundwater to the soil, is represented by two oppositely directed edges,
-$f_{01}(S_0)$ and $f_{10}(S_1)$. The net exchange $f_{01}(S_0)-f_{10}(S_1)$ changes sign depending on the
+with flux laws $f_{01}(S_0)$ (from $S_0$ to $S_1$) and $f_{10}(S_1)$ (from $S_1$ to $S_0$); the flux laws $f_e$ are
+introduced in \cref{sec:flux}. The net exchange $f_{01}(S_0)-f_{10}(S_1)$ changes sign depending on the
 state of the system.
 Summed over storages, each internal edge appears once with each sign and cancels (in matrix form, every
 column of $\vA$ sums to zero for an internal edge and to $-1$ for an edge that leaves the network, so
-$\mathbf 1^\top\vA\vF=-(Q+\mathrm{ET}+L)$), and
+$\mathbf 1^\top\vA\vF=-(Q+\mathrm{ET}+L)$, where $\mathbf 1$ is the vector of ones), and
 \begin{equation}\label{eq:balance}
 \frac{\dd}{\dd t}\sum_iS_i=P-Q-\mathrm{ET}-L
 \end{equation}
@@ -224,8 +228,9 @@ exchange introduces a cycle in the graph. The two-reservoir system with bidirect
 \draw[->] (S1) -| node[pos=0.25,below]{$f_{1}^{\mathrm q}(S_1)$} (Q);
 \end{tikzpicture}
 \caption{A reservoir network with two storages and five edges, with two-way exchange between soil and
-groundwater (percolation $f_{01}$ down, capillary rise $f_{10}$ up). Each arrow is a learned law of the
-storage it leaves (ET also depends on PET).}
+groundwater (percolation $f_{01}$ down, capillary rise $f_{10}$ up). $f_{\mathrm{ET}}$ is the ET law and
+$f^{\mathrm q}_0$, $f^{\mathrm q}_1$ are the laws of the flows from $S_0$ and $S_1$ to the outlet. Each arrow is a learned
+law of the storage it leaves (ET also depends on PET).}
 \label{fig:net}
 \end{figure}
 
@@ -250,17 +255,18 @@ penalty terms.
 \subsection{Construction}
 Let $x=S/s_{\mathrm{ref}}$ be the storage scaled by a reference storage, and let $\splus(z)=\log(1+e^z)$
 (softplus) and $\sigma(z)=1/(1+e^{-z})$ (logistic), so that $\splus'=\sigma$. For an edge with $H$ hidden units
-and unconstrained parameters $\vth_e=(a_h,w_h,b_h)_{h=1}^H$, define
+and unconstrained parameters $\vth_e=(a_h,w_h,\nu_h)_{h=1}^H$ (raw output weights, raw slopes and biases), define
 \begin{equation}\label{eq:g}
-g(x;\vth_e)=\sum_{h=1}^H\alpha_h\bigl[\varphi_h(\beta_hx+b_h)-\varphi_h(b_h)\bigr],\qquad
+g(x;\vth_e)=\sum_{h=1}^H\alpha_h\bigl[\varphi_h(\beta_hx+\nu_h)-\varphi_h(\nu_h)\bigr],\qquad
 \alpha_h=\splus(a_h),\quad\beta_h=\splus(w_h),
 \end{equation}
-where $\varphi_h=\splus$ for $h\le\lceil H/2\rceil$ and $\varphi_h=\tanh$ otherwise. The flux laws are
+where $\alpha_h$ and $\beta_h$ are the (positive) output weight and slope of unit $h$, and the activation is
+$\varphi_h=\splus$ for $h\le\lceil H/2\rceil$ and $\varphi_h=\tanh$ otherwise. The flux laws are
 \begin{equation}\label{eq:laws}
 f_e(S)=q_{\mathrm{ref}}\,g\bigl(S/s_{\mathrm{ref}};\vth_e\bigr)\quad\text{(drainage, percolation, loss)},\qquad
 f_{\mathrm{ET}}(S,\mathrm{PET})=\mathrm{PET}\cdot\tanh\!\Bigl[g\bigl(S/s_{\mathrm{ref}};\vth_{\mathrm{ET}}\bigr)\Bigr],
 \end{equation}
-where $q_{\mathrm{ref}}$ is a reference flux. Subtraction of $\varphi_h(b_h)$ ensures that the contribution of
+where $q_{\mathrm{ref}}$ is a reference flux and $\vth_{\mathrm{ET}}$ denotes the weights of the ET edge. Subtraction of $\varphi_h(\nu_h)$ ensures that the contribution of
 each unit vanishes at the origin. The softplus transformation ensures positivity of the output weights and
 slopes without imposing bounds on the parameters. The reference values $s_{\mathrm{ref}}$ and
 $q_{\mathrm{ref}}$ are specified prior to calibration based on typical values of storage and flux for the
@@ -277,7 +283,7 @@ weights $\vth_e$.
 increasing in storage (each bracket in \eqref{eq:g} vanishes at $x=0$, and every unit has a positive weight
 and a positive slope). The ET law has the same properties for $\mathrm{PET}>0$. For $\mathrm{PET}=0$ it vanishes
 identically and is therefore non-decreasing but not strictly increasing. In all cases (P1)--(P3) hold;
-\item[(b)] every law is smooth with a bounded slope, $0<g'(x)\le\sum_h\alpha_h\beta_h$;
+\item[(b)] every law is smooth with a bounded slope, $0<g'(x)\le\sum_h\alpha_h\beta_h$, where $g'=\dd g/\dd x$;
 \item[(c)] ET never exceeds its potential rate: $0\le f_{\mathrm{ET}}<\mathrm{PET}$ for $\mathrm{PET}>0$, and
 $f_{\mathrm{ET}}\equiv0$ for $\mathrm{PET}=0$, so that $0\le f_{\mathrm{ET}}\le\mathrm{PET}$ in general;
 \item[(d)] a law grows at most linearly at large storage, with slope $\sum_{h\le\lceil H/2\rceil}\alpha_h\beta_h$, because
@@ -299,14 +305,14 @@ growth. Other variables, e.g., rainfall intensity in the case of infiltration ex
 case of snowmelt, can be incorporated in $g$ without affecting the subsequent derivations provided that
 monotonicity with respect to $S$ is maintained.
 
-\paragraph{Derivatives.} With $z_h=\beta_hx+b_h$, the derivatives used by the solver and the gradient are
+\paragraph{Derivatives.} With the pre-activation $z_h=\beta_hx+\nu_h$, the derivatives used by the solver and the gradient are
 \begin{equation}\label{eq:gth}
 \frac{\partial g}{\partial x}=\sum_h\alpha_h\beta_h\varphi_h'(z_h),\quad
-\frac{\partial g}{\partial a_h}=\sigma(a_h)\bigl[\varphi_h(z_h)-\varphi_h(b_h)\bigr],\quad
+\frac{\partial g}{\partial a_h}=\sigma(a_h)\bigl[\varphi_h(z_h)-\varphi_h(\nu_h)\bigr],\quad
 \frac{\partial g}{\partial w_h}=\alpha_h\varphi_h'(z_h)\,x\,\sigma(w_h),\quad
-\frac{\partial g}{\partial b_h}=\alpha_h\bigl[\varphi_h'(z_h)-\varphi_h'(b_h)\bigr].
+\frac{\partial g}{\partial \nu_h}=\alpha_h\bigl[\varphi_h'(z_h)-\varphi_h'(\nu_h)\bigr].
 \end{equation}
-By the chain rule, $\partial f_e/\partial S=(q_{\mathrm{ref}}/s_{\mathrm{ref}})\,\partial g/\partial x$ and
+By the chain rule, $f_e'\equiv\partial f_e/\partial S=(q_{\mathrm{ref}}/s_{\mathrm{ref}})\,\partial g/\partial x$ and
 $\partial f_e/\partial\vth_e=q_{\mathrm{ref}}\,\partial g/\partial\vth_e$; for ET, with
 $\kappa=\mathrm{PET}\bigl(1-\tanh^2[g]\bigr)$, $\partial f_{\mathrm{ET}}/\partial S=\kappa\,(\partial g/\partial x)/s_{\mathrm{ref}}$ and
 $\partial f_{\mathrm{ET}}/\partial\vth=\kappa\,\partial g/\partial\vth$.
@@ -324,8 +330,11 @@ Let $\Delta t$ be the model step and $\vS^j$ the storages at $t_j=j\Delta t$. St
 $\mathrm{PET}_j$ over $[t_j,t_{j+1}]$ and evaluates the fluxes at the end-of-step state:
 \begin{equation}\label{eq:step}
 \mathbf R^j\equiv\vS^{j+1}-\vS^j-\Delta t\bigl[\mathbf bP_j+\vA\vF(\vS^{j+1},\mathrm{PET}_j;\vth)\bigr]=\mathbf 0,
-\qquad\hat Q_j=\mathbf c^\top\vF(\vS^{j+1},\mathrm{PET}_j;\vth).
+\qquad\hat Q_j=\mathbf c^\top\vF(\vS^{j+1},\mathrm{PET}_j;\vth),
 \end{equation}
+where $\mathbf R^j$ is the residual of step $j$ and $\hat Q_j$ the simulated discharge of the step. We write
+$\vF^j=\vF(\vS^{j+1},\mathrm{PET}_j;\vth)$, with components $F^j_e$, for the fluxes of step $j$, and $T$ for the number
+of steps in the simulated record.
 Since the same fluxes are used in calculating the change in storage and in reporting discharge, $\hat Q_j$
 represents exactly the average outflow over the time interval in the discrete water balance, consistent with
 the interval average reported at a gauging station.
@@ -335,23 +344,27 @@ weights: every exact solution of \eqref{eq:step} satisfies
 \begin{equation}\label{eq:mass}
 \sum_iS_i^{j+1}=\sum_iS_i^j+\Delta t\bigl(P_j-\hat Q_j-\mathrm{ET}_j-L_j\bigr),
 \end{equation}
-with all fluxes evaluated at $\vS^{j+1}$. This follows by multiplying \eqref{eq:step} by $\mathbf 1^\top$ and using
+where $\mathrm{ET}_j$ and $L_j$ are the total evapotranspiration and deep loss of step $j$, with all fluxes evaluated at $\vS^{j+1}$. This follows by multiplying \eqref{eq:step} by $\mathbf 1^\top$ and using
 $\mathbf 1^\top\mathbf b=1$ and $\mathbf 1^\top\vA\vF=-(\hat Q_j+\mathrm{ET}_j+L_j)$.
 
 \subsection{Well-posedness}
 The Jacobian of $\mathbf R^j$ with respect to the unknown $\vS^{j+1}$ is
 \begin{equation}\label{eq:J}
-\mathbf J^j=\mathbf I-\Delta t\vA\mathbf D^j,\qquad D^j_{ek}=\frac{\partial F_e}{\partial S_k}\Big|_{\vS^{j+1}}=f_e'\bigl(S^{j+1}_{\src(e)}\bigr)\,\delta_{k,\src(e)} .
+\mathbf J^j=\mathbf I-\Delta t\vA\mathbf D^j,\qquad D^j_{ek}=\frac{\partial F_e}{\partial S_k}\Big|_{\vS^{j+1}}=f_e'\bigl(S^{j+1}_{\src(e)}\bigr)\,\delta_{k,\src(e)} ,
 \end{equation}
+where $\mathbf I$ is the identity matrix, $\mathbf D^j$ is the $E\times N$ matrix of flux derivatives with respect to
+storage and $\delta$ is the Kronecker delta.
 Its entries are $J_{kk}=1+\Delta t\sum_{e:\src(e)=k}f_e'$ and, for $i\ne k$,
 $J_{ik}=-\Delta t\sum_{e:\src(e)=k,\,\dst(e)=i}f_e'$. The off-diagonal entries are non-positive and every column sums to
 $1+\Delta t\sum f_e'\ge1$, the sum running over the edges that leave the network from storage $k$, so $\mathbf J^j$ is a
 non-singular M-matrix \citep{BermanPlemmons1994} for any network. For the well-posedness of the nonlinear step we extend
 each law by $f_e(S)=0$ for $S<0$, which keeps (P1)--(P3), and write \eqref{eq:step} as
 \begin{equation}\label{eq:Gmap}
-\mathcal G(\vS^{j+1})=\mathbf r^j,\qquad \mathcal G(\vS)\equiv\vS-\Delta t\vA\vF(\vS,\mathrm{PET}_j;\vth),\qquad
-\mathbf r^j=\vS^j+\Delta t\mathbf bP_j .
+\mathcal G(\vS^{j+1})=\mathbf v^j,\qquad \mathcal G(\vS)\equiv\vS-\Delta t\vA\vF(\vS,\mathrm{PET}_j;\vth),\qquad
+\mathbf v^j=\vS^j+\Delta t\mathbf bP_j ,
 \end{equation}
+where $\mathcal G$ maps the end-of-step storages to the storage they require at the start of the step plus the
+rainfall of the step, $\mathbf v^j$.
 
 \paragraph{Existence, uniqueness and non-negativity of the solution.}\label{prop:wellposed} Assume that every
 law is continuous in storage and satisfies (P1)--(P3), and that the initial storages, the precipitation and the
@@ -386,8 +399,9 @@ This restriction depends on the storage--flux relationships and therefore varies
 Row $i$ of \eqref{eq:step}, with the other storages held fixed, is the scalar equation
 \begin{equation}\label{eq:scalar}
 G_i(s)\equiv s+\Delta t\!\!\sum_{e:\,\src(e)=i}\!\!f_e(s)-r_i=0,\qquad
-r_i=S_i^j+\Delta t\Bigl[b_iP_j+\!\!\sum_{e:\,\dst(e)=i}\!\!f_e\bigl(S^{j+1}_{\src(e)}\bigr)\Bigr].
+r_i=S_i^j+\Delta t\Bigl[b_iP_j+\!\!\sum_{e:\,\dst(e)=i}\!\!f_e\bigl(S^{j+1}_{\src(e)}\bigr)\Bigr],
 \end{equation}
+where $s$ is the unknown end-of-step storage of reservoir $i$ and $r_i$ is the water available to it in the step.
 If $r_i\ge0$, $G_i$ has exactly one root and it lies in $[0,r_i]$: $G_i$ is continuous with $G_i'\ge1$ by (P3),
 $G_i(0)=-r_i\le0$ by (P1) and $G_i(r_i)=\Delta t\sum f_e(r_i)\ge0$ by (P2). The root is increasing in $r_i$, and $r_i$ is
 increasing in the storages that feed storage $i$.
@@ -398,8 +412,8 @@ $i=0,1,\dots,N-1$ in turn, with the inflows of already-solved storages, gives $\
 
 \paragraph{Two-way exchange.} In the presence of return flows, some of the inflows depend on storages which
 are evaluated subsequently in the same iteration. Accordingly, the equations are solved iteratively using the
-most recent value of each storage (nonlinear Gauss--Seidel method). The initial estimate is taken as
-$\vS^{(0)}=\mathbf 0$ so that all return flows are zero during the first iteration.
+most recent value of each storage (nonlinear Gauss--Seidel method). Let $\vS^{(l)}$ denote the estimate after
+$l$ sweeps. The initial estimate is taken as $\vS^{(0)}=\mathbf 0$ so that all return flows are zero during the first iteration.
 
 \label{prop:gs}The sweeps converge to the solution of the step and approach it from below,
 $\mathbf 0=\vS^{(0)}\le\vS^{(1)}\le\vS^{(2)}\le\dots\le\vS^{j+1}$: each scalar root increases with the inflows it
@@ -425,7 +439,7 @@ $1.2\times10^{-10}$\,mm, and the residuals summed over the whole record amount t
 The model step need not equal the observation interval $\Delta t_{\mathrm{obs}}$. With $m$ substeps, $\Delta t=\Delta t_{\mathrm{obs}}/m$, the
 forcing is held constant over the interval, \eqref{eq:step} is applied $m$ times, and the simulated interval
 discharge is the mean of the substep discharges,
-$\hat Q^{\mathrm{obs}}_\tau=\frac1m\sum_{j=\tau m}^{\tau m+m-1}\hat Q_j$, which is again exactly the outflow volume of the
+$\hat Q^{\mathrm{obs}}_\tau=\frac1m\sum_{j=\tau m}^{\tau m+m-1}\hat Q_j$ for observation interval $\tau$, which is again exactly the outflow volume of the
 interval divided by $\Delta t_{\mathrm{obs}}$. In view of the first-order accuracy of the backward Euler
 method \citep{HairerWanner1996}, subdivision of the observation interval provides a means of controlling the
 discretization error when this interval is large compared to the shortest response time. The effect of the
@@ -441,16 +455,19 @@ given transformation $y$ of discharge, the normalized squared error is defined a
 E_y=\frac{\sum_{j\in\mathcal T}\bigl(y(\hat Q_j)-y(Q_j)\bigr)^2}{\Sigma_y},\qquad
 \Sigma_y=\sum_{j\in\mathcal T}\bigl(y(Q_j)-\overline{y(Q)}\bigr)^2,
 \end{equation}
-so that $E_y=1-\mathrm{NSE}$ of $y$ \citep{NashSutcliffe1970}. With $y(q)=q$ the error is dominated by high
-flows; with $y(q)=\log(q+\epsilon)$ it weights recessions and low flows \citep{Pushpalatha2012}. We use
+where $\overline{y(Q)}$ is the mean of $y(Q_j)$ over $\mathcal T$,
+so that $E_y=1-\mathrm{NSE}$ of $y$, NSE being the Nash--Sutcliffe efficiency \citep{NashSutcliffe1970}. With $y(q)=q$ the error is dominated by high
+flows; with $y(q)=\log(q+\epsilon)$, where $\epsilon=0.01\,\overline Q$ is a small flow that keeps the logarithm
+finite and $\overline Q$ is the mean observed discharge over $\mathcal T$, it weights recessions and low flows
+\citep{Pushpalatha2012}. We write
+$E_Q$ and $E_{\log Q}$ for these two cases and use
 \begin{equation}\label{eq:loss}
 \mathcal L(\vth)=(1-\rho)\,E_Q+\rho\,E_{\log Q}+w_V\,V^2+\gamma\|\vth\|^2,\qquad
 V=\frac{\sum_{j\in\mathcal T}\hat Q_j-\sum_{j\in\mathcal T}Q_j}{\sum_{j\in\mathcal T}Q_j},
 \end{equation}
-where $\rho\in[0,1]$ sets the balance between high and low flows, $V$ is the relative volume error,
-$\epsilon=0.01\,\overline Q$ is a small flow that keeps the logarithm finite, and $\gamma$ is a small ridge
-weight. The parameter vector $\vth=(\vth_1,\dots,\vth_E,\bm\zeta)$ contains the weights of all edges and the
-rainfall partitioning logits, so that the ridge term applies to both. $\Sigma_y$ and $\epsilon$ depend only on observations. Since $\hat Q_j\ge0$
+where $\rho\in[0,1]$ sets the balance between high and low flows, $V$ is the relative volume error, $w_V$ is
+the weight of the volume term, and $\gamma$ is a small ridge weight. Since
+$\vth=(\vth_1,\dots,\vth_E,\bm\zeta)$, the ridge term applies to both the weights and the logits. $\Sigma_y$ and $\epsilon$ depend only on observations. Since $\hat Q_j\ge0$
 (\cref{prop:flux}), the logarithm is always defined.
 
 In order to evaluate the gradient, only the sensitivity of the objective function to each simulated discharge
@@ -463,7 +480,8 @@ $\ell_j=\partial\mathcal L/\partial\hat Q_j$, which is zero outside $\mathcal T$
 \end{equation}
 The factor $1/(\hat Q_j+\epsilon)$ accounts for the greater weight assigned to low flows by the logarithmic
 term, since a given absolute error has a larger effect at lower discharges. When substeps are used, the
-sensitivity with respect to each substep discharge is $\ell^{\mathrm{obs}}_\tau/m$. Use of other
+sensitivity with respect to each substep discharge is $\ell^{\mathrm{obs}}_\tau/m$, where
+$\ell^{\mathrm{obs}}_\tau=\partial\mathcal L/\partial\hat Q^{\mathrm{obs}}_\tau$. Use of other
 differentiable objective functions of $\hat Q$, e.g., the Kling--Gupta efficiency \citep{Gupta2009}, a
 Box--Cox transformation or the inclusion of a term for an observed storage, affects only \eqref{eq:ell}. The
 derivations presented in \cref{sec:grad} are independent of this choice.
@@ -474,7 +492,7 @@ derivations presented in \cref{sec:grad} are independent of this choice.
 Write $\mathbf F^j_\theta=\partial\vF/\partial\vth$ at $\vS^{j+1}$ for fixed state (block diagonal: edge $e$
 depends only on $\vth_e$), and $\mathbf b_\theta=\partial\mathbf b/\partial\vth$ (non-zero only when rain is split
 between reservoirs with estimated fractions; \cref{sec:model}). The loss depends on $\vth$ directly, through the flux
-laws, and indirectly, through every earlier state:
+laws, and indirectly, through every earlier state (sums over $j$ run over the $T$ steps):
 \begin{equation}\label{eq:total}
 \frac{\dd\mathcal L}{\dd\vth}=\sum_{j=0}^{T-1}\ell_j\,\mathbf c^\top\Bigl(\mathbf F^j_\theta+\mathbf D^j\frac{\dd\vS^{j+1}}{\dd\vth}\Bigr)+2\gamma\vth .
 \end{equation}
@@ -488,11 +506,12 @@ function theorem gives, for $\mathbf Z^j=\dd\vS^j/\dd\vth$ with $\mathbf Z^0=\ma
 \mathbf J^j\mathbf Z^{j+1}=\mathbf Z^j+\Delta t\bigl(\vA\mathbf F^j_\theta+P_j\mathbf b_\theta\bigr),
 \end{equation}
 which requires the solution of a system of equations with the M-matrix $\mathbf J^j$ and $p$ right-hand sides
-at each time step. For acyclic networks the system is triangular. The computational cost of $O(TNp)$ for $p$
+at each time step, $p$ being the total number of parameters ($3H$ per edge plus the $N_r-1$ logits). For acyclic networks the system is triangular. The computational cost of $O(TNp)$ for $p$
 parameters makes this approach useful for verification but expensive for training.
 
 \subsection{Discrete adjoint}
-\label{thm:adj}The adjoint replaces the state sensitivities by one backward recursion. Define $\vlam^T=\mathbf 0$ and,
+\label{thm:adj}The adjoint replaces the state sensitivities by one backward recursion for the adjoint vectors
+(Lagrange multipliers) $\vlam^j\in\R^N$. Define $\vlam^T=\mathbf 0$ and,
 for $j=T-1,\dots,0$,
 \begin{equation}\label{eq:adj}
 (\mathbf J^j)^\top\vlam^j=\bm\eta^j+\vlam^{j+1},\qquad\bm\eta^j=\ell_j(\mathbf D^j)^\top\mathbf c .
@@ -504,8 +523,9 @@ The gradient with respect to the weights of edge $e$ is then
 \end{equation}
 with $\lambda_{\dst(e)}\equiv0$ for edges leaving the network, and the gradient with respect to the rain-share logits is
 \begin{equation}\label{eq:gradrain}
-\frac{\dd\mathcal L}{\dd\bm\zeta}=\sum_j\Delta t\,P_j\,\mathbf b_\zeta^\top\vlam^j+2\gamma\bm\zeta .
+\frac{\dd\mathcal L}{\dd\bm\zeta}=\sum_j\Delta t\,P_j\,\mathbf b_\zeta^\top\vlam^j+2\gamma\bm\zeta ,
 \end{equation}
+where $\mathbf b_\zeta=\partial\mathbf b/\partial\bm\zeta$.
 To derive this, form the Lagrangian $\mathcal J=\mathcal L-\sum_{j=0}^{T-1}(\vlam^j)^\top\mathbf R^j$. Along the solution
 $\mathcal J=\mathcal L$ for any $\vlam$, and
 $\dd\mathcal L/\dd\vth=\partial\mathcal J/\partial\vth+\sum_{j=1}^T(\partial\mathcal J/\partial\vS^j)\mathbf Z^j$.
@@ -516,9 +536,9 @@ $\partial\mathcal J/\partial\vS^j$ vanish. What remains is
 \[
 \frac{\partial\mathcal J}{\partial\vth}=\sum_j\Bigl[\ell_j\mathbf c^\top\mathbf F^j_\theta+\Delta t(\vlam^j)^\top\bigl(\vA\mathbf F^j_\theta+P_j\mathbf b_\theta\bigr)\Bigr]+2\gamma\vth .
 \]
-For $\vth_e$ only row $e$ of $\mathbf F^j_\theta$ is non-zero, and column $e$ of $\vA$ gives
+For $\vth_e$ only row $e$ of $\mathbf F^j_\theta$ is non-zero, and column $e$ of $\vA$, $\vA_{:,e}$, gives
 $(\vlam^j)^\top\vA_{:,e}=\lambda^j_{\dst(e)}-\lambda^j_{\src(e)}$, which is \eqref{eq:grad}. The logits $\bm\zeta$ enter only through the term $-\Delta t\,P_j\mathbf b$ in
-$\mathbf R^j$. With $\partial b_{i_r}/\partial\zeta_q=b_{i_r}(\delta_{rq}-b_{i_q})$, this gives \eqref{eq:gradrain}.
+$\mathbf R^j$. With $\partial b_{i_u}/\partial\zeta_q=b_{i_u}(\delta_{uq}-b_{i_q})$ for $q=1,\dots,N_r-1$, this gives \eqref{eq:gradrain}.
 
 \paragraph{Agreement with forward sensitivities.}\label{cor:equal} The adjoint gradient is not an approximation: it is
 identical to the gradient from the forward sensitivities \eqref{eq:fwd}. Substituting
@@ -536,19 +556,19 @@ With two-way exchange, number the storages so that those joined by a cycle are c
 the graph in which each cycle is merged into one node). $(\mathbf J^j)^\top$ is then block upper triangular, and the
 back substitution runs over blocks in decreasing order. A storage outside any cycle is still given by
 \eqref{eq:backsub}. A two-way pair $(i,k)$ is solved jointly, in closed form. Let
-$\varphi_{ik}=\sum_{e:\,\src(e)=i,\,\dst(e)=k}f_e'$ be the derivative of the flux from $i$ to $k$ (and $\varphi_{ki}$ the
-reverse), $a_i=1+\Delta t\sum_{e:\,\src(e)=i}f_e'$ the diagonal of \eqref{eq:backsub}, and $\rho_i$ the numerator of
-\eqref{eq:backsub} without the term of the edges into $k$, which involves only known multipliers (and likewise $a_k$,
-$\rho_k$). Rows $i$ and $k$ of \eqref{eq:adj} are
+$\psi_{ik}=\sum_{e:\,\src(e)=i,\,\dst(e)=k}f_e'$ be the derivative of the flux from $i$ to $k$ (and $\psi_{ki}$ the
+reverse), $J^j_{ii}=1+\Delta t\sum_{e:\,\src(e)=i}f_e'$ the diagonal of \eqref{eq:backsub}, and $\chi_i$ the numerator of
+\eqref{eq:backsub} without the term of the edges into $k$, which involves only known multipliers (and likewise $J^j_{kk}$,
+$\chi_k$). Rows $i$ and $k$ of \eqref{eq:adj} are
 \begin{equation}\label{eq:pair}
-\begin{pmatrix}a_i&-\Delta t\varphi_{ik}\\-\Delta t\varphi_{ki}&a_k\end{pmatrix}
-\begin{pmatrix}\lambda^j_i\\\lambda^j_k\end{pmatrix}=\begin{pmatrix}\rho_i\\\rho_k\end{pmatrix},
+\begin{pmatrix}J^j_{ii}&-\Delta t\psi_{ik}\\-\Delta t\psi_{ki}&J^j_{kk}\end{pmatrix}
+\begin{pmatrix}\lambda^j_i\\\lambda^j_k\end{pmatrix}=\begin{pmatrix}\chi_i\\\chi_k\end{pmatrix},
 \qquad
-\lambda^j_i=\frac{a_k\rho_i+\Delta t\varphi_{ik}\rho_k}{d_{ik}},\quad
-\lambda^j_k=\frac{a_i\rho_k+\Delta t\varphi_{ki}\rho_i}{d_{ik}},
+\lambda^j_i=\frac{J^j_{kk}\chi_i+\Delta t\psi_{ik}\chi_k}{\Delta_{ik}},\quad
+\lambda^j_k=\frac{J^j_{ii}\chi_k+\Delta t\psi_{ki}\chi_i}{\Delta_{ik}},
 \end{equation}
-with $d_{ik}=a_ia_k-(\Delta t)^2\varphi_{ik}\varphi_{ki}$. Since $a_i\ge1+\Delta t\varphi_{ik}$ and $a_k\ge1+\Delta t\varphi_{ki}$,
-$d_{ik}\ge(1+\Delta t\varphi_{ik})(1+\Delta t\varphi_{ki})-(\Delta t)^2\varphi_{ik}\varphi_{ki}=1+\Delta t(\varphi_{ik}+\varphi_{ki})\ge1$, so the
+with the determinant $\Delta_{ik}=J^j_{ii}J^j_{kk}-(\Delta t)^2\psi_{ik}\psi_{ki}$. Since $J^j_{ii}\ge1+\Delta t\psi_{ik}$ and $J^j_{kk}\ge1+\Delta t\psi_{ki}$,
+$\Delta_{ik}\ge(1+\Delta t\psi_{ik})(1+\Delta t\psi_{ki})-(\Delta t)^2\psi_{ik}\psi_{ki}=1+\Delta t(\psi_{ik}+\psi_{ki})\ge1$, so the
 denominator is bounded away from zero. This is the M-matrix property of $\mathbf J^j$ for the pair. A longer cycle gives a larger
 block, solved by Gaussian elimination without pivoting, which is stable because the rows of $(\mathbf J^j)^\top$ are
 diagonally dominant. In both cases the adjoint equations are solved directly without iteration. The expressions for the gradient \eqref{eq:grad}--\eqref{eq:gradrain} and the equivalence with forward sensitivities remain valid since the derivations require only the invertibility of $\mathbf J^j$.
@@ -563,8 +583,8 @@ for this case is presented in \cref{app:example}.
 
 \paragraph{Computational cost.} Evaluation of the gradient requires one forward simulation, one backward
 solution of \eqref{eq:adj} and the weighted summation \eqref{eq:grad} of $\partial F_e/\partial\vth_e$ over
-time. These two costs should be distinguished. Let $p_e=3H$ denote the number of weights of edge $e$ and
-$p=\sum_ep_e$ the total number of weights. The adjoint system has dimension $N$ at every time step, regardless
+time. These two costs should be distinguished. Let $p_e=3H$ denote the number of weights of edge $e$, so that
+$p=\sum_ep_e+N_r-1$. The adjoint system has dimension $N$ at every time step, regardless
 of $p$, and its solution requires $O(N+E)$ operations per time step for an acyclic network and at most $O(N^3)$
 operations in the presence of bidirectional exchange, where $N$ is typically small in conceptual models. The
 cost of the backward solution is therefore independent of the number of weights. The evaluation of
@@ -614,10 +634,10 @@ balance is satisfied within the tolerance specified for Newton's method.
 of \citet{WangGupta2024a,WangGupta2024b,WangGupta2025}, which also builds catchment models from mass-conserving
 storage units with learned fluxes and also aims at physically interpretable, parsimonious representations.
 In the MCP, the
-fluxes of a unit are gated fractions of its current storage, $O_t=G^O_t X_t$ with a learned ``conductivity'' gate
+fluxes of a unit are gated fractions of its current storage $X_t$, $O_t=G^O_t X_t$ for the output flux $O_t$, with a learned ``conductivity'' gate
 $0\le G^O_t\le1$ (a sigmoid or a small network of the state and, for losses, of PET; in \citet{WangGupta2025} the gates
 are non-decreasing in the state), and the state is advanced by the discrete-time update
-$X_{t+1}=X_t+U_t-O_t-L_t$ at the daily step of the data used in all of these studies. In HERON the
+$X_{t+1}=X_t+U_t-O_t-L_t$, with input $U_t$ and loss $L_t$ (their notation), at the daily step of the data used in all of these studies. In HERON the
 quantity estimated from the data is a continuous-time constitutive relationship $f_e(S)$ subject to explicit
 constraints on its shape. The time discretization is specified independently using an implicit scheme with the
 properties described in \cref{sec:implicit}. The gradient is obtained using the analytical derivation of the
@@ -659,7 +679,7 @@ the storage itself, e.g., groundwater levels or soil moisture related to storage
 to resolve it.
 
 The partition of the exchange into its gross components is partly structurally and partly practically
-non-identifiable. If a constant $c$ is added to both percolation and capillary rise within the visited range,
+non-identifiable. If a constant $\mu$ is added to both percolation and capillary rise within the visited range,
 the water balance of both reservoirs, and hence all storages and the outlet discharge, are unchanged, since
 the two fluxes enter the balances only through their difference. This transformation is restricted only by the
 requirement that the fluxes remain non-negative and vanish at zero storage. An increase of both fluxes by any

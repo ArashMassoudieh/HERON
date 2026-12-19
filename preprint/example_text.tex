@@ -30,7 +30,7 @@ bidirectional exchange between adjacent reservoirs and a deep loss from the last
 fast reservoir receiving a fraction of the rainfall estimated during calibration. The network has 121
 parameters. Three years of daily forcing data and randomly selected weights were used. The adjoint gradient is
 compared with the forward-sensitivity gradient on all parameters and with central finite differences, step
-$10^{-6}\max(1,|\theta_k|)$, on 18 parameters that always include the rain logit and a weight of each return flow.
+$10^{-6}\max(1,|\theta_n|)$ for parameter $\theta_n$, on 18 parameters that always include the rain logit and a weight of each return flow.
 \begin{table}[h]\centering\small
 \begin{tabular}{ccccc}\toprule
 substeps $m$ & $\rho$ & adjoint vs FD, max rel. & adjoint vs FD, median rel. & adjoint vs forward\\\midrule
@@ -42,7 +42,7 @@ substeps $m$ & $\rho$ & adjoint vs FD, max rel. & adjoint vs FD, median rel. & a
 4 & 1 & $4.7\times10^{-6}$ & $1.8\times10^{-8}$ & $4.4\times10^{-15}$\\
 \bottomrule\end{tabular}
 \caption{Adjoint gradient against central finite differences (FD) and against forward sensitivities. The last
-column is $\max_k|g^{\mathrm{adj}}_k-g^{\mathrm{fwd}}_k|/\max_k|g^{\mathrm{adj}}_k|$ over all 121 parameters.}
+column is $\max_n|\nabla^{\mathrm{adj}}_n-\nabla^{\mathrm{fwd}}_n|/\max_n|\nabla^{\mathrm{adj}}_n|$, where $\nabla^{\mathrm{adj}}_n$ and $\nabla^{\mathrm{fwd}}_n$ are the adjoint and forward-sensitivity derivatives with respect to parameter $n$, over all 121 parameters.}
 \label{tab:grad}\end{table}
 As expected from \cref{cor:equal}, the gradients obtained using the adjoint and forward sensitivity methods
 agree to within round-off error. The differences between the adjoint and finite difference estimates are of
