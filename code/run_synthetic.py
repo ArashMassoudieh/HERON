@@ -23,6 +23,8 @@ ap.add_argument("--maxiter", type=int, default=1500)
 ap.add_argument("--starts", type=int, default=4)
 ap.add_argument("--delta", type=float, default=0.005, help="min validation NSE gain to accept a growth step")
 ap.add_argument("--max-res", type=int, default=4)
+ap.add_argument("--back-edges", action="store_true", help="growth move (d): add a backward edge to an existing internal edge (two-way exchange)")
+ap.add_argument("--rise", type=float, default=0.0, help="synthetic case only: capillary-rise rate of the true two-way exchange (0 = one-way truth)")
 ap.add_argument("--substeps", type=int, default=1, help="model steps per day")
 ap.add_argument("--data", default=None, help="real-data .npz (from sligo_data.py) instead of the synthetic case")
 ap.add_argument("--s-ref", type=float, default=100.0)
@@ -39,7 +41,7 @@ if args.data:
     from sligo_dataset import load_sligo
     data = load_sligo(args.data)
 else:
-    data = make_dataset()
+    data = make_dataset(rise=args.rise)
 cfg = Config(scheme="implicit", substeps=args.substeps, s_ref=args.s_ref, q_ref=args.q_ref, objective=args.objective, log_weight=args.log_weight)
 KEY = args.objective
 pool = Pool(min(args.procs, os.cpu_count()))
@@ -71,7 +73,7 @@ models = {"M1": current}
 step = 0
 while True:
     step += 1
-    cands = [(tag, cst) for tag, cst in expansions(current["structure"]) if cst.n_res <= args.max_res]
+    cands = [(tag, cst) for tag, cst in expansions(current["structure"], back_edges=args.back_edges) if cst.n_res <= args.max_res]
     if not cands:
         break
     jobs = []
