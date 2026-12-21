@@ -85,10 +85,16 @@ class AgeModel:
         par = np.ascontiguousarray(par, float)
         return (self.src, self.dst, self.isout, self.kappa, self.kinds, self.H, par, self.poff)
 
-    def forward(self, par, P, b, S, F, CP, c0, store=False, flux_conc=False):
+    def forward(self, par, P, b, S, F, CP, c0, store=False, flux_conc=False, W0=None, kappa=None):
         """P (T,), b (N,), S (T+1, N), F (T, E), CP (T, R), c0 (R, N).
+        W0 (N,): passive storage per reservoir, a mixing volume that no flux law sees (Benettin et al.
+        2015); the ages run on S + W0. kappa (E, R): overrides the model's partition factors.
         Returns outlet concentration Cout (T, R); with store=True also the states."""
         T, N, E, K, R = len(P), self.N, self.E, self.K, self.R
+        if W0 is not None:
+            S = np.asarray(S, float) + np.asarray(W0, float)[None, :]
+        if kappa is not None:
+            self.kappa = np.ascontiguousarray(np.asarray(kappa, float).reshape(E, R))
         slots = T + 1 if store else 2
         s_all = np.zeros(slots * N * K)
         dm_all = np.zeros(slots * R * N * K)
@@ -110,19 +116,27 @@ class AgeModel:
             out.update(s=s_all.reshape(slots, N, K), c=c_all.reshape(slots, R, N, K), _s=s_all, _c=c_all)
         return out
 
-    def adjoint(self, par, P, b, S, F, fw, gC):
-        """dL/dpar for dL/dCout = gC (T, R), from a forward run with store=True."""
+    def adjoint(self, par, P, b, S, F, fw, gC, W0=None, full=False):
+        """dL/dpar for dL/dCout = gC (T, R), from a forward run with store=True (same W0 and kappa).
+        full=True returns (dL/dpar, dL/dS (T+1, N), dL/dkappa (E, R), dL/dW0 (N,))."""
         T, N, E, K, R = len(P), self.N, self.E, self.K, self.R
+        if W0 is not None:
+            S = np.asarray(S, float) + np.asarray(W0, float)[None, :]
         grad = np.zeros(max(self.n_params, 1))
+        Sbar = np.zeros((T + 1) * N)
+        kbar = np.zeros(E * R)
         A = [np.ascontiguousarray(x, float) for x in (P, b, S, F)]
         src, dst, isout, kap, kinds, H, par, poff = self._args(par)
         gC = np.ascontiguousarray(gC, float)
         rc = _LIB.sas_adjoint(T, N, E, K, R, ctypes.c_double(self.h), _ip(src), _ip(dst), _ip(isout), _dp(kap),
                               _ip(kinds), H, _dp(par), _ip(poff), *[_dp(x) for x in A],
-                              _dp(fw["_s"]), _dp(fw["_c"]), _dp(gC), _dp(grad))
+                              _dp(fw["_s"]), _dp(fw["_c"]), _dp(gC), _dp(grad), _dp(Sbar), _dp(kbar))
         if rc != 0:
             raise RuntimeError("sas_adjoint failed")
-        return grad[:self.n_params]
+        if not full:
+            return grad[:self.n_params]
+        Sbar = Sbar.reshape(T + 1, N)
+        return grad[:self.n_params], Sbar, kbar.reshape(E, R), Sbar.sum(0)
 
 
 def tracer_loss(C, Cobs, mask, weights=None):

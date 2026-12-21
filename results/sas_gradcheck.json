@@ -9,7 +9,7 @@
    2.2034924240738015e-16
   ],
   "grad_err_over_max_grad": 0.0005492209652226831,
-  "forward_plus_adjoint_s": 0.6233274936676025
+  "forward_plus_adjoint_s": 0.5839900970458984
  },
  {
   "deep_loss": 0.0,
@@ -21,7 +21,7 @@
    2.4789289770830266e-16
   ],
   "grad_err_over_max_grad": 9.684577282923103e-05,
-  "forward_plus_adjoint_s": 0.2154080867767334
+  "forward_plus_adjoint_s": 0.21265649795532227
  },
  {
   "deep_loss": 0.0,
@@ -33,7 +33,7 @@
    2.2034924240738015e-16
   ],
   "grad_err_over_max_grad": 2.676153661633487e-06,
-  "forward_plus_adjoint_s": 0.23753595352172852
+  "forward_plus_adjoint_s": 0.23837518692016602
  },
  {
   "deep_loss": 0.004,
@@ -45,7 +45,7 @@
    2.3871167927466185e-16
   ],
   "grad_err_over_max_grad": 0.0009336175120708033,
-  "forward_plus_adjoint_s": 0.7073988914489746
+  "forward_plus_adjoint_s": 0.703599214553833
  },
  {
   "deep_loss": 0.004,
@@ -57,7 +57,7 @@
    2.570741161419435e-16
   ],
   "grad_err_over_max_grad": 0.00019876220413778394,
-  "forward_plus_adjoint_s": 0.26110100746154785
+  "forward_plus_adjoint_s": 0.2543635368347168
  },
  {
   "deep_loss": 0.004,
@@ -69,6 +69,6 @@
    1.1017462120369007e-16
   ],
   "grad_err_over_max_grad": 2.110526195185449e-06,
-  "forward_plus_adjoint_s": 0.278947114944458
+  "forward_plus_adjoint_s": 0.28875160217285156
  }
 ]

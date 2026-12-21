@@ -17,7 +17,9 @@
  * then per bin j (non-cumulative, Delta = difference over k):
  *   c_j = [ shift(dm^n)_j + h b_i P C_P [j == 0] + sum_{e in} kap_e h F_e dOm_e,j c_src,j ]
  *         / [ ds_j + h sum_{e out} kap_e F_e dOm_e,j ],     dm_j = c_j ds_j.
- * kap_e = 1 moves the tracer with the water, kap_e = 0 leaves it behind (chloride under ET).
+ * kap_e = 1 moves the tracer with the water, kap_e = 0 leaves it behind (chloride under ET); values in
+ * between leave the fraction 1 - kap_e behind.  Passive storage (a mixing volume W0_i that no flux law
+ * sees) is handled by the caller: run the ages on S_i + W0_i.
  *
  * SAS families (kind per edge):
  *   0 learned:  Om(u) = g(u) / g(1),  g = HERON monotone network with H units
@@ -254,11 +256,15 @@ int sas_forward(int T, int N, int E, int K, int R, double h, const int *src, con
     return 0;
 }
 
-/* Adjoint: given the stored forward states and dL/dCout[T*R], returns dL/dpar (grad, length = total params). */
+/* Adjoint: given the stored forward states and dL/dCout[T*R], returns dL/dpar (grad, length = total params),
+ * and, when the pointers are not NULL, dL/dS (Sbar[(T+1)*N], the storages the ages were run on, initial
+ * one included) and dL/dkap (kbar[E*R]).  Sbar gives the gradient for passive storage W0_i (ages run on
+ * S_i + W0_i: dL/dW0_i = sum_n Sbar[n][i]) and is the tracer source term for a joint flow-tracer adjoint. */
 int sas_adjoint(int T, int N, int E, int K, int R, double h, const int *src, const int *dst, const int *isout,
                 const double *kap, const int *kind, int H, const double *par, const int *poff,
                 const double *P, const double *b, const double *S, const double *F,
-                const double *s_all, const double *c_all, const double *gC, double *grad) {
+                const double *s_all, const double *c_all, const double *gC, double *grad,
+                double *Sbar, double *kbar) {
     if (E > MAXE || H > MAXH) return -1;
     Net net, *m = &net;
     net_setup(m, T, N, E, K, R, h, src, dst, isout, kap, kind, H, par, poff);
@@ -321,15 +327,22 @@ int sas_adjoint(int T, int N, int E, int K, int R, double h, const int *src, con
                     if (!(D > TINY)) continue;
                     double Nb = cb / D, Db = -cb * c / D;
                     dsbar[i * K + j] += Db;
-                    for (int e = 0; e < E; e++) if (src[e] == i) dOmbar[e * K + j] += Db * kap[e * R + r] * h * Fn[e];
+                    for (int e = 0; e < E; e++) if (src[e] == i) {
+                        dOmbar[e * K + j] += Db * kap[e * R + r] * h * Fn[e];
+                        if (kbar) {
+                            double dO = Om[e * K + j] - (j ? Om[e * K + j - 1] : 0);
+                            kbar[e * R + r] += Db * h * Fn[e] * dO;
+                        }
+                    }
                     /* shift of the previous masses */
                     if (j >= 1 && j < K - 1) Admp[MIDX(0, r, i, j - 1)] += Nb;
                     else if (j == K - 1) { Admp[MIDX(0, r, i, K - 2)] += Nb; Admp[MIDX(0, r, i, K - 1)] += Nb; }
                     for (int e = 0; e < E; e++) if (dst[e] == i) {
                         double w = kap[e * R + r] * h * Fn[e];
-                        if (w == 0) continue;
                         int q = src[e];
                         double dO = Om[e * K + j] - (j ? Om[e * K + j - 1] : 0);
+                        if (kbar) kbar[e * R + r] += Nb * h * Fn[e] * dO * c_all[MIDX(pn, r, q, j)];
+                        if (w == 0) continue;
                         dOmbar[e * K + j] += Nb * w * c_all[MIDX(pn, r, q, j)];
                         cbar[MIDX(0, r, q, j)] += Nb * w * dO;
                     }
@@ -347,6 +360,7 @@ int sas_adjoint(int T, int N, int E, int K, int R, double h, const int *src, con
                     double ob = Ombar[e * K + k] + dOmbar[e * K + k] - (k + 1 < K ? dOmbar[e * K + k + 1] : 0);
                     double u = s_all[SIDX(pn, i, k)] / Si;
                     sbar[i * K + k] += ob * dOm[e * K + k] / Si;
+                    if (Sbar) Sbar[(size_t)(n + 1) * N + i] -= ob * dOm[e * K + k] * u / Si;
                     sas_grad(&m->sas[e], u, ob, grad + poff[e]);
                 }
             }
@@ -357,8 +371,11 @@ int sas_adjoint(int T, int N, int E, int K, int R, double h, const int *src, con
                 abar[k] = sbar[i * K + k] / Rs;
             }
             for (int e = 0; e < E; e++) if (src[e] == i)
-                for (int k = 0; k < K; k++)
-                    sas_grad(&m->sas[e], s_all[SIDX(pn, i, k)] / Si, -abar[k] * h * Fn[e], grad + poff[e]);
+                for (int k = 0; k < K; k++) {
+                    double u = s_all[SIDX(pn, i, k)] / Si;
+                    sas_grad(&m->sas[e], u, -abar[k] * h * Fn[e], grad + poff[e]);
+                    if (Sbar) Sbar[(size_t)(n + 1) * N + i] += abar[k] * h * Fn[e] * dOm[e * K + k] * u / Si;
+                }
             for (int k = 1; k < K; k++) {
                 if (k < K - 1) Asp[i * K + k - 1] += abar[k];
                 else Asp[i * K + K - 1] += abar[k];
@@ -370,6 +387,12 @@ int sas_adjoint(int T, int N, int E, int K, int R, double h, const int *src, con
         t = As; As = Asp; Asp = t;
         t = Adm; Adm = Admp; Admp = t;
     }
+    /* initial state: s[K-1] = S0, dm[K-1] = c0 S0 */
+    if (Sbar)
+        for (int i = 0; i < N; i++) {
+            Sbar[i] += As[i * K + K - 1];
+            for (int r = 0; r < R; r++) Sbar[i] += Adm[MIDX(0, r, i, K - 1)] * c_all[MIDX(0, r, i, K - 1)];
+        }
     free(As); free(Asp); free(Adm); free(Admp); free(sbar); free(dsbar); free(cbar);
     free(Om); free(dOm); free(Ombar); free(dOmbar); free(abar);
     return 0;

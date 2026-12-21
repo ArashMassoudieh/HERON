@@ -43,9 +43,9 @@ def structure(deep_loss=False):
     return Structure(2, tuple(edges))
 
 
-def kappa(st):
-    """columns: delta18O, chloride"""
-    return np.array([[1.0, 0.0 if e.kind == ET else 1.0] for e in st.edges])
+def kappa(st, cl_et=0.0):
+    """columns: delta18O, chloride; cl_et is the fraction of chloride that ET carries away (0: all left behind)"""
+    return np.array([[1.0, cl_et if e.kind == ET else 1.0] for e in st.edges])
 
 
 def _solve(fun, r, s0, h):
@@ -106,7 +106,9 @@ def tracer_input(T, seed=0):
     return np.stack([d18, cl], 1)
 
 
-def make_dataset(n_years=18, seed=0, m=4, age_years=3, deep_loss=0.0, noise=(0.1, 0.03)):
+def make_dataset(n_years=18, seed=0, m=4, age_years=3, deep_loss=0.0, noise=(0.1, 0.03), W0=None, cl_et=0.0):
+    """W0 (2,): passive storage per reservoir (mixing volume that no flux law sees); cl_et: chloride
+    partition factor of ET."""
     P, PET = forcing(n_years, seed)
     T = len(P)
     st = structure(deep_loss > 0)
@@ -114,9 +116,9 @@ def make_dataset(n_years=18, seed=0, m=4, age_years=3, deep_loss=0.0, noise=(0.1
     CP = tracer_input(T, seed)
     kinds = [TRUE_SAS[e.label()][0] for e in st.edges]
     par = np.log([TRUE_SAS[e.label()][1] for e in st.edges])
-    am = AgeModel(st, kinds, kappa(st), K=m * 365 * age_years + 1, h=1.0 / m)
+    am = AgeModel(st, kinds, kappa(st, cl_et), K=m * 365 * age_years + 1, h=1.0 / m)
     c0 = np.array([[-8.0, -8.0], [2.5, 2.5]])
-    fw = am.forward(par, np.repeat(P, m), np.zeros(2) + [1, 0], Ssub, Fsub, np.repeat(CP, m, axis=0), c0)
+    fw = am.forward(par, np.repeat(P, m), np.zeros(2) + [1, 0], Ssub, Fsub, np.repeat(CP, m, axis=0), c0, W0=W0)
     Csub = fw["C"]
     Qsub = Fsub[:, st.edges.index(Edge(0, OUT))] + Fsub[:, st.edges.index(Edge(1, OUT))]
     Qd = Qsub.reshape(T, m).sum(1)
@@ -130,4 +132,5 @@ def make_dataset(n_years=18, seed=0, m=4, age_years=3, deep_loss=0.0, noise=(0.1
     yr = np.arange(T) // 365
     masks = {"spinup": yr < 5, "train": (yr >= 5) & (yr < 12), "val": (yr >= 12) & (yr < 15), "test": yr >= 15}
     return dict(P=P, PET=PET, CP=CP, Q=Q, C=C, Cobs=Cobs, masks=masks, structure=st,
-                S=Ssub[::m], F=Fsub.reshape(T, m, -1).mean(1), Ssub=Ssub, Fsub=Fsub, c0=c0, m=m)
+                S=Ssub[::m], F=Fsub.reshape(T, m, -1).mean(1), Ssub=Ssub, Fsub=Fsub, c0=c0, m=m,
+                W0=np.zeros(2) if W0 is None else np.asarray(W0, float), cl_et=cl_et)

@@ -54,7 +54,7 @@ The growth runs use a process pool (one fit per core); each takes roughly 20–6
 
 ## Water ages and tracers (HERON-SAS, in progress)
 
-An extension for a separate paper: every reservoir carries age-ranked storage, and every flux draws its water ages through its own storage selection (SAS) function, a monotone network $\Omega_e(u) = g(u)/g(1)$ built from the same units as the flux laws. Stream $\delta^{18}$O (carried by every flux) and chloride (left behind by ET) follow. Ages are one-way coupled to the flow: the flow model is unchanged. The age step is implicit (one safeguarded Newton solve per age bin), and the SAS parameters get exact gradients from a hand-derived discrete adjoint. SAS functions are fixed in time in this version, and internal edges must run from lower to higher index.
+An extension for a separate paper: every reservoir carries age-ranked storage, and every flux draws its water ages through its own storage selection (SAS) function, a monotone network $\Omega_e(u) = g(u)/g(1)$ built from the same units as the flux laws. Stream $\delta^{18}$O (carried by every flux) and chloride (left behind by ET) follow. Ages are one-way coupled to the flow: the flow model is unchanged. The age step is implicit (one safeguarded Newton solve per age bin), and the SAS parameters get exact gradients from a hand-derived discrete adjoint. Each reservoir can also hold passive storage $W_0$ (a mixing volume that no flux law sees; the ages run on $S + W_0$), and partition factors $\kappa$ (the share of a tracer a flux carries) can be fitted; the adjoint returns their gradients and $\partial L/\partial S$. SAS functions are fixed in time in this version, and internal edges must run from lower to higher index.
 
 | Path | What it is |
 |---|---|
@@ -62,8 +62,10 @@ An extension for a separate paper: every reservoir carries age-ranked storage, a
 | `code/sas/ages.py` | `AgeModel`: SAS families (learned, power law, uniform), tracer loss |
 | `code/sas/truth.py` | Synthetic truth with known power-law SAS per flux, 6 h steps and age bins |
 | `code/test_sas.py` | Water and solute mass balance, adjoint vs finite differences |
+| `code/test_sas_passive.py` | Gradients for passive storage $W_0$ and partition factors $\kappa$ vs finite differences |
 | `code/run_sas_e1.py`, `code/sas_e1_figures.py` | E1: flow known, SAS functions learned from both tracers |
-| `results/sas_gradcheck.json`, `results/sas_e1/` | Their outputs (E1 log in `results/sas_e1_log.txt`) |
+| `code/run_sas_e1b.py` | E1b: as E1, with passive storage and a partial chloride partition for ET in the truth; recovers $W_0$ and $\kappa$ |
+| `results/sas_gradcheck.json`, `results/sas_e1/`, `results/sas_e1b/` | Their outputs (logs in `results/sas_e1_log.txt`, `results/sas_e1b_log.txt`) |
 | `notes/heron_sas_formulation.md` | Formulation note: age-ranked balance, learned SAS, implicit step, adjoint, synthetic test plan, public datasets |
 
 ```bash
