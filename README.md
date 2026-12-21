@@ -52,6 +52,27 @@ cd ../latex && pdflatex methodology.tex && pdflatex methodology.tex
 
 The growth runs use a process pool (one fit per core); each takes roughly 20–60 minutes on a 32-core machine.
 
+## Water ages and tracers (HERON-SAS, in progress)
+
+An extension for a separate paper: every reservoir carries age-ranked storage, and every flux draws its water ages through its own storage selection (SAS) function, a monotone network $\Omega_e(u) = g(u)/g(1)$ built from the same units as the flux laws. Stream $\delta^{18}$O (carried by every flux) and chloride (left behind by ET) follow. Ages are one-way coupled to the flow: the flow model is unchanged. The age step is implicit (one safeguarded Newton solve per age bin), and the SAS parameters get exact gradients from a hand-derived discrete adjoint. SAS functions are fixed in time in this version, and internal edges must run from lower to higher index.
+
+| Path | What it is |
+|---|---|
+| `code/sas/core_sas.c` | Forward age and tracer step and its adjoint (compiled on first import) |
+| `code/sas/ages.py` | `AgeModel`: SAS families (learned, power law, uniform), tracer loss |
+| `code/sas/truth.py` | Synthetic truth with known power-law SAS per flux, 6 h steps and age bins |
+| `code/test_sas.py` | Water and solute mass balance, adjoint vs finite differences |
+| `code/run_sas_e1.py`, `code/sas_e1_figures.py` | E1: flow known, SAS functions learned from both tracers |
+| `results/sas_gradcheck.json`, `results/sas_e1/` | Their outputs (E1 log in `results/sas_e1_log.txt`) |
+| `notes/heron_sas_formulation.md` | Formulation note: age-ranked balance, learned SAS, implicit step, adjoint, synthetic test plan, public datasets |
+
+```bash
+cd code
+python3 test_sas.py ../results/sas_gradcheck.json
+OMP_NUM_THREADS=1 python3 run_sas_e1.py ../results/sas_e1 --starts 4 --procs 4
+python3 sas_e1_figures.py ../results/sas_e1 ../results/sas_e1
+```
+
 ## Related work
 
 The closest published work is the Mass-Conserving Perceptron of Wang and Gupta, which also builds

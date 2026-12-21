@@ -15,3 +15,4 @@ contrast/data/fetch_*.log
 *.bbl
 *.blg
 main.pdf
+code/sas/libsas.so
