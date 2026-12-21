@@ -24,6 +24,7 @@ ap.add_argument("--starts", type=int, default=4)
 ap.add_argument("--delta", type=float, default=0.005, help="min validation NSE gain to accept a growth step")
 ap.add_argument("--max-res", type=int, default=4)
 ap.add_argument("--back-edges", action="store_true", help="growth move (d): add a backward edge to an existing internal edge (two-way exchange)")
+ap.add_argument("--two-way-links", action="store_true", help="growth move (e): add a two-way link Ri<->Rj between two unconnected reservoirs")
 ap.add_argument("--rise", type=float, default=0.0, help="synthetic case only: capillary-rise rate of the true two-way exchange (0 = one-way truth)")
 ap.add_argument("--substeps", type=int, default=1, help="model steps per day")
 ap.add_argument("--data", default=None, help="real-data .npz (from sligo_data.py) instead of the synthetic case")
@@ -73,7 +74,7 @@ models = {"M1": current}
 step = 0
 while True:
     step += 1
-    cands = [(tag, cst) for tag, cst in expansions(current["structure"], back_edges=args.back_edges) if cst.n_res <= args.max_res]
+    cands = [(tag, cst) for tag, cst in expansions(current["structure"], back_edges=args.back_edges, two_way_links=args.two_way_links) if cst.n_res <= args.max_res]
     if not cands:
         break
     jobs = []
