@@ -27,6 +27,8 @@
  *   1 power:    Om(u) = u^k,  k = exp(p)   (one parameter)
  *   2 uniform:  Om(u) = u                 (no parameters)
  *   3 young:    Om(u) = 1 - (1 - u)^k, k = exp(p)  (young preference with bounded density k at u = 0)
+ *   4 gamma:    Om(u) = P(a, u/th) / P(a, 1/th),  P = regularized lower incomplete gamma function,
+ *               a = exp(p0), th = exp(p1)  (two parameters; the a-derivative of P is a central difference)
  * Build: gcc -O3 -shared -fPIC -o libsas.so core_sas.c -lm
  */
 #include <math.h>
@@ -45,7 +47,29 @@ typedef struct {
     double al[MAXH], be[MAXH], bb[MAXH], p0[MAXH], dp0[MAXH], sa[MAXH], sw[MAXH];
     double g1, g1th[3 * MAXH];
     double k;   /* power exponent */
+    double a, th, lg, da, lgp, lgm, B, dBa, dBth;   /* gamma */
 } Sas;
+
+/* regularized lower incomplete gamma function; lg = lgamma(a) */
+static double gam_p(double a, double x, double lg) {
+    if (x <= 0) return 0;
+    double pre = exp(a * log(x) - x - lg);
+    if (x < a + 1) {
+        double ap = a, del = 1 / a, sum = del;
+        for (int n = 0; n < 2000; n++) { ap += 1; del *= x / ap; sum += del; if (del < sum * 1e-17) break; }
+        return sum * pre;
+    }
+    double b = x + 1 - a, c = 1e300, d = 1 / b, h = d;
+    for (int n = 1; n < 2000; n++) {
+        double an = -n * (n - a); b += 2;
+        d = an * d + b; if (fabs(d) < 1e-300) d = 1e-300;
+        c = b + an / c; if (fabs(c) < 1e-300) c = 1e-300;
+        d = 1 / d; double de = d * c; h *= de;
+        if (fabs(de - 1) < 1e-16) break;
+    }
+    return 1 - pre * h;
+}
+static inline double gam_d(double a, double x, double lg) { return x > 0 ? exp((a - 1) * log(x) - x - lg) : 0; }
 
 static void sas_setup(Sas *o, int kind, int H, const double *par) {
     o->kind = kind; o->H = H;
@@ -66,6 +90,14 @@ static void sas_setup(Sas *o, int kind, int H, const double *par) {
             o->g1th[H + q] = o->al[q] * dph * 1.0 * o->sw[q];
             o->g1th[2 * H + q] = o->al[q] * (dph - o->dp0[q]);
         }
+    } else if (kind == 4) {
+        o->np = 2; o->a = exp(par[0]); o->th = exp(par[1]);
+        o->da = 1e-5 * o->a;
+        o->lg = lgamma(o->a); o->lgp = lgamma(o->a + o->da); o->lgm = lgamma(o->a - o->da);
+        double x = 1 / o->th;
+        o->B = gam_p(o->a, x, o->lg);
+        o->dBa = o->a * (gam_p(o->a + o->da, x, o->lgp) - gam_p(o->a - o->da, x, o->lgm)) / (2 * o->da);
+        o->dBth = -gam_d(o->a, x, o->lg) * x;
     } else if (kind == 1 || kind == 3) { o->np = 1; o->k = exp(par[0]); }
     else o->np = 0;
 }
@@ -88,6 +120,9 @@ static inline void sas_eval(const Sas *o, double u, double *v, double *dv) {
     } else if (o->kind == 3) {
         double w = 1 - u, we = w > 1e-14 ? w : 1e-14;
         *v = 1 - pow(w, o->k); *dv = o->k * pow(we, o->k - 1);
+    } else if (o->kind == 4) {
+        double ue = u > 1e-14 ? u : 1e-14;
+        *v = gam_p(o->a, u / o->th, o->lg) / o->B; *dv = gam_d(o->a, ue / o->th, o->lg) / (o->th * o->B);
     } else { *v = u; *dv = 1; }
 }
 
@@ -115,6 +150,11 @@ static inline void sas_grad(const Sas *o, double u, double wgt, double *out) {
     } else if (o->kind == 3) {
         double w = 1 - u;
         if (w > 0) out[0] -= wgt * o->k * pow(w, o->k) * log(w);
+    } else if (o->kind == 4 && u > 0) {
+        double x = u / o->th, Om = gam_p(o->a, x, o->lg) / o->B;
+        double dAa = o->a * (gam_p(o->a + o->da, x, o->lgp) - gam_p(o->a - o->da, x, o->lgm)) / (2 * o->da);
+        out[0] += wgt * (dAa - Om * o->dBa) / o->B;
+        out[1] += wgt * (-gam_d(o->a, x, o->lg) * x - Om * o->dBth) / o->B;
     }
 }
 

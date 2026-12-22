@@ -24,8 +24,8 @@ _LIB = ctypes.CDLL(_SO)
 _dp = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_double))
 _ip = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_int))
 
-LEARNED, POWER, UNIFORM, YOUNG = 0, 1, 2, 3
-_NPAR = {LEARNED: None, POWER: 1, UNIFORM: 0, YOUNG: 1}
+LEARNED, POWER, UNIFORM, YOUNG, GAMMA = 0, 1, 2, 3, 4
+_NPAR = {LEARNED: None, POWER: 1, UNIFORM: 0, YOUNG: 1, GAMMA: 2}
 
 
 def omega_learned(phi, u, H):
@@ -69,6 +69,10 @@ class AgeModel:
             return np.asarray(u, float) ** np.exp(p[0])
         if k == YOUNG:
             return 1.0 - (1.0 - np.asarray(u, float)) ** np.exp(p[0])
+        if k == GAMMA:
+            from scipy.special import gammainc
+            a, th = np.exp(p)
+            return gammainc(a, np.asarray(u, float) / th) / gammainc(a, 1.0 / th)
         return np.asarray(u, float)
 
     def init_params(self, rng, scale=1.0):
@@ -79,6 +83,8 @@ class AgeModel:
                 out += [rng.normal(-0.5, 0.5 * scale, H), rng.normal(0.5, 0.7 * scale, H), rng.normal(0.0, 1.0 * scale, H)]
             elif k in (POWER, YOUNG):
                 out.append(rng.normal(0.0, 0.3 * scale, 1))
+            elif k == GAMMA:  # log shape, log scale
+                out += [rng.normal(0.0, 0.3 * scale, 1), rng.normal(0.0, 0.5 * scale, 1)]
         return np.concatenate(out) if out else np.zeros(0)
 
     def _args(self, par):
