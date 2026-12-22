@@ -1,0 +1,9 @@
+flow model: 2 reservoir(s): ET(R0), R0->outlet, R0->R1, R1->outlet  NSE {"train": 0.595, "val": 0.724, "test": 0.79}
+fits done in 2516s
+learned_W0_0   loss 0.4859 nit  400  1561s W0 [744.0, 0.0] k_et None f None eps 0.7299271488585233 {"train": {"d18O": 0.514}, "val": {"d18O": -0.316}, "test": {"d18O": -0.079}}
+learned_W0_1   loss 0.6442 nit  304  1274s W0 [447.0, 251.0] k_et None f None eps 0.09842727599562658 {"train": {"d18O": 0.356}, "val": {"d18O": -0.404}, "test": {"d18O": 0.092}}
+learned_W0_2   loss 1.9098 nit  322  1242s W0 [710.0, 639.0] k_et None f None eps 0.608413943512382 {"train": {"d18O": 0.474}, "val": {"d18O": -0.713}, "test": {"d18O": -0.185}}
+learned        loss 2.3792 nit   97   465s W0 [0.0, 0.0] k_et None f None eps 0.9736402124066652 {"train": {"d18O": -1.379}, "val": {"d18O": -1.96}, "test": {"d18O": -4.533}}
+uniform_W0     loss 0.9454 nit   35     7s W0 [2141.0, 5000.0] k_et None f None eps 0.4220490611719853 {"train": {"d18O": 0.055}, "val": {"d18O": -0.271}, "test": {"d18O": 0.13}}
+uniform        loss 5.3399 nit    1     0s W0 [0.0, 0.0] k_et None f None eps 0.4984687723218969 {"train": {"d18O": -4.34}, "val": {"d18O": -9.215}, "test": {"d18O": -5.375}}
+done in 2526s
