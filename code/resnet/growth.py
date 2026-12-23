@@ -24,9 +24,14 @@ def base_structure():
     return Structure(1, (Edge(0, ET), Edge(0, OUT)))
 
 
-def expansions(st: Structure):
+def expansions(st: Structure, back_edges: bool = False, two_way_links: bool = False):
     """All one-step growths of a structure: a new reservoir fed by an existing
-    one (and draining to the outlet), or a deep-loss flux from a reservoir."""
+    one (and draining to the outlet), a fast reservoir taking a share of the rain,
+    or a deep-loss flux from a reservoir. With back_edges, also (d): a backward
+    edge Rj->Ri for every internal edge Ri->Rj that has none, which makes that
+    connection two-way (e.g. capillary rise against percolation). With two_way_links,
+    also (e): a two-way link Ri<->Rj (both edges) between two reservoirs that have no
+    connection yet, e.g. exchange between a parallel fast store and the soil store."""
     out = []
     for i in range(st.n_res):
         n = st.n_res
@@ -39,6 +44,19 @@ def expansions(st: Structure):
     for i in range(st.n_res):
         if not any(e.src == i and e.kind == LOSS for e in st.edges):
             out.append((f"add deep loss from R{i}", Structure(st.n_res, st.edges + (Edge(i, LOSS),), rt)))
+    if back_edges:
+        have = {(e.src, e.dst) for e in st.edges if e.kind == INT}
+        for e in st.edges:
+            if e.kind == INT and (e.dst, e.src) not in have:
+                out.append((f"add back edge R{e.dst}->R{e.src}",
+                            Structure(st.n_res, st.edges + (Edge(e.dst, INT, e.src),), rt)))
+    if two_way_links:
+        linked = {frozenset((e.src, e.dst)) for e in st.edges if e.kind == INT}
+        for i in range(st.n_res):
+            for j in range(i + 1, st.n_res):
+                if frozenset((i, j)) not in linked:
+                    out.append((f"add two-way link R{i}<->R{j}",
+                                Structure(st.n_res, st.edges + (Edge(i, INT, j), Edge(j, INT, i)), rt)))
     return out
 
 

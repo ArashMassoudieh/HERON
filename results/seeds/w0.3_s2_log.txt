@@ -1,0 +1,33 @@
+[382s] start M1: 1 reservoir(s): ET(R0), R0->outlet  val NSE 0.6105  val logNSE 0.4018
+   candidate add R1 fed by R0             train loss 0.50029  val NSE 0.7201  val logNSE 0.4863  test NSE 0.7053  test logNSE 0.6292
+   candidate add fast store R1 taking a share of rain train loss 0.61258  val NSE 0.6593  val logNSE 0.2415  test NSE 0.5485  test logNSE 0.5887
+   candidate add deep loss from R0        train loss 0.38455  val NSE 0.6764  val logNSE 0.5768  test NSE 0.7247  test logNSE 0.5603
+[1772s] step 1: best 'add R1 fed by R0' val gain +0.1020 -> ACCEPT
+   candidate add R2 fed by R0             train loss 0.50038  val NSE 0.7200  val logNSE 0.4876  test NSE 0.7052  test logNSE 0.6313
+   candidate add R2 fed by R1             train loss 0.48931  val NSE 0.7179  val logNSE 0.4639  test NSE 0.7080  test logNSE 0.5928
+   candidate add fast store R2 taking a share of rain train loss 0.33989  val NSE 0.7550  val logNSE 0.5151  test NSE 0.7828  test logNSE 0.6967
+   candidate add deep loss from R0        train loss 0.33693  val NSE 0.6335  val logNSE 0.5971  test NSE 0.7087  test logNSE 0.7362
+   candidate add deep loss from R1        train loss 0.31807  val NSE 0.6584  val logNSE 0.3922  test NSE 0.7252  test logNSE 0.6554
+[4867s] step 2: best 'add fast store R2 taking a share of rain' val gain +0.0331 -> ACCEPT
+   candidate add R3 fed by R0             train loss 0.32862  val NSE 0.6400  val logNSE 0.4841  test NSE 0.7390  test logNSE 0.7171
+   candidate add R3 fed by R1             train loss 0.33507  val NSE 0.7551  val logNSE 0.4995  test NSE 0.7733  test logNSE 0.6506
+   candidate add R3 fed by R2             train loss 0.29168  val NSE 0.6741  val logNSE 0.3628  test NSE 0.7486  test logNSE 0.5628
+   candidate add fast store R3 taking a share of rain train loss 0.29482  val NSE 0.6750  val logNSE 0.3622  test NSE 0.7467  test logNSE 0.5654
+   candidate add deep loss from R0        train loss 0.30976  val NSE 0.7295  val logNSE 0.5801  test NSE 0.7813  test logNSE 0.7990
+   candidate add deep loss from R1        train loss 0.29850  val NSE 0.7320  val logNSE 0.4474  test NSE 0.7827  test logNSE 0.7248
+   candidate add deep loss from R2        train loss 0.31476  val NSE 0.7529  val logNSE 0.5588  test NSE 0.7832  test logNSE 0.8191
+[11655s] step 3: best 'add deep loss from R2' val gain +0.0117 -> ACCEPT
+   candidate add R3 fed by R0             train loss 0.30703  val NSE 0.6583  val logNSE 0.5673  test NSE 0.7635  test logNSE 0.7816
+   candidate add R3 fed by R1             train loss 0.30894  val NSE 0.7515  val logNSE 0.6053  test NSE 0.7810  test logNSE 0.8152
+   candidate add R3 fed by R2             train loss 0.27133  val NSE 0.6146  val logNSE 0.6548  test NSE 0.7609  test logNSE 0.7901
+   candidate add fast store R3 taking a share of rain train loss 0.28090  val NSE 0.6117  val logNSE 0.6341  test NSE 0.7517  test logNSE 0.7474
+   candidate add deep loss from R0        train loss 0.31360  val NSE 0.7515  val logNSE 0.5040  test NSE 0.7826  test logNSE 0.7517
+   candidate add deep loss from R1        train loss 0.29606  val NSE 0.7333  val logNSE 0.4533  test NSE 0.7838  test logNSE 0.7093
+[19773s] step 4: best 'add R3 fed by R1' val gain +0.0129 -> ACCEPT
+   candidate add deep loss from R0        train loss 0.30303  val NSE 0.7348  val logNSE 0.5959  test NSE 0.7790  test logNSE 0.8203
+   candidate add deep loss from R1        train loss 0.30110  val NSE 0.7438  val logNSE 0.4953  test NSE 0.7773  test logNSE 0.7319
+   candidate add deep loss from R3        train loss 0.29964  val NSE 0.7468  val logNSE 0.5210  test NSE 0.7782  test logNSE 0.7157
+[24457s] step 5: best 'add deep loss from R0' val gain -0.0145 -> STOP
+FINAL: M5: 4 reservoir(s): ET(R0), R0->outlet, R0->R1, R1->outlet, R2->outlet, R2->deep loss, R1->R3, R3->outlet; rain split to R0/R2
+implicit cold-start fit: test NSE 0.7478301615042442
+done in 25800s
