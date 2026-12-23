@@ -1,0 +1,19 @@
+[433s] start M1: 1 reservoir(s): ET(R0), R0->outlet  val NSE 0.0020  val logNSE 0.1703
+   candidate add R1 fed by R0             train loss 0.38131  val NSE 0.5728  val logNSE 0.6358  test NSE 0.2133  test logNSE 0.7087
+   candidate add fast store R1 taking a share of rain train loss 0.20522  val NSE 0.2592  val logNSE 0.6918  test NSE 0.2952  test logNSE 0.7586
+   candidate add deep loss from R0        train loss 0.37398  val NSE 0.6880  val logNSE 0.5038  test NSE 0.5609  test logNSE 0.5738
+[1591s] step 1: best 'add fast store R1 taking a share of rain' val gain +0.5215 -> ACCEPT
+   candidate add R2 fed by R0             train loss 0.18265  val NSE 0.2535  val logNSE 0.6043  test NSE 0.2735  test logNSE 0.6582
+   candidate add R2 fed by R1             train loss 0.19155  val NSE 0.3491  val logNSE 0.5606  test NSE 0.3884  test logNSE 0.7604
+   candidate add fast store R2 taking a share of rain train loss 0.19995  val NSE 0.2533  val logNSE 0.6250  test NSE 0.2898  test logNSE 0.7459
+   candidate add deep loss from R0        train loss 0.19594  val NSE 0.2542  val logNSE 0.6158  test NSE 0.2879  test logNSE 0.7407
+   candidate add deep loss from R1        train loss 0.17822  val NSE 0.5976  val logNSE 0.7421  test NSE 0.6309  test logNSE 0.8743
+[5650s] step 2: best 'add deep loss from R1' val gain +0.0504 -> ACCEPT
+   candidate add R2 fed by R0             train loss 0.16611  val NSE 0.6199  val logNSE 0.7178  test NSE 0.6465  test logNSE 0.8784
+   candidate add R2 fed by R1             train loss 0.17649  val NSE 0.6121  val logNSE 0.7452  test NSE 0.6410  test logNSE 0.8788
+   candidate add fast store R2 taking a share of rain train loss 0.17712  val NSE 0.6003  val logNSE 0.7438  test NSE 0.6315  test logNSE 0.8768
+   candidate add deep loss from R0        train loss 0.17889  val NSE 0.5715  val logNSE 0.7126  test NSE 0.6032  test logNSE 0.8763
+[9450s] step 3: best 'add R2 fed by R1' val gain +0.0030 -> STOP
+FINAL: M3: 2 reservoir(s): ET(R0), R0->outlet, R1->outlet, R1->deep loss; rain split to R0/R1
+implicit cold-start fit: test NSE 0.6987075171320434
+done in 10406s
