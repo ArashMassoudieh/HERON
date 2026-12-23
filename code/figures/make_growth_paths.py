@@ -49,8 +49,7 @@ def path(h, ax=None):
 
 if len(sys.argv) == 1:     # defaults: the runs behind the AWR paper, from the repository root
     sys.argv += ["results/twoway/sligo_w1/results.json", "results/twoway/usgs01591400_w1/results.json",
-                 "results/twoway/usgs11481200_w1/results.json", "figures/growth_paths.pdf",
-                 "contrast/results/usgs11481200/results.json"]
+                 "results/twoway/usgs11481200_w1/results.json", "figures/growth_paths.pdf"]
 extra = sys.argv[5] if len(sys.argv) > 5 else None
 for k, (ax, name, fn) in enumerate(zip(axs, names, sys.argv[1:4])):
     p, v = path(json.load(open(fn))["history"], ax)

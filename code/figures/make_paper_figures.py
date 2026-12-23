@@ -31,7 +31,7 @@ plt.rcParams.update({"font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8, "
                      "axes.spines.top": False, "axes.spines.right": False, "pdf.fonttype": 42})
 BASINS = [("Sligo Creek (urban)", "results/twoway/sligo_w1", "data/sligo_hourly.npz"),
           ("Cattail Creek (rural)", "results/twoway/usgs01591400_w1", "contrast/data/usgs01591400_hourly.npz"),
-          ("Little River (forested)", "contrast/results/usgs11481200", "contrast/data/usgs11481200_hourly.npz")]
+          ("Little River (forested)", "results/twoway/usgs11481200_w1", "contrast/data/usgs11481200_hourly.npz")]
 out = {}
 
 

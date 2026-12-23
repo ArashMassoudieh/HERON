@@ -162,7 +162,9 @@ done
 ```
 
 The selected models of the paper are `results/twoway/sligo_w1` (Sligo Creek), `results/twoway/usgs01591400_w1`
-(Cattail Creek) and `contrast/results/usgs11481200` (Little River, 97 parameters). Multi-start fits use random
+(Cattail Creek) and `results/twoway/usgs11481200_w1` (Little River, 73 parameters), all with moves (a)-(e).
+`contrast/results/usgs11481200` is the 97-parameter Little River model with moves (a)-(c), used only as a
+comparison in Section 5.6 and Table 10. Multi-start fits use random
 initial weights, so a rerun can select a different structure from the one saved (see Table 8 and
 `results/sligo_logq_rerun/`).
 
