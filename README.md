@@ -1,6 +1,6 @@
 # HERON: Hydrologic Evolving Reservoir Operator Network
 
-A mass-conserving reservoir-network rainfall–runoff model whose storage→flux laws are small monotone neural networks, fitted end to end to outlet discharge with hand-derived (analytic) gradients, and grown one storage or connection at a time until validation skill stops improving.
+A mass-conserving reservoir-network rainfall–runoff model whose storage→flux laws are small monotone neural networks, fitted end to end to outlet discharge with hand-derived (analytic) gradients, and grown one storage or connection at a time until the fit to the validation data stops improving.
 
 This repository was split out of [HydroPINN](https://github.com/behzadshakouri/HydroPINN) (`proposals/reservoir-net-pinn/` and `preprints/neural-flux-laws/`) with its commit history kept. The Sligo Creek split and the comparison rows refer to the HydroPINN one-hour benchmark.
 
@@ -74,6 +74,97 @@ python3 test_sas.py ../results/sas_gradcheck.json
 OMP_NUM_THREADS=1 python3 run_sas_e1.py ../results/sas_e1 --starts 4 --procs 4
 python3 sas_e1_figures.py ../results/sas_e1 ../results/sas_e1
 ```
+
+## Reproducing the AWR paper
+
+This section reproduces the tables and figures of Shakouri and Massoudieh, "HERON: growing watershed models
+from data by stepwise structure selection of mass-conserving reservoir networks with neural storage–flux laws"
+(*Advances in Water Resources*, submitted). Every fitted model, growth path and score used in the paper is
+already in `results/` and `contrast/results/`, so the tables and figures can be redrawn from the saved
+results in a few seconds; the growth runs are listed for completeness (each takes several hours on a
+multi-core machine).
+
+The tracer work in `code/sas/` and the `run_sas_*`, `sas_*`, `lpm_real.py`, `aic_real.py`,
+`cl_budget_real.py`, `synth_lhf.py` and `synth_benchmarks.py` scripts belong to a separate study and are
+not part of this paper.
+
+**Input data** (already in the repository)
+
+| File | Watershed | USGS gauge |
+|---|---|---|
+| `data/sligo_hourly.npz` | Sligo Creek, MD (urban) | 01650800 |
+| `contrast/data/usgs01591400_hourly.npz`, `contrast/data/basin_01591400.geojson` | Cattail Creek, MD (rural) | 01591400 |
+| `contrast/data/usgs11481200_hourly.npz`, `contrast/data/basin_11481200.geojson` | Little River, CA (forested) | 11481200 |
+
+Each `.npz` file holds hourly `time` (Unix seconds, UTC), basin-mean rainfall `P`, PET and observed discharge
+`Q` (all in mm/h) for October 2012 to September 2018, and the drainage area `area_km2`. They were built with
+`code/sligo_data.py` (Sligo Creek) and `contrast/code/fetch_basin.py SITE OUTDIR` (the other two) from:
+
+- Rainfall: NOAA Analysis of Record for Calibration (AORC) v1.1, 1 km, hourly. Fall, G., Kitzmiller, D.,
+  Pavlovic, S., Zhang, Z., et al. (2023). The Office of Water Prediction's Analysis of Record for Calibration,
+  version 1.1: Dataset description and precipitation evaluation. *JAWRA*, 59(6), 1246–1272.
+  https://doi.org/10.1111/1752-1688.13143
+- PET: gridMET daily ASCE grass reference evapotranspiration, spread evenly over the 24 hours of each day.
+  Abatzoglou, J. T. (2013). Development of gridded surface meteorological data for ecological applications
+  and modelling. *International Journal of Climatology*, 33(1), 121–131. https://doi.org/10.1002/joc.3413
+- Discharge: hourly means of USGS instantaneous values, and watershed boundaries from the USGS Network-Linked
+  Data Index. U.S. Geological Survey, National Water Information System (USGS Water Data for the Nation).
+  https://doi.org/10.5066/F7P55KJN
+
+AORC, gridMET and USGS data are public.
+
+**Software used for the paper**: Python 3.12.3, numpy 1.26.4, scipy 1.11.4, matplotlib 3.6.3, gcc 13.3.0
+(Ubuntu 24.04). No automatic-differentiation library is used.
+
+**Tables and figures from the saved results** (run from the repository root)
+
+```bash
+gcc -O3 -shared -fPIC -o code/resnet/libcore.so code/resnet/core.c -lm   # optional, ~12x faster
+python3 code/figures/basin_table.py          # Table 3 (watersheds)
+python3 code/score_runs.py                   # Tables 5 and 10 and the selected models in Table 6 (all scores, test year 2018)
+python3 code/figures/make_paper_figures.py   # Figs. 1, 4, 5, 6 -> figures/*.pdf (prints the numbers quoted in the text)
+python3 code/figures/make_growth_paths.py    # Fig. 2 -> figures/growth_paths.pdf
+```
+
+Table 1 lists the growth moves. Table 2 (synthetic growth) is the `history` of
+`results/synthetic_sub4/results.json`. Fig. 3 (selected structures) is drawn in the LaTeX source from the
+`final` structures in the `results.json` files below. The single-reservoir columns of Table 6 are the first
+entry of each run's `history`. Table 4 (Sligo Creek growth path) is the `history` of `results/twoway/sligo_w1/results.json`.
+Table 7 (extra complexity) is `results/sligo_logq/complexity_check.json`, Table 8 (seeds) is
+`results/seeds/`, and Table 9 (structures refitted at each weight) is `results/structure_weight.json`.
+
+**Growth runs behind the paper** (from `code/` unless noted; add `--procs N` to set the number of
+processes)
+
+```bash
+cd code
+export OMP_NUM_THREADS=1
+# Synthetic watershed (Table 2, Fig. 1) and the capillary-rise test (Section 5.6)
+python3 run_synthetic.py ../results/synthetic_sub4 --substeps 4
+python3 run_synthetic.py ../results/backedge/synthetic_rise0   --substeps 4 --back-edges --rise 0
+python3 run_synthetic.py ../results/backedge/synthetic_rise0.5 --substeps 4 --back-edges --rise 0.5
+# Sligo Creek, moves (a)-(e): the selected model (w = 1) and w = 0
+python3 run_synthetic.py ../results/twoway/sligo_w1 --data ../data/sligo_hourly.npz --s-ref 50 --q-ref 0.5 --starts 6 --objective lognse --back-edges --two-way-links
+python3 run_synthetic.py ../results/twoway/sligo_w0 --data ../data/sligo_hourly.npz --s-ref 50 --q-ref 0.5 --starts 6 --objective nse    --back-edges --two-way-links
+# Sligo Creek, moves (a)-(c) and (a)-(d)
+python3 run_synthetic.py ../results/sligo_logq          --data ../data/sligo_hourly.npz --s-ref 50 --q-ref 0.5 --starts 6 --objective lognse
+python3 run_synthetic.py ../results/backedge/sligo_logq --data ../data/sligo_hourly.npz --s-ref 50 --q-ref 0.5 --starts 6 --objective lognse --back-edges
+python3 check_complexity.py ../results/sligo_logq ../data/sligo_hourly.npz           # Table 7
+bash ../results/seeds_queue.sh                                                       # Table 8
+python3 structure_weight.py ../data/sligo_hourly.npz ../results/structure_weight.json S2q:../results/sligo S2log:../results/sligo_logq S3:../results/sligo_hyb0.7 S4:../results/sligo_hyb0.3   # Table 9
+# Cattail Creek and Little River (from contrast/code)
+cd ../contrast/code
+for s in 01591400 11481200; do
+  python3 run_basin.py ../../results/twoway/usgs${s}_w1 --data ../data/usgs${s}_hourly.npz --s-ref 50 --q-ref 0.5 --starts 6 --objective lognse --back-edges --two-way-links
+  python3 run_basin.py ../../results/backedge/usgs${s}  --data ../data/usgs${s}_hourly.npz --s-ref 50 --q-ref 0.5 --starts 6 --objective lognse --back-edges
+  python3 run_basin.py ../results/usgs${s}               --data ../data/usgs${s}_hourly.npz --s-ref 50 --q-ref 0.5 --starts 6 --objective lognse
+done
+```
+
+The selected models of the paper are `results/twoway/sligo_w1` (Sligo Creek), `results/twoway/usgs01591400_w1`
+(Cattail Creek) and `contrast/results/usgs11481200` (Little River, 97 parameters). Multi-start fits use random
+initial weights, so a rerun can select a different structure from the one saved (see Table 8 and
+`results/sligo_logq_rerun/`).
 
 ## Related work
 

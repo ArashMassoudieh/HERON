@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "HERON: Hydrologic Evolving Reservoir Operator Network"
+type: software
+authors:
+  - family-names: Shakouri
+    given-names: Behzad
+  - family-names: Massoudieh
+    given-names: Arash
+license: MIT
+repository-code: "https://github.com/ArashMassoudieh/HERON"
+abstract: >-
+  Mass-conserving reservoir-network rainfall-runoff model whose storage-flux laws are small monotone neural
+  networks, with implicit time stepping, exact adjoint gradients and stepwise growth of the network structure
+  from data. Code and data for Shakouri and Massoudieh, Advances in Water Resources (submitted).
+keywords:
+  - hydrology
+  - rainfall-runoff
+  - conceptual model
+  - structure identification
+  - neural networks

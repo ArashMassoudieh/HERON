@@ -20,8 +20,8 @@ runs = [("Sligo ref (w=0)", "results/sligo", "sligo"), ("Sligo ref (w=1)", "resu
         ("Sligo back-edge", "results/backedge/sligo_logq", "sligo"),
         ("Cattail ref", "contrast/results/usgs01591400", "01591400"), ("Cattail back-edge", "results/backedge/usgs01591400", "01591400"),
         ("Little River ref", "contrast/results/usgs11481200", "11481200"), ("Little River back-edge", "results/backedge/usgs11481200", "11481200")]
-for tw in ["sligo_w0", "sligo_w1", "usgs01591400_w1"]:
-    runs.append((f"two-way {tw}", f"results/twoway/{tw}", "sligo" if "sligo" in tw else "01591400"))
+for tw in ["sligo_w0", "sligo_w1", "usgs01591400_w1", "usgs11481200_w1"]:
+    runs.append((f"two-way {tw}", f"results/twoway/{tw}", "sligo" if "sligo" in tw else tw[4:12]))
 cache = {}
 for name, R, dk in runs:
     R = os.path.join(H, R)

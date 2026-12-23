@@ -1,0 +1,11 @@
+{
+  "upload_type": "software",
+  "title": "HERON: Hydrologic Evolving Reservoir Operator Network (code and data for Shakouri and Massoudieh, AWR)",
+  "creators": [
+    {"name": "Shakouri, Behzad"},
+    {"name": "Massoudieh, Arash"}
+  ],
+  "description": "Code, input data and results for Shakouri and Massoudieh, 'HERON: growing watershed models from data by stepwise structure selection of mass-conserving reservoir networks with neural storage-flux laws', Advances in Water Resources (submitted). HERON is a mass-conserving reservoir-network rainfall-runoff model whose storage-flux laws are small monotone neural networks, with implicit time stepping, exact adjoint gradients and stepwise growth of the network structure. See README.md, section 'Reproducing the AWR paper'.",
+  "license": "MIT",
+  "keywords": ["hydrology", "rainfall-runoff", "conceptual model", "structure identification", "neural networks"]
+}
